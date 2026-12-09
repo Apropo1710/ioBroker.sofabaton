@@ -1,0 +1,64 @@
+import { expect } from "chai";
+import type { StreamMessage, WebSocketLike } from "./events";
+import { EventStream, backoffDelay } from "./events";
+
+class FakeSocket implements WebSocketLike {
+	public onopen: ((event: unknown) => void) | null = null;
+	public onclose: ((event: { code?: number; reason?: string }) => void) | null = null;
+	public onerror: ((event: unknown) => void) | null = null;
+	public onmessage: ((event: { data: unknown }) => void) | null = null;
+	public closed = false;
+	public close(): void {
+		this.closed = true;
+		this.onclose?.({ code: 1000 });
+	}
+}
+
+describe("events", () => {
+	it("backs off exponentially up to the maximum", () => {
+		expect(backoffDelay(0, 5000, 300000)).to.equal(5000);
+		expect(backoffDelay(1, 5000, 300000)).to.equal(10000);
+		expect(backoffDelay(3, 5000, 300000)).to.equal(40000);
+		expect(backoffDelay(10, 5000, 300000)).to.equal(300000);
+	});
+
+	it("delivers messages and reconnects after a close", async () => {
+		const sockets: FakeSocket[] = [];
+		const messages: StreamMessage[] = [];
+		let opens = 0;
+		let closes = 0;
+		const stream = new EventStream(
+			"ws://nas:8480/api/v1/events",
+			{},
+			{
+				onOpen: () => opens++,
+				onClose: () => closes++,
+				onMessage: m => messages.push(m),
+				onError: () => undefined,
+			},
+			5,
+			20,
+			() => {
+				const socket = new FakeSocket();
+				sockets.push(socket);
+				return socket;
+			},
+		);
+		stream.start();
+		sockets[0].onopen?.({});
+		sockets[0].onmessage?.({
+			data: JSON.stringify({ type: "hub_event", hub_id: "h", event: { seq: 1, kind: "activity_changed" } }),
+		});
+		sockets[0].onmessage?.({ data: "not json" });
+		sockets[0].onclose?.({ code: 1006 });
+		await new Promise(resolve => setTimeout(resolve, 30));
+		expect(opens).to.equal(1);
+		expect(closes).to.equal(1);
+		expect(messages).to.have.length(1);
+		expect(sockets).to.have.length(2);
+		stream.stop();
+		expect(sockets[1].closed).to.equal(true);
+		await new Promise(resolve => setTimeout(resolve, 30));
+		expect(sockets).to.have.length(2);
+	});
+});

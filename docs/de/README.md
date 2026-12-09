@@ -1,0 +1,77 @@
+# ioBroker.sofabaton – Anleitung auf Deutsch
+
+Steuert Sofabaton-Hubs (X1, X1S, X2) aus ioBroker: Aktivitäten starten und beenden, Geräte ein- und ausschalten, alle Befehle, Makros und Favoriten senden. Was an der Fernbedienung passiert, erscheint sofort in ioBroker. Aktivitäten und Geräte-Ein/Aus werden automatisch für Alexa (iot-Adapter) angeboten.
+
+Der Adapter spricht nicht direkt mit dem Hub, sondern mit dem **Sofabaton X Server** von m3tac0de (Docker-Container, MIT-Lizenz). Getestet mit einer X1S.
+
+## 1. Sofabaton X Server installieren
+
+Der Server braucht **Host-Netzwerk** (mDNS und der Rückruf des Hubs auf TCP 8200 funktionieren im Bridge-Netz nicht). Docker Desktop unter Windows/macOS funktioniert nicht.
+
+Belegte Ports: 8480/tcp (API und Weboberfläche), 8200/tcp (Rückruf des Hubs), 8102/udp (App-Erkennung), 5353/udp (mDNS), 8060/tcp (Wifi Commands, optional).
+
+**Vorher die Sofabaton-App auf allen Handys und Tablets komplett schließen.** Ein mit der App verbundener Hub wird nicht gefunden.
+
+### Empfohlen: Compose-Datei (Synology Container Manager → Projekt)
+
+1. File Station: Ordner `/docker/sofabaton-x-server` anlegen.
+2. Container Manager → Projekt → Erstellen. Projektname `sofabaton-x-server`, Pfad = dieser Ordner, Quelle „docker-compose.yml erstellen“ und Folgendes einfügen:
+
+```yaml
+services:
+  sofabaton-x-server:
+    image: m3tac0de/sofabaton-x-server:latest
+    container_name: sofabaton-x-server
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    environment:
+      SOFABATON_PORT: "8480"
+      SOFABATON_LOG_LEVEL: "info"
+      TZ: "Europe/Berlin"
+```
+
+3. Fertigstellen, dann `http://<NAS-IP>:8480/` öffnen und den Hub hinzufügen.
+
+Dieselbe Datei funktioniert auch auf QNAP, Unraid, Portainer oder jedem Linux-Rechner (`docker compose up -d`).
+
+### Alternative: Container Manager → Registrierung
+
+1. Registrierung: `m3tac0de/sofabaton-x-server` suchen, Tag `latest` herunterladen.
+2. Image → Ausführen. Containername `sofabaton-x-server`, **automatischen Neustart aktivieren**.
+3. Erweiterte Einstellungen – auf diese drei Punkte kommt es an:
+   - **Netzwerk:** `host` auswählen (Bridge entfernen).
+   - **Volume:** Ordner `/docker/sofabaton-x-server/data` auf `/data` einbinden.
+   - **Umgebung:** `SOFABATON_PORT` = `8480`.
+4. Fertigstellen, `http://<NAS-IP>:8480/` öffnen und den Hub hinzufügen.
+
+Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image aktualisieren und das Projekt neu erstellen. Der Datenordner bleibt erhalten.
+
+## 2. Adapter einrichten
+
+- **Server-URL:** z. B. `http://192.168.1.10:8480`. Per mDNS gefundene Server stehen in der Auswahlliste.
+- **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.
+- **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
+- **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen).
+- **Alexa:** Aktivitäten und Geräte-Ein/Aus anbieten, einzelne Einträge ausnehmen.
+
+## Datenpunkte (Auszug)
+
+`<hub>` ist die ID des Hubs im Server (MAC-Adresse ohne Trennzeichen).
+
+- `<hub>.activities.<Aktivität>.active` – Schalter: `true` startet, `false` beendet die Aktivität
+- `<hub>.activities.<Aktivität>.macros.*` / `.favorites.*` – Knöpfe
+- `<hub>.devices.<Gerät>.power` – Ein/Aus (schreibbar, wenn in der App ein Ein/Aus-Verhalten für das Gerät eingerichtet ist)
+- `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
+- `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
+- `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
+- `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten)
+- `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`
+
+Die vollständige Liste steht in der [englischen README](../../README.md#objects).
+
+## Wichtig
+
+- Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
+- Im iot-Adapter geänderte Smart-Namen überschreibt der Adapter nie.

@@ -1,0 +1,19 @@
+{
+	"Sofabaton X Server": "Sofabaton X Server",
+	"serverInfo": "L'adaptateur communique avec le hub via le Sofabaton X Server (image Docker m3tac0de/sofabaton-x-server). Installez d'abord le serveur et ajoutez le hub dans son panneau (http://<serveur>:8480/). Voir le README.",
+	"serverUrl": "URL du serveur",
+	"serverUrlHelp": "p. ex. http://192.168.1.10:8480 – les serveurs trouvés sur le réseau sont proposés automatiquement",
+	"token": "Jeton API (facultatif)",
+	"tokenHelp": "Nécessaire seulement si l'accès est configuré dans le serveur (Server settings → Access → Create token, sbx_...)",
+	"testConnection": "Tester la connexion",
+	"reconnectInterval": "Délai de reconnexion",
+	"reconnectIntervalHelp": "Premier délai après une perte de connexion ; double jusqu'à 5 minutes",
+	"powerPollInterval": "Actualisation de l'état marche/arrêt",
+	"powerPollIntervalHelp": "Le hub ne signale pas lui-même l'état marche/arrêt. Il est lu après chaque changement d'activité et en plus à cet intervalle (0 = seulement après changement, minimum 30 s)",
+	"alexaHeader": "Alexa / assistants vocaux",
+	"alexaInfo": "L'adaptateur définit des smart names pour que l'adaptateur iot propose directement les activités et la marche/arrêt des appareils. Les noms modifiés dans iot ne sont jamais écrasés. Les commandes individuelles n'ont pas de smart name.",
+	"alexaActivities": "Proposer les activités",
+	"alexaDevices": "Proposer la marche/arrêt des appareils",
+	"alexaExcluded": "Exclure d'Alexa",
+	"alexaExcludedHelp": "La liste se remplit quand l'instance est démarrée et connectée"
+}

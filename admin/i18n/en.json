@@ -1,0 +1,19 @@
+{
+	"Sofabaton X Server": "Sofabaton X Server",
+	"serverInfo": "The adapter talks to your hub through the Sofabaton X Server (Docker image m3tac0de/sofabaton-x-server). Install the server first and add your hub in its control panel (http://<server>:8480/). See the README.",
+	"serverUrl": "Server URL",
+	"serverUrlHelp": "e.g. http://192.168.1.10:8480 – servers found on the network are offered automatically",
+	"token": "API token (optional)",
+	"tokenHelp": "Only needed if access is set up in the server (Server settings → Access → Create token, sbx_...)",
+	"testConnection": "Test connection",
+	"reconnectInterval": "Reconnect delay",
+	"reconnectIntervalHelp": "First delay after a lost connection; doubles up to 5 minutes",
+	"powerPollInterval": "Device power refresh",
+	"powerPollIntervalHelp": "The hub does not report device power by itself. It is read after every activity change and additionally at this interval (0 = only after changes, minimum 30 s)",
+	"alexaHeader": "Alexa / smart assistants",
+	"alexaInfo": "The adapter sets smart names so the iot adapter offers activities and device power directly. Smart names you changed in the iot adapter are never overwritten. Single commands get no smart names.",
+	"alexaActivities": "Offer activities",
+	"alexaDevices": "Offer device power",
+	"alexaExcluded": "Exclude from Alexa",
+	"alexaExcludedHelp": "List is filled while the instance is running and connected"
+}

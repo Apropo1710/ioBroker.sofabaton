@@ -1,0 +1,338 @@
+/**
+ * Minimal REST client for the Sofabaton X Server API (api generation 1).
+ *
+ * Only reads and control calls are used. They need no token, but a token is
+ * sent when configured so a claimed server never refuses the adapter.
+ */
+
+/** Error body returned by the server (RFC 7807 style). */
+export interface Problem {
+	type: string;
+	title: string;
+	status: number;
+	detail?: string | null;
+	hub_id?: string | null;
+	mode?: string | null;
+}
+
+/** HTTP error carrying the server's problem body when there is one. */
+export class ApiError extends Error {
+	public readonly status: number;
+	public readonly problem: Problem | null;
+
+	/**
+	 * @param message - error text
+	 * @param status - HTTP status (0 for network errors)
+	 * @param problem - parsed problem body
+	 */
+	public constructor(message: string, status: number, problem: Problem | null) {
+		super(message);
+		this.name = "ApiError";
+		this.status = status;
+		this.problem = problem;
+	}
+
+	/** The problem type, for example `send_refused` or `hub_not_connected`. */
+	public get type(): string {
+		return this.problem?.type ?? (this.status === 0 ? "network_error" : `http_${this.status}`);
+	}
+}
+
+export interface ServerInfo {
+	name: string;
+	version: string;
+	api_version: string;
+	api_path: string;
+	instance_id?: string;
+	auth?: { claimed: boolean } | null;
+}
+
+export interface RunningActivity {
+	activity_id: number;
+	name: string | null;
+}
+
+export interface HubStatus {
+	hub_connected: boolean;
+	app_connected: boolean;
+	controllable: boolean;
+	mode: "disconnected" | "observe" | "control";
+	hub_version: string | null;
+	catalog_ready?: boolean;
+	running_activity: RunningActivity | null;
+	firmware_version?: number | null;
+	firmware_outdated?: boolean;
+	firmware_unsupported?: boolean;
+}
+
+export interface HubView {
+	hub_id: string;
+	hub_name?: string | null;
+	enabled: boolean;
+	config: { name?: string | null; host?: string | null; [key: string]: unknown };
+	status: HubStatus | null;
+}
+
+export interface HubStatusView {
+	hub_id: string;
+	enabled: boolean;
+	status: HubStatus | null;
+}
+
+export interface HubInfo {
+	known: boolean;
+	model: string | null;
+	name: string | null;
+	mac: string | null;
+	firmware_version: number | null;
+}
+
+export interface Activity {
+	activity_id: number;
+	name: string;
+	active: boolean;
+	sort?: number;
+}
+
+export interface Device {
+	device_id: number;
+	name: string;
+	brand: string | null;
+	device_class: string | null;
+	power_state: number | null;
+	idle_behavior: number | null;
+	sort?: number;
+}
+
+export interface Command {
+	command_id: number;
+	label: string;
+}
+
+export interface Macro {
+	command_id: number;
+	label: string | null;
+}
+
+export interface Favorite {
+	device_id: number;
+	command_id: number;
+	label: string | null;
+}
+
+export interface Accepted {
+	accepted: boolean;
+	mode: string;
+}
+
+/** Hub button codes of the power macros (ButtonName.POWER_ON / POWER_OFF). */
+export const POWER_ON_KEY = 198;
+export const POWER_OFF_KEY = 199;
+
+/**
+ * A device has hub power macros only when the app configured a power
+ * behaviour for it (idle_behavior 1, 2 or 3); otherwise 198/199 do nothing.
+ *
+ * @param device - device row
+ */
+export function hasPowerControl(device: Pick<Device, "idle_behavior">): boolean {
+	return device.idle_behavior === 1 || device.idle_behavior === 2 || device.idle_behavior === 3;
+}
+
+/**
+ * Normalise a user supplied server URL: add http://, drop a trailing slash
+ * and a trailing /api/v1 so the stored value is the server base URL.
+ *
+ * @param input - URL as typed by the user
+ */
+export function normalizeBaseUrl(input: string): string {
+	let url = (input || "").trim();
+	if (!url) {
+		return "";
+	}
+	if (!/^https?:\/\//i.test(url)) {
+		url = `http://${url}`;
+	}
+	url = url.replace(/\/+$/, "");
+	url = url.replace(/\/api\/v1$/i, "");
+	const parsed = new URL(url);
+	if (!parsed.port && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
+		parsed.port = "8480";
+	}
+	return parsed.toString().replace(/\/+$/, "");
+}
+
+/**
+ * WebSocket URL of the event stream for a server base URL.
+ *
+ * @param baseUrl - normalised server base URL
+ */
+export function eventsUrl(baseUrl: string): string {
+	return `${baseUrl.replace(/^http/i, "ws")}/api/v1/events`;
+}
+
+export interface ApiOptions {
+	baseUrl: string;
+	token?: string;
+	timeoutMs?: number;
+	fetchImpl?: typeof fetch;
+}
+
+/** REST client bound to one server. */
+export class SofabatonApi {
+	private readonly baseUrl: string;
+	private readonly token: string;
+	private readonly timeoutMs: number;
+	private readonly fetchImpl: typeof fetch;
+
+	/**
+	 * @param options - server base URL, optional token and timeout
+	 */
+	public constructor(options: ApiOptions) {
+		this.baseUrl = normalizeBaseUrl(options.baseUrl);
+		this.token = (options.token || "").trim();
+		this.timeoutMs = options.timeoutMs ?? 15000;
+		this.fetchImpl = options.fetchImpl ?? fetch;
+	}
+
+	/** Headers sent with every request. */
+	public get headers(): Record<string, string> {
+		const headers: Record<string, string> = { accept: "application/json" };
+		if (this.token) {
+			headers.authorization = `Bearer ${this.token}`;
+		}
+		return headers;
+	}
+
+	private async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+		const url = `${this.baseUrl}/api/v1${path}`;
+		const headers = this.headers;
+		if (body !== undefined) {
+			headers["content-type"] = "application/json";
+		}
+		let response: Response;
+		try {
+			response = await this.fetchImpl(url, {
+				method,
+				headers,
+				body: body !== undefined ? JSON.stringify(body) : undefined,
+				signal: AbortSignal.timeout(this.timeoutMs),
+			});
+		} catch (error) {
+			throw new ApiError(`${method} ${path} failed: ${(error as Error).message}`, 0, null);
+		}
+		const text = await response.text();
+		let parsed: unknown = null;
+		if (text) {
+			try {
+				parsed = JSON.parse(text);
+			} catch {
+				parsed = null;
+			}
+		}
+		if (!response.ok) {
+			const problem = parsed && typeof parsed === "object" && "type" in parsed ? (parsed as Problem) : null;
+			const detail = problem ? `${problem.type}${problem.detail ? `: ${problem.detail}` : ""}` : text;
+			throw new ApiError(`${method} ${path} -> ${response.status} ${detail}`.trim(), response.status, problem);
+		}
+		return parsed as T;
+	}
+
+	private hub(hubId: string, path: string): string {
+		return `/hubs/${encodeURIComponent(hubId)}${path}`;
+	}
+
+	/** GET /server */
+	public getServer(): Promise<ServerInfo> {
+		return this.request("GET", "/server");
+	}
+
+	/** GET /hubs: registered hubs */
+	public listHubs(): Promise<HubView[]> {
+		return this.request("GET", "/hubs");
+	}
+
+	/** @param hubId - hub */
+	public getStatus(hubId: string): Promise<HubStatusView> {
+		return this.request("GET", this.hub(hubId, "/status"));
+	}
+
+	/** @param hubId - hub */
+	public getInfo(hubId: string): Promise<HubInfo> {
+		return this.request("GET", this.hub(hubId, "/info"));
+	}
+
+	/** @param hubId - hub */
+	public listActivities(hubId: string): Promise<Activity[]> {
+		return this.request("GET", this.hub(hubId, "/activities"));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param refresh - re-read the list from the hub (reads the power bytes)
+	 */
+	public listDevices(hubId: string, refresh = false): Promise<Device[]> {
+		return this.request("GET", this.hub(hubId, `/devices${refresh ? "?refresh=true" : ""}`));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param deviceId - device
+	 */
+	public listCommands(hubId: string, deviceId: number): Promise<Command[]> {
+		return this.request("GET", this.hub(hubId, `/devices/${deviceId}/commands`));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param activityId - activity
+	 */
+	public listMacros(hubId: string, activityId: number): Promise<Macro[]> {
+		return this.request("GET", this.hub(hubId, `/activities/${activityId}/macros`));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param activityId - activity
+	 */
+	public listFavorites(hubId: string, activityId: number): Promise<Favorite[]> {
+		return this.request("GET", this.hub(hubId, `/activities/${activityId}/favorites`));
+	}
+
+	/** @param hubId - hub */
+	public getRunningActivity(hubId: string): Promise<RunningActivity | null> {
+		return this.request("GET", this.hub(hubId, "/activity"));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param activityId - activity
+	 */
+	public startActivity(hubId: string, activityId: number): Promise<Accepted> {
+		return this.request("POST", this.hub(hubId, `/activities/${activityId}/start`));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param activityId - activity
+	 */
+	public stopActivity(hubId: string, activityId: number): Promise<Accepted> {
+		return this.request("POST", this.hub(hubId, `/activities/${activityId}/stop`));
+	}
+
+	/**
+	 * Send a command, macro or button code to an activity or device.
+	 *
+	 * @param hubId - hub
+	 * @param entityId - activity id (101+) or device id (1..100)
+	 * @param commandId - command id, macro id or button code
+	 */
+	public send(hubId: string, entityId: number, commandId: number): Promise<Accepted> {
+		return this.request("POST", this.hub(hubId, "/send"), { entity_id: entityId, command_id: commandId });
+	}
+
+	/** @param hubId - hub */
+	public findRemote(hubId: string): Promise<Accepted> {
+		return this.request("POST", this.hub(hubId, "/find-remote"));
+	}
+}

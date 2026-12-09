@@ -1,0 +1,19 @@
+{
+	"Sofabaton X Server": "Sofabaton X Server",
+	"serverInfo": "适配器通过 Sofabaton X Server（Docker 镜像 m3tac0de/sofabaton-x-server）与集线器通信。请先安装服务器，并在其控制面板中添加集线器（http://<server>:8480/）。详见 README。",
+	"serverUrl": "服务器 URL",
+	"serverUrlHelp": "例如 http://192.168.1.10:8480 – 自动提供网络中发现的服务器",
+	"token": "API 令牌（可选）",
+	"tokenHelp": "仅当服务器设置了访问控制时需要（Server settings → Access → Create token，sbx_...）",
+	"testConnection": "测试连接",
+	"reconnectInterval": "重连延迟",
+	"reconnectIntervalHelp": "连接断开后的首次延迟；逐次加倍，最长 5 分钟",
+	"powerPollInterval": "设备电源状态刷新",
+	"powerPollIntervalHelp": "集线器不会主动报告设备电源状态。每次活动切换后读取，并按此间隔额外读取（0 = 仅在变化后，最少 30 秒）",
+	"alexaHeader": "Alexa / 语音助手",
+	"alexaInfo": "适配器会设置智能名称，使 iot 适配器直接提供活动和设备电源。在 iot 适配器中修改过的智能名称不会被覆盖。单个命令不会获得智能名称。",
+	"alexaActivities": "提供活动",
+	"alexaDevices": "提供设备电源",
+	"alexaExcluded": "从 Alexa 中排除",
+	"alexaExcludedHelp": "实例运行并连接后填充列表"
+}

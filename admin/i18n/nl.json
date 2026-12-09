@@ -1,0 +1,19 @@
+{
+	"Sofabaton X Server": "Sofabaton X Server",
+	"serverInfo": "De adapter praat met je hub via de Sofabaton X Server (Docker-image m3tac0de/sofabaton-x-server). Installeer eerst de server en voeg je hub toe in het bedieningspaneel (http://<server>:8480/). Zie de README.",
+	"serverUrl": "Server-URL",
+	"serverUrlHelp": "bijv. http://192.168.1.10:8480 – gevonden servers in het netwerk worden automatisch aangeboden",
+	"token": "API-token (optioneel)",
+	"tokenHelp": "Alleen nodig als toegang in de server is ingesteld (Server settings → Access → Create token, sbx_...)",
+	"testConnection": "Verbinding testen",
+	"reconnectInterval": "Wachttijd voor herverbinden",
+	"reconnectIntervalHelp": "Eerste wachttijd na verbindingsverlies; verdubbelt tot 5 minuten",
+	"powerPollInterval": "Aan/uit-status van apparaten verversen",
+	"powerPollIntervalHelp": "De hub meldt de aan/uit-status niet zelf. Die wordt na elke activiteitswissel gelezen en daarnaast met deze interval (0 = alleen na wijzigingen, minimaal 30 s)",
+	"alexaHeader": "Alexa / spraakassistenten",
+	"alexaInfo": "De adapter stelt smart names in zodat de iot-adapter activiteiten en aan/uit van apparaten direct aanbiedt. In de iot-adapter gewijzigde namen worden nooit overschreven. Losse commando's krijgen geen smart names.",
+	"alexaActivities": "Activiteiten aanbieden",
+	"alexaDevices": "Aan/uit van apparaten aanbieden",
+	"alexaExcluded": "Uitsluiten van Alexa",
+	"alexaExcludedHelp": "De lijst wordt gevuld als de instantie draait en verbonden is"
+}

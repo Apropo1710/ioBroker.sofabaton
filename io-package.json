@@ -1,0 +1,134 @@
+{
+	"common": {
+		"name": "sofabaton",
+		"version": "0.1.0",
+		"news": {
+			"0.1.0": {
+				"en": "First version: activities with live sync, devices with power and all commands, macros, favorites, last Wifi command press, automatic Alexa names",
+				"de": "Erste Version: Aktivitäten mit Live-Abgleich, Geräte mit Ein/Aus und allen Befehlen, Makros, Favoriten, letzter Wifi-Command-Tastendruck, automatische Alexa-Namen",
+				"ru": "Первая версия: активности с синхронизацией в реальном времени, устройства с питанием и всеми командами, макросы, избранное, последнее нажатие Wifi Command, автоматические имена для Alexa",
+				"pt": "Primeira versão: atividades com sincronização em tempo real, dispositivos com ligar/desligar e todos os comandos, macros, favoritos, último toque de Wifi Command, nomes automáticos para Alexa",
+				"nl": "Eerste versie: activiteiten met live synchronisatie, apparaten met aan/uit en alle commando's, macro's, favorieten, laatste Wifi Command-druk, automatische Alexa-namen",
+				"fr": "Première version : activités synchronisées en direct, appareils avec marche/arrêt et toutes les commandes, macros, favoris, dernier appui Wifi Command, noms Alexa automatiques",
+				"it": "Prima versione: attività con sincronizzazione in tempo reale, dispositivi con accensione e tutti i comandi, macro, preferiti, ultima pressione Wifi Command, nomi Alexa automatici",
+				"es": "Primera versión: actividades con sincronización en vivo, dispositivos con encendido y todos los comandos, macros, favoritos, última pulsación de Wifi Command, nombres de Alexa automáticos",
+				"pl": "Pierwsza wersja: aktywności z synchronizacją na żywo, urządzenia z włączaniem i wszystkimi poleceniami, makra, ulubione, ostatnie naciśnięcie Wifi Command, automatyczne nazwy Alexa",
+				"uk": "Перша версія: активності з синхронізацією в реальному часі, пристрої з живленням і всіма командами, макроси, обране, останнє натискання Wifi Command, автоматичні імена для Alexa",
+				"zh-cn": "首个版本：实时同步的活动、带电源和全部命令的设备、宏、收藏、最近一次 Wifi Command 按键、自动 Alexa 名称"
+			}
+		},
+		"titleLang": {
+			"en": "Sofabaton",
+			"de": "Sofabaton",
+			"ru": "Sofabaton",
+			"pt": "Sofabaton",
+			"nl": "Sofabaton",
+			"fr": "Sofabaton",
+			"it": "Sofabaton",
+			"es": "Sofabaton",
+			"pl": "Sofabaton",
+			"uk": "Sofabaton",
+			"zh-cn": "Sofabaton"
+		},
+		"desc": {
+			"en": "Control Sofabaton X1, X1S and X2 hubs through the Sofabaton X Server",
+			"de": "Sofabaton-Hubs X1, X1S und X2 über den Sofabaton X Server steuern",
+			"ru": "Управление хабами Sofabaton X1, X1S и X2 через Sofabaton X Server",
+			"pt": "Controle os hubs Sofabaton X1, X1S e X2 através do Sofabaton X Server",
+			"nl": "Bedien Sofabaton X1-, X1S- en X2-hubs via de Sofabaton X Server",
+			"fr": "Contrôler les hubs Sofabaton X1, X1S et X2 via le Sofabaton X Server",
+			"it": "Controlla gli hub Sofabaton X1, X1S e X2 tramite il Sofabaton X Server",
+			"es": "Controle los hubs Sofabaton X1, X1S y X2 a través del Sofabaton X Server",
+			"pl": "Sterowanie hubami Sofabaton X1, X1S i X2 przez Sofabaton X Server",
+			"uk": "Керування хабами Sofabaton X1, X1S і X2 через Sofabaton X Server",
+			"zh-cn": "通过 Sofabaton X Server 控制 Sofabaton X1、X1S 和 X2 集线器"
+		},
+		"authors": [
+			"Apropo1710 <44650605+Apropo1710@users.noreply.github.com>"
+		],
+		"keywords": [
+			"sofabaton",
+			"x1s",
+			"x1",
+			"x2",
+			"remote",
+			"infrared",
+			"alexa"
+		],
+		"licenseInformation": {
+			"type": "free",
+			"license": "MIT"
+		},
+		"platform": "Javascript/Node.js",
+		"icon": "sofabaton.png",
+		"enabled": true,
+		"extIcon": "https://raw.githubusercontent.com/Apropo1710/ioBroker.sofabaton/main/admin/sofabaton.png",
+		"readme": "https://github.com/Apropo1710/ioBroker.sofabaton/blob/main/README.md",
+		"loglevel": "info",
+		"tier": 2,
+		"mode": "daemon",
+		"type": "multimedia",
+		"compact": true,
+		"connectionType": "local",
+		"dataSource": "push",
+		"messagebox": true,
+		"adminUI": {
+			"config": "json"
+		},
+		"dependencies": [
+			{
+				"js-controller": ">=6.0.11"
+			}
+		],
+		"globalDependencies": [
+			{
+				"admin": ">=7.6.20"
+			}
+		]
+	},
+	"encryptedNative": [
+		"token"
+	],
+	"protectedNative": [
+		"token"
+	],
+	"native": {
+		"serverUrl": "",
+		"token": "",
+		"reconnectInterval": 5,
+		"powerPollInterval": 300,
+		"alexaActivities": true,
+		"alexaDevices": true,
+		"alexaExcluded": []
+	},
+	"objects": [],
+	"instanceObjects": [
+		{
+			"_id": "info",
+			"type": "channel",
+			"common": {
+				"name": {
+					"en": "Information",
+					"de": "Informationen"
+				}
+			},
+			"native": {}
+		},
+		{
+			"_id": "info.connection",
+			"type": "state",
+			"common": {
+				"name": {
+					"en": "Connected to the Sofabaton X Server",
+					"de": "Mit dem Sofabaton X Server verbunden"
+				},
+				"type": "boolean",
+				"role": "indicator.connected",
+				"read": true,
+				"write": false,
+				"def": false
+			},
+			"native": {}
+		}
+	]
+}

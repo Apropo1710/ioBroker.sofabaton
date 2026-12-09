@@ -1,0 +1,128 @@
+{
+	"i18n": true,
+	"type": "panel",
+	"items": {
+		"_serverHeader": {
+			"type": "header",
+			"text": "Sofabaton X Server",
+			"size": 3,
+			"newLine": true
+		},
+		"_serverInfo": {
+			"type": "staticText",
+			"text": "serverInfo",
+			"newLine": true,
+			"xs": 12
+		},
+		"serverUrl": {
+			"type": "autocompleteSendTo",
+			"command": "discover",
+			"freeSolo": true,
+			"label": "serverUrl",
+			"help": "serverUrlHelp",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 8,
+			"lg": 6,
+			"xl": 6
+		},
+		"token": {
+			"type": "password",
+			"label": "token",
+			"help": "tokenHelp",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 8,
+			"lg": 6,
+			"xl": 6
+		},
+		"_test": {
+			"type": "sendTo",
+			"command": "testConnection",
+			"jsonData": "{\"serverUrl\": \"${data.serverUrl}\", \"token\": \"${data.token}\"}",
+			"label": "testConnection",
+			"variant": "outlined",
+			"showProcess": true,
+			"newLine": true,
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"reconnectInterval": {
+			"type": "number",
+			"label": "reconnectInterval",
+			"help": "reconnectIntervalHelp",
+			"min": 1,
+			"max": 300,
+			"unit": "s",
+			"newLine": true,
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"powerPollInterval": {
+			"type": "number",
+			"label": "powerPollInterval",
+			"help": "powerPollIntervalHelp",
+			"min": 0,
+			"max": 3600,
+			"unit": "s",
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"_alexaHeader": {
+			"type": "header",
+			"text": "alexaHeader",
+			"size": 3,
+			"newLine": true
+		},
+		"_alexaInfo": {
+			"type": "staticText",
+			"text": "alexaInfo",
+			"newLine": true,
+			"xs": 12
+		},
+		"alexaActivities": {
+			"type": "checkbox",
+			"label": "alexaActivities",
+			"newLine": true,
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"alexaDevices": {
+			"type": "checkbox",
+			"label": "alexaDevices",
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"alexaExcluded": {
+			"type": "selectSendTo",
+			"command": "listEntities",
+			"multiple": true,
+			"noTranslation": true,
+			"label": "alexaExcluded",
+			"help": "alexaExcludedHelp",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 8,
+			"lg": 6,
+			"xl": 6
+		}
+	}
+}
