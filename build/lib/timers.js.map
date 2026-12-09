@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["../../src/lib/timers.ts"],
+  "sourcesContent": ["/**\n * Timer functions injected into the library modules, so the adapter can pass\n * its own managed timers (adapter.setTimeout / clearTimeout), which are\n * cleared automatically when the adapter stops.\n */\nexport interface Timers {\n\t/** Run `callback` once after `ms` milliseconds. */\n\tschedule: (callback: () => void, ms: number) => unknown;\n\t/** Cancel a handle returned by `schedule`. */\n\tcancel: (handle: unknown) => void;\n}\n"],
+  "mappings": ";;;;;;;;;;;;;;AAAA;AAAA;",
+  "names": []
+}

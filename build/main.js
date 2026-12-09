@@ -36,7 +36,10 @@ class Sofabaton extends utils.Adapter {
   hubs = /* @__PURE__ */ new Map();
   /** relative state id -> action */
   actions = /* @__PURE__ */ new Map();
-  timers = /* @__PURE__ */ new Set();
+  adapterTimers = {
+    schedule: (callback, ms) => this.setTimeout(callback, ms),
+    cancel: (handle) => this.clearTimeout(handle)
+  };
   pollTimer = null;
   reconcileTimer = null;
   reconciling = null;
@@ -80,13 +83,14 @@ class Sofabaton extends utils.Adapter {
         onMessage: (message) => this.onStreamMessage(message),
         onError: (message) => this.log.debug(`Event stream: ${message}`)
       },
+      this.adapterTimers,
       reconnect,
       3e5
     );
     this.stream.start();
     const poll = Number(this.config.powerPollInterval);
     if (Number.isFinite(poll) && poll > 0) {
-      this.pollTimer = setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1e3);
+      this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1e3);
     }
   }
   // ---------------------------------------------------------------- stream
@@ -229,7 +233,7 @@ class Sofabaton extends utils.Adapter {
     if (this.reconcileTimer) {
       return;
     }
-    this.reconcileTimer = setTimeout(() => {
+    this.reconcileTimer = this.setTimeout(() => {
       this.reconcileTimer = null;
       void this.reconcileAll();
     }, delayMs);
@@ -342,10 +346,10 @@ class Sofabaton extends utils.Adapter {
   }
   dropHub(hub) {
     if (hub.reloadTimer) {
-      clearTimeout(hub.reloadTimer);
+      this.clearTimeout(hub.reloadTimer);
     }
     if (hub.powerTimer) {
-      clearTimeout(hub.powerTimer);
+      this.clearTimeout(hub.powerTimer);
     }
     for (const [id, action] of this.actions) {
       if (action.hubId === hub.hubId) {
@@ -358,7 +362,7 @@ class Sofabaton extends utils.Adapter {
     if (hub.reloadTimer) {
       return;
     }
-    hub.reloadTimer = setTimeout(() => {
+    hub.reloadTimer = this.setTimeout(() => {
       hub.reloadTimer = null;
       void this.loadHub(hub);
     }, delayMs);
@@ -646,9 +650,9 @@ class Sofabaton extends utils.Adapter {
   }
   schedulePowerRefresh(hub, delayMs) {
     if (hub.powerTimer) {
-      clearTimeout(hub.powerTimer);
+      this.clearTimeout(hub.powerTimer);
     }
-    hub.powerTimer = setTimeout(() => {
+    hub.powerTimer = this.setTimeout(() => {
       hub.powerTimer = null;
       void this.refreshPower(hub);
     }, delayMs);
@@ -774,11 +778,7 @@ class Sofabaton extends utils.Adapter {
    * @param hub - hub runtime
    */
   scheduleStatusCheck(hub) {
-    const timer = setTimeout(() => {
-      this.timers.delete(timer);
-      void this.refreshStatus(hub);
-    }, 4e3);
-    this.timers.add(timer);
+    this.setTimeout(() => void this.refreshStatus(hub), 4e3);
   }
   reportControlError(hub, relative, error) {
     if (error instanceof import_api.ApiError) {
@@ -818,7 +818,7 @@ class Sofabaton extends utils.Adapter {
     try {
       switch (obj.command) {
         case "discover": {
-          const servers = await (0, import_discovery.discoverServers)(3e3);
+          const servers = await (0, import_discovery.discoverServers)(this.adapterTimers, 3e3);
           reply(
             servers.map((server) => ({
               label: `${server.url}  (${server.name}${server.version ? `, v${server.version}` : ""})`,
@@ -876,20 +876,17 @@ class Sofabaton extends utils.Adapter {
     try {
       (_a = this.stream) == null ? void 0 : _a.stop();
       if (this.pollTimer) {
-        clearInterval(this.pollTimer);
+        this.clearInterval(this.pollTimer);
       }
       if (this.reconcileTimer) {
-        clearTimeout(this.reconcileTimer);
-      }
-      for (const timer of this.timers) {
-        clearTimeout(timer);
+        this.clearTimeout(this.reconcileTimer);
       }
       for (const hub of this.hubs.values()) {
         if (hub.reloadTimer) {
-          clearTimeout(hub.reloadTimer);
+          this.clearTimeout(hub.reloadTimer);
         }
         if (hub.powerTimer) {
-          clearTimeout(hub.powerTimer);
+          this.clearTimeout(hub.powerTimer);
         }
       }
       callback();

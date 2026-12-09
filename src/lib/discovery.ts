@@ -3,6 +3,7 @@
  */
 
 import { Bonjour } from "bonjour-service";
+import type { Timers } from "./timers";
 
 export interface FoundServer {
 	name: string;
@@ -42,9 +43,10 @@ export function urlFromRecord(record: {
 /**
  * Browse for servers for `timeoutMs` and return what answered.
  *
+ * @param timers - timer functions
  * @param timeoutMs - how long to listen
  */
-export function discoverServers(timeoutMs = 4000): Promise<FoundServer[]> {
+export function discoverServers(timers: Timers, timeoutMs = 4000): Promise<FoundServer[]> {
 	return new Promise(resolve => {
 		const found = new Map<string, FoundServer>();
 		let bonjour: Bonjour | null = null;
@@ -82,6 +84,6 @@ export function discoverServers(timeoutMs = 4000): Promise<FoundServer[]> {
 			finish();
 			return;
 		}
-		setTimeout(finish, timeoutMs);
+		timers.schedule(finish, timeoutMs);
 	});
 }

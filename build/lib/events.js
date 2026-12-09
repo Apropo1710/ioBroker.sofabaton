@@ -35,14 +35,16 @@ class EventStream {
    * @param url - ws(s)://.../api/v1/events
    * @param headers - headers for the upgrade request (token)
    * @param handlers - callbacks
+   * @param timers - timer functions
    * @param baseDelayMs - first reconnect delay
    * @param maxDelayMs - longest reconnect delay
    * @param factory - WebSocket factory (tests)
    */
-  constructor(url, headers, handlers, baseDelayMs = 5e3, maxDelayMs = 3e5, factory = defaultFactory) {
+  constructor(url, headers, handlers, timers, baseDelayMs = 5e3, maxDelayMs = 3e5, factory = defaultFactory) {
     this.url = url;
     this.headers = headers;
     this.handlers = handlers;
+    this.timers = timers;
     this.baseDelayMs = baseDelayMs;
     this.maxDelayMs = maxDelayMs;
     this.factory = factory;
@@ -62,7 +64,7 @@ class EventStream {
     this.running = false;
     this.generation++;
     if (this.timer) {
-      clearTimeout(this.timer);
+      this.timers.cancel(this.timer);
       this.timer = null;
     }
     const socket = this.socket;
@@ -141,7 +143,7 @@ class EventStream {
       return;
     }
     const delay = backoffDelay(this.attempt++, this.baseDelayMs, this.maxDelayMs);
-    this.timer = setTimeout(() => {
+    this.timer = this.timers.schedule(() => {
       this.timer = null;
       this.connect();
     }, delay);
