@@ -58,7 +58,7 @@ services:
 
 On a Synology DiskStation:
 
-1. File Station: create the folder `/docker/sofabaton-x-server`.
+1. File Station: create the folder `/docker/sofabaton-x-server` and inside it the subfolder `data`. Synology does not create it automatically; without it the start fails with "Bind mount failed … does not exist".
 2. Container Manager → Project → Create. Name `sofabaton-x-server`, path = that folder, source "Create docker-compose.yml", paste the file above, finish.
 3. Open `http://<NAS-IP>:8480/` and add your hub in the control panel.
 
