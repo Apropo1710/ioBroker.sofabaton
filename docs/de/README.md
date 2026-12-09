@@ -55,7 +55,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen).
 - **Alexa:** Aktivitäten und Geräte-Ein/Aus anbieten, einzelne Einträge ausnehmen.
-- **Lauter/Leiser/Stumm als Alexa-Szenen anbieten:** legt die Szenen „Ton lauter“, „Ton leiser“ und „Ton stumm“ an (Namensanfang einstellbar). Sie drücken die Taste in der laufenden Aktivität, Lauter und Leiser mehrmals (Anzahl einstellbar, Standard 3). Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene „Ton lauter“ aktivieren.
+- **Lauter/Leiser/Stumm als Alexa-Szenen anbieten:** legt die Szenen „Ton lauter“, „Ton leiser“ und „Ton stumm“ an (Namensanfang einstellbar). Sie drücken die Taste in der laufenden Aktivität, Lauter und Leiser mehrmals (Anzahl einstellbar, Standard 3). Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene „Ton lauter“ aktivieren. Die Szenen findet Alexa nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
 
 ## Datenpunkte (Auszug)
 

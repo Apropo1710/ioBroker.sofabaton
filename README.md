@@ -133,7 +133,7 @@ With "Offer activities" and "Offer device power" enabled, `activities.*.active` 
 
 Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities and device power appear as sockets. This only changes the icon in the Alexa app.
 
-Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so the volume is offered as three scenes: "TV volume up", "TV volume down" and "TV mute" (prefix configurable). Create an Alexa routine for each with your own phrase (for example "TV louder" → activate scene "TV volume up"). The scenes press the button in the running activity, so they work for every activity.
+Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so the volume is offered as three scenes: "TV volume up", "TV volume down" and "TV mute" (prefix configurable). Create an Alexa routine for each with your own phrase (for example "TV louder" → activate scene "TV volume up"). The scenes press the button in the running activity, so they work for every activity. Alexa does not pick up scenes with "Alexa, discover devices"; run the scene search in the Alexa app instead (add a device and choose the type "Scene").
 
 ## Changelog
 
