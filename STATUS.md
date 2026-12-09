@@ -24,7 +24,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Makros und Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt |
 | Geräte mit allen Befehlen als Knöpfe | an der X1S bestätigt |
 | Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | implementiert, nicht am Gerät bestätigt |
-| Fernbedienungstasten für die laufende Aktivität (`remote.*`), Alexa-Lautsprecher `remote.volume` (lauter/leiser relativ, 0 = stumm) und `remote.mute` | implementiert, nicht am Gerät bestätigt |
+| Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume`, Alexa-Szenen für Lauter/Leiser/Stumm | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
 | Smart-Namen für Aktivitäten, Geräte-Ein/Aus und Lautstärke, abschaltbar je Gruppe und einzeln; vom Nutzer geänderte Smart-Namen bleiben unangetastet, unveränderte folgen Umbenennungen; Geräte mit dem Namen einer Aktivität bekommen „<Name> Gerät“ | implementiert, nicht am Gerät bestätigt |
 | Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Alexa-Ausnahmen | implementiert, nicht am Gerät bestätigt |
@@ -37,10 +37,11 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 - Der Ein/Aus-Zustand eines Geräts wird nicht als Event gemeldet, sondern gelesen.
 - Alexa V3 im iot-Adapter hat keinen TV-Typ; Aktivitäten und Geräte-Ein/Aus erscheinen als Steckdose.
 - Der Hub kennt keine absolute Lautstärke und keinen Stumm-Zustand; `remote.volume` und `remote.mute` drücken nur Tasten.
+- Alexa leitet „<Name> lauter“ auch bei einem Lautsprecher-Gerät nicht an iot weiter, sondern regelt das Echo (am Gerät geprüft). Deshalb Szenen plus Alexa-Routinen.
 
 ## Offene Punkte
 
 - Weiterer Test an der X1S: Makros, Favoriten, Ein/Aus, Alexa, Abgleich mit der Fernbedienung, Verhalten bei geöffneter App und bei Server-Neustart.
 - Danach erstes Release (npm) und Antrag auf Aufnahme ins ioBroker-Repository (Latest).
-- Später: Makros sowie Lauter/Leiser/Stumm zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
+- Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.

@@ -57,7 +57,7 @@ function isAlexaWanted(group, key, config) {
 }
 const SUFFIX = {
   devices: { de: "Ger\xE4t", en: "device" },
-  remote: { de: "Lautst\xE4rke", en: "volume" }
+  remote: { de: "Fernbedienung", en: "remote" }
 };
 function uniqueAlexaNames(candidates, language) {
   var _a;

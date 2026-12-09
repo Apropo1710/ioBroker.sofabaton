@@ -16,10 +16,10 @@
 	"alexaDevices": "Udostępniaj zasilanie urządzeń",
 	"alexaExcluded": "Wyklucz z Alexa",
 	"alexaExcludedHelp": "Lista wypełnia się, gdy instancja działa i jest połączona",
-	"alexaRemote": "Udostępnij regulację głośności (głośnik)",
-	"alexaRemoteHelp": "\"Alexa, głośniej TV\" naciska głośniej w bieżącej aktywności",
-	"alexaRemoteName": "Nazwa dla Alexy",
+	"alexaRemote": "Udostępnij głośniej/ciszej/wycisz jako sceny Alexy",
+	"alexaRemoteHelp": "Sceny dla bieżącej aktywności. Uruchamiaj je rutynami Alexy z własnym zdaniem.",
+	"alexaRemoteName": "Przedrostek nazw scen",
 	"alexaRemoteNameHelp": "Puste: \"TV\"",
 	"volumeSteps": "Naciśnięcia na krok głośności",
-	"volumeStepsHelp": "Liczba naciśnięć głośniej lub ciszej na krok (na 10 %)"
+	"volumeStepsHelp": "Naciśnięcia głośności na scenę (i na każde 10 % remote.volume)"
 }

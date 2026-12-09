@@ -46,8 +46,11 @@ describe("smart names", () => {
 		expect(decideSmartName(own, "on", true, "Fernsehen", "de", "SWITCH", "Fernsehen")).to.equal(null);
 	});
 
-	it("uses the speaker type for the volume control", () => {
-		expect(smartNameFor("Fernseher", "de", "volume")).to.deep.equal({ de: "Fernseher", smartType: "volume" });
+	it("uses the scene type for the volume buttons", () => {
+		expect(smartNameFor("Ton lauter", "de", "SCENE_TRIGGER")).to.deep.equal({
+			de: "Ton lauter",
+			smartType: "SCENE_TRIGGER",
+		});
 		expect(isAlexaWanted("remote", "hub:remote", { ...config, alexaRemote: false })).to.equal(false);
 		expect(isAlexaWanted("remote", "hub:remote", config)).to.equal(true);
 	});
@@ -60,7 +63,7 @@ describe("smart names", () => {
 				{ key: "h:d2", group: "devices", name: "Philips TV", wanted: true },
 				{ key: "h:d3", group: "devices", name: "BlueRay", wanted: true },
 				{ key: "h:a2", group: "activities", name: "BlueRay", wanted: false },
-				{ key: "h:remote", group: "remote", name: "Philips TV", wanted: true },
+				{ key: "h:remote:up", group: "remote", name: "Philips TV", wanted: true },
 			],
 			"de",
 		);
@@ -68,7 +71,7 @@ describe("smart names", () => {
 		expect(names.get("h:d1")).to.equal("FireTV Gerät");
 		expect(names.get("h:d2")).to.equal("Philips TV");
 		expect(names.get("h:d3")).to.equal("BlueRay");
-		expect(names.get("h:remote")).to.equal("Philips TV Lautstärke");
+		expect(names.get("h:remote:up")).to.equal("Philips TV Fernbedienung");
 		expect(names.has("h:a2")).to.equal(false);
 	});
 });

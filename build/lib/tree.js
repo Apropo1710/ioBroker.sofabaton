@@ -135,21 +135,24 @@ const REMOTE_KEYS = [
   ["yellow", { en: "Yellow", de: "Gelb" }, "button", KEY.YELLOW],
   ["blue", { en: "Blue", de: "Blau" }, "button", KEY.BLUE]
 ];
-function buildRemote(hubId, remoteName) {
+function buildRemote(hubId, scenes) {
   const r = `${(0, import_naming.hubSegment)(hubId)}.remote`;
   const objects = [channel(r, T.remote)];
+  const sceneOf = {
+    volumeUp: { key: `${hubId}:remote:up`, group: "remote", name: scenes.up, smartType: "SCENE_TRIGGER" },
+    volumeDown: { key: `${hubId}:remote:down`, group: "remote", name: scenes.down, smartType: "SCENE_TRIGGER" }
+  };
   for (const [id, name, role, code] of REMOTE_KEYS) {
-    objects.push(
-      state(
-        `${r}.${id}`,
-        { name, type: "boolean", role, read: false, write: true },
-        { buttonCode: code },
-        { kind: "key", hubId, code }
-      )
+    const spec = state(
+      `${r}.${id}`,
+      { name, type: "boolean", role, read: false, write: true },
+      { buttonCode: code },
+      sceneOf[id] ? { kind: "key", hubId, code, volumeStep: true } : { kind: "key", hubId, code }
     );
+    objects.push(sceneOf[id] ? { ...spec, alexa: sceneOf[id] } : spec);
   }
-  objects.push({
-    ...state(
+  objects.push(
+    state(
       `${r}.volume`,
       {
         name: T.volume,
@@ -163,20 +166,20 @@ function buildRemote(hubId, remoteName) {
       },
       {},
       { kind: "volume", hubId }
-    ),
-    alexa: { key: `${hubId}:remote`, group: "remote", name: remoteName, smartType: "volume" }
-  });
-  objects.push(
-    state(
+    )
+  );
+  objects.push({
+    ...state(
       `${r}.mute`,
       { name: T.mute, type: "boolean", role: "media.mute", write: true, def: false },
       { buttonCode: KEY.MUTE },
       { kind: "mute", hubId }
-    )
-  );
+    ),
+    alexa: { key: `${hubId}:remote:mute`, group: "remote", name: scenes.mute, smartType: "SCENE_TRIGGER" }
+  });
   return objects;
 }
-function buildHubBase(hubId, hubName, remoteName) {
+function buildHubBase(hubId, hubName, scenes) {
   const h = (0, import_naming.hubSegment)(hubId);
   return [
     { id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
@@ -215,13 +218,13 @@ function buildHubBase(hubId, hubName, remoteName) {
     state(`${h}.lastPress.json`, { name: T.pressJson, type: "string", role: "json" }),
     folder(`${h}.activities`, T.activities),
     folder(`${h}.devices`, T.devices),
-    ...buildRemote(hubId, remoteName)
+    ...buildRemote(hubId, scenes)
   ];
 }
 function buildHubTree(catalog) {
   const { hubId } = catalog;
   const h = (0, import_naming.hubSegment)(hubId);
-  const objects = buildHubBase(hubId, catalog.hubName, catalog.remoteName);
+  const objects = buildHubBase(hubId, catalog.hubName, catalog.scenes);
   const completePrefixes = [];
   const unknownPrefixes = [];
   if (catalog.activities) {

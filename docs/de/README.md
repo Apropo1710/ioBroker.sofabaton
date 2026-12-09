@@ -55,7 +55,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen).
 - **Alexa:** Aktivitäten und Geräte-Ein/Aus anbieten, einzelne Einträge ausnehmen.
-- **Lautstärkeregelung anbieten:** legt für Alexa einen Lautsprecher „Fernseher“ an (Name einstellbar). „Alexa, Fernseher lauter“ bzw. „leiser“ drückt die Lautstärketaste der laufenden Aktivität mehrmals (Anzahl einstellbar, Standard 3), „Alexa, Fernseher stumm“ die Stummtaste. Ohne Gerätenamen („Alexa, lauter“) regelt Alexa das Echo selbst.
+- **Lauter/Leiser/Stumm als Alexa-Szenen anbieten:** legt die Szenen „Ton lauter“, „Ton leiser“ und „Ton stumm“ an (Namensanfang einstellbar). Sie drücken die Taste in der laufenden Aktivität, Lauter und Leiser mehrmals (Anzahl einstellbar, Standard 3). Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene „Ton lauter“ aktivieren.
 
 ## Datenpunkte (Auszug)
 
@@ -67,7 +67,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 - `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
 - `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
 - `<hub>.remote.*` – Fernbedienungstasten für die laufende Aktivität (Lauter, Leiser, Kanal, Steuerkreuz, OK, Zurück, Home, Menü, Wiedergabe, Farbtasten); der Hub schickt sie an das Gerät, das die Aktivität dafür vorsieht
-- `<hub>.remote.volume` – relative Lautstärke für Alexa: höherer Wert = lauter, niedrigerer = leiser, danach wieder 50; 0 = stumm
+- `<hub>.remote.volume` – relative Lautstärke: höherer Wert = lauter, niedrigerer = leiser, danach wieder 50; 0 = stumm
 - `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
 - `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten)
 - `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`

@@ -16,10 +16,10 @@
 	"alexaDevices": "Ofrecer encendido de dispositivos",
 	"alexaExcluded": "Excluir de Alexa",
 	"alexaExcludedHelp": "La lista se rellena cuando la instancia está en marcha y conectada",
-	"alexaRemote": "Ofrecer control de volumen (altavoz)",
-	"alexaRemoteHelp": "\"Alexa, sube el volumen de la TV\" pulsa subir volumen en la actividad en curso",
-	"alexaRemoteName": "Nombre para Alexa",
+	"alexaRemote": "Ofrecer subir/bajar/silenciar como escenas de Alexa",
+	"alexaRemoteHelp": "Escenas para la actividad en curso. Actívalas con rutinas de Alexa y tu propia frase.",
+	"alexaRemoteName": "Prefijo del nombre de las escenas",
 	"alexaRemoteNameHelp": "Vacío: \"TV\"",
 	"volumeSteps": "Pulsaciones por paso de volumen",
-	"volumeStepsHelp": "Pulsaciones de subir o bajar volumen por cada paso (por 10 %)"
+	"volumeStepsHelp": "Pulsaciones de volumen por escena (y por cada 10 % de remote.volume)"
 }

@@ -84,9 +84,9 @@ Updates: Container Manager shows "Update available" for the image; update it and
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes. |
 | Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, minimum 30 s). |
 | Offer activities / device power | Sets smart names for the iot adapter (Alexa, Google). |
-| Offer volume control | Adds a speaker for the iot adapter that controls the volume of the running activity (see Alexa below). |
-| Alexa name | Name of that speaker, empty = "TV" ("Fernseher" in German). |
-| Presses per volume step | How often volume up/down is pressed for "volume up"/"volume down" (per 10 %, default 3). |
+| Offer volume up/down/mute as Alexa scenes | Scenes for the iot adapter that press volume up, volume down or mute in the running activity (see Alexa below). |
+| Scene name prefix | Start of the scene names, empty = "TV" ("Ton" in German): "TV volume up", "TV volume down", "TV mute". |
+| Presses per volume step | How often `volumeUp`/`volumeDown` press the button (default 3), also per 10 % change of `remote.volume`. |
 | Exclude from Alexa | Single activities or devices that should not get a smart name. |
 
 ## Objects
@@ -110,8 +110,8 @@ Updates: Container Manager shows "Update available" for the image; update it and
 | `<hub>.activities.<activity>.favorites.<favorite>` | button | Send the favorite |
 | `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
-| `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button |
-| `<hub>.remote.volume` | number | Relative volume for Alexa: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 mutes |
+| `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button. `volumeUp`/`volumeDown` press "Presses per volume step" times |
+| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 mutes |
 | `<hub>.remote.mute` | boolean | Presses the mute button (the hub knows no mute state) |
 | `<hub>.lastPress.*` | | Last press of a button assigned to a **Wifi Command** (label, slot, pressType, deviceKey, deviceId, commandId, time, json) |
 
@@ -133,7 +133,7 @@ With "Offer activities" and "Offer device power" enabled, `activities.*.active` 
 
 Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities and device power appear as sockets. This only changes the icon in the Alexa app.
 
-"Offer volume control" adds `remote.volume` as a speaker named "TV" (configurable). "Alexa, TV volume up" or "Alexa, TV volume down" presses the volume button of the running activity a few times, "Alexa, mute TV" presses mute. Without a device name ("Alexa, volume up"), Alexa changes the volume of the Echo itself.
+Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so the volume is offered as three scenes: "TV volume up", "TV volume down" and "TV mute" (prefix configurable). Create an Alexa routine for each with your own phrase (for example "TV louder" → activate scene "TV volume up"). The scenes press the button in the running activity, so they work for every activity.
 
 ## Changelog
 
@@ -145,7 +145,7 @@ Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities a
 
 - Faster installation from GitHub: npm no longer installs all development packages first
 - Admin: help text below "Exclude from Alexa" is translated again
-- New: remote buttons for the running activity (`remote.*`) and an Alexa volume control ("Alexa, TV volume up")
+- New: remote buttons for the running activity (`remote.*`) and Alexa scenes for volume up/down and mute (trigger them with Alexa routines)
 - Device power is writable as long as the hub has not reported that the device has no power behaviour
 - Smart names follow renames in the Sofabaton app while they are unchanged
 - A device named like an activity gets the Alexa name "<name> device" ("<name> Gerät" in German), so the iot adapter no longer merges both into one Alexa device
