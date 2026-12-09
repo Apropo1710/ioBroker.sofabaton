@@ -129,7 +129,7 @@ The hub allows only one connection. While the Sofabaton app is connected through
 
 ### Alexa
 
-With "Offer activities" and "Offer device power" enabled, `activities.*.active` and `devices.*.power` (only devices with a power behaviour) get a smart name, so the iot adapter offers them as switches, for example "Alexa, turn on Watch TV". Single commands get no smart names. Smart names you change or remove in the iot adapter are never overwritten; renames in the Sofabaton app are followed as long as the smart name is still the one the adapter set.
+With "Offer activities" and "Offer device power" enabled, `activities.*.active` and `devices.*.power` (only devices with a power behaviour) get a smart name, so the iot adapter offers them as switches, for example "Alexa, turn on Watch TV". Single commands get no smart names. A device named like an activity gets "<name> device" ("<name> Gerät" in German), because the iot adapter merges states with the same smart name into one Alexa device. Smart names you change or remove in the iot adapter are never overwritten; renames in the Sofabaton app are followed as long as the smart name is still the one the adapter set.
 
 Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities and device power appear as sockets. This only changes the icon in the Alexa app.
 
@@ -148,6 +148,7 @@ Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities a
 - New: remote buttons for the running activity (`remote.*`) and an Alexa volume control ("Alexa, TV volume up")
 - Device power is writable as long as the hub has not reported that the device has no power behaviour
 - Smart names follow renames in the Sofabaton app while they are unchanged
+- A device named like an activity gets the Alexa name "<name> device" ("<name> Gerät" in German), so the iot adapter no longer merges both into one Alexa device
 
 ### 0.1.0 (2026-12-09)
 

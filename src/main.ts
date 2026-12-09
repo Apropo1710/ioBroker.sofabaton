@@ -25,7 +25,7 @@ import { discoverServers } from "./lib/discovery";
 import { EventStream, type HubEventMessage, type PressMessage, type StreamMessage } from "./lib/events";
 import { hubSegment } from "./lib/naming";
 import type { Timers } from "./lib/timers";
-import { decideSmartName, isAlexaWanted, smartNameFor, type SmartNameMark } from "./lib/smartname";
+import { decideSmartName, isAlexaWanted, smartNameFor, uniqueAlexaNames, type SmartNameMark } from "./lib/smartname";
 import { planVolume } from "./lib/volume";
 import { buildHubBase, buildHubTree, KEY, obsoleteIds, VOLUME_REST, type Action, type ObjectSpec } from "./lib/tree";
 
@@ -548,15 +548,24 @@ class Sofabaton extends utils.Adapter {
 			}
 		}
 
+		const alexaNames = uniqueAlexaNames(
+			specs.flatMap(spec =>
+				spec.alexa
+					? [{ ...spec.alexa, wanted: isAlexaWanted(spec.alexa.group, spec.alexa.key, this.config) }]
+					: [],
+			),
+			this.sysLanguage,
+		);
 		for (const spec of specs) {
 			const full = `${this.namespace}.${spec.id}`;
 			const current = existing[full];
 			const wanted = spec.alexa ? isAlexaWanted(spec.alexa.group, spec.alexa.key, this.config) : false;
+			const alexaName = spec.alexa ? (alexaNames.get(spec.alexa.key) ?? spec.alexa.name) : "";
 			if (!current) {
 				const obj = JSON.parse(JSON.stringify(spec.obj)) as ioBroker.SettableObject;
 				if (spec.alexa && wanted && obj.type === "state") {
-					obj.common.smartName = smartNameFor(spec.alexa.name, this.sysLanguage, spec.alexa.smartType);
-					obj.native = { ...obj.native, smartNameSet: "on", smartNameText: spec.alexa.name };
+					obj.common.smartName = smartNameFor(alexaName, this.sysLanguage, spec.alexa.smartType);
+					obj.native = { ...obj.native, smartNameSet: "on", smartNameText: alexaName };
 				}
 				await this.setObjectAsync(spec.id, obj);
 			} else {
@@ -566,7 +575,7 @@ class Sofabaton extends utils.Adapter {
 						(current.common as ioBroker.StateCommon).smartName,
 						(current.native?.smartNameSet as SmartNameMark) ?? undefined,
 						wanted,
-						spec.alexa.name,
+						alexaName,
 						this.sysLanguage,
 						spec.alexa.smartType,
 						current.native?.smartNameText as string | undefined,

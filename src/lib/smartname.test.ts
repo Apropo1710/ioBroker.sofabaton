@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { decideSmartName, isAlexaWanted, smartNameFor } from "./smartname";
+import { decideSmartName, isAlexaWanted, smartNameFor, uniqueAlexaNames } from "./smartname";
 
 describe("smart names", () => {
 	const config = { alexaActivities: true, alexaDevices: false, alexaExcluded: ["hub:a102"] };
@@ -50,5 +50,25 @@ describe("smart names", () => {
 		expect(smartNameFor("Fernseher", "de", "volume")).to.deep.equal({ de: "Fernseher", smartType: "volume" });
 		expect(isAlexaWanted("remote", "hub:remote", { ...config, alexaRemote: false })).to.equal(false);
 		expect(isAlexaWanted("remote", "hub:remote", config)).to.equal(true);
+	});
+
+	it("gives devices named like an activity a unique Alexa name", () => {
+		const names = uniqueAlexaNames(
+			[
+				{ key: "h:d1", group: "devices", name: "FireTV", wanted: true },
+				{ key: "h:a1", group: "activities", name: "FireTV", wanted: true },
+				{ key: "h:d2", group: "devices", name: "Philips TV", wanted: true },
+				{ key: "h:d3", group: "devices", name: "BlueRay", wanted: true },
+				{ key: "h:a2", group: "activities", name: "BlueRay", wanted: false },
+				{ key: "h:remote", group: "remote", name: "Philips TV", wanted: true },
+			],
+			"de",
+		);
+		expect(names.get("h:a1")).to.equal("FireTV");
+		expect(names.get("h:d1")).to.equal("FireTV Gerät");
+		expect(names.get("h:d2")).to.equal("Philips TV");
+		expect(names.get("h:d3")).to.equal("BlueRay");
+		expect(names.get("h:remote")).to.equal("Philips TV Lautstärke");
+		expect(names.has("h:a2")).to.equal(false);
 	});
 });
