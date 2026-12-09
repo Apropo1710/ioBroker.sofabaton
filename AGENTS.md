@@ -16,8 +16,9 @@ ioBroker-Adapter für Sofabaton-Hubs (X1, X1S, X2), der ausschließlich die REST
 ## Arbeitsablauf
 
 - Änderungen über einen Branch und einen Pull Request; der Branch wird nach dem Merge gelöscht.
-- Vor dem Pull Request lokal ausführen: `npm run lint`, `npm run check`, `npm test`, `npm run build`. Neue Logik bekommt Tests (`src/**/*.test.ts`).
+- Vor dem Pull Request lokal ausführen: `npm run lint`, `npm run check`, `npm test`, `npm run build:ts`. Neue Logik bekommt Tests (`src/**/*.test.ts`).
 - `build/` wird mit eingecheckt, damit die Installation von GitHub ohne Build funktioniert. Die CI prüft, dass `build/` zum Quellcode passt.
+- In `package.json` keine Scripts namens `build`, `prepare`, `prepack`, `preinstall`, `install` oder `postinstall`. ioBroker installiert von GitHub als Git-Abhängigkeit; npm installiert dann vorher alle devDependencies und die Installation dauert Minuten. Deshalb heißt das Build-Script `build:ts`.
 - Versionen und Changelog nur über das Release-Script: `npm run release patch|minor|major` (pflegt `package.json`, `io-package.json` → `common.news` und den Changelog in der README). Neue Einträge stehen bis dahin unter `### **WORK IN PROGRESS**` in der README.
 - Keine Reste hinterlassen: veraltete Branches, Releases, Dateien, Datenpunkte und Diagnosecode werden entfernt. Entfallene Datenpunkte löscht der Adapter selbst.
 - Code, Code-Kommentare und Log-Meldungen auf Englisch; Dokumentation für Nutzer und Antworten an den Nutzer auf Deutsch (README auf Englisch).

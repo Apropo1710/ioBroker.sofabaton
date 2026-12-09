@@ -52,12 +52,12 @@ jobs:
           fi
       - run: npm ci
       - run: npm run check
-      - run: npm run build
+      - run: npm run build:ts
       - name: build/ is up to date
         run: |
           if [ -n "$(git status --porcelain build)" ]; then
             git status --porcelain build
-            echo "::error::build/ does not match src/. Run npm run build and commit build/."
+            echo "::error::build/ does not match src/. Run npm run build:ts and commit build/."
             exit 1
           fi
 
