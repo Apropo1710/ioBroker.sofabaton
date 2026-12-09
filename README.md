@@ -145,7 +145,7 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 
 - Faster installation from GitHub: npm no longer installs all development packages first
 - Admin: help text below "Exclude from Alexa" is translated again
-- New: remote buttons for the running activity (`remote.*`) and Alexa scenes for volume up/down and mute (trigger them with Alexa routines)
+- New: remote buttons for the running activity (`remote.*`) and Alexa scenes for volume up/down and mute (trigger them with Alexa routines; works with iot 7.1.2 and newer)
 - Device power is writable as long as the hub has not reported that the device has no power behaviour
 - Smart names follow renames in the Sofabaton app while they are unchanged
 - A device named like an activity gets the Alexa name "<name> device" ("<name> Gerät" in German), so the iot adapter no longer merges both into one Alexa device

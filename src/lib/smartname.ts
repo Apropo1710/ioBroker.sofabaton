@@ -15,8 +15,14 @@ export interface SmartNameChange {
 	text?: string;
 }
 
-/** Alexa type: SWITCH (on/off, shown as socket by the iot adapter) or SCENE_TRIGGER (scene). */
-export type SmartType = "SWITCH" | "SCENE_TRIGGER";
+/**
+ * Alexa type: SWITCH (on/off, shown as socket by the iot adapter) or button (scene).
+ * "button" is the type-detector name; iot before 7.1.11 does not translate "SCENE_TRIGGER".
+ */
+export type SmartType = "SWITCH" | "button";
+
+/** Types written by earlier adapter versions and their replacement. */
+const REPLACED_TYPES: Record<string, SmartType> = { SCENE_TRIGGER: "button" };
 
 /**
  * Smart name object for a state.
@@ -57,20 +63,23 @@ export function decideSmartName(
 		if (current === undefined || current === null || (current === false && mark === "off")) {
 			return { smartName: smartNameFor(name, language, smartType), mark: "on", text: name };
 		}
-		// Follow a rename only while the smart name still is the one the adapter wrote.
+		// Follow a rename (and replace an outdated type) only while the smart name still is the one the adapter wrote.
 		const lang = language || "en";
-		if (
-			mark === "on" &&
-			written !== undefined &&
-			written !== name &&
-			typeof current === "object" &&
-			(current as Record<string, unknown>)[lang] === written
-		) {
-			return {
-				smartName: { ...current, [lang]: name } as ioBroker.StateCommon["smartName"],
-				mark: "on",
-				text: name,
-			};
+		if (mark === "on" && written !== undefined && typeof current === "object") {
+			const obj = current as Record<string, unknown>;
+			const oldType = typeof obj.smartType === "string" ? obj.smartType : undefined;
+			const typeOutdated = oldType !== undefined && REPLACED_TYPES[oldType] === smartType;
+			if (obj[lang] === written && (written !== name || typeOutdated)) {
+				return {
+					smartName: {
+						...obj,
+						[lang]: name,
+						...(typeOutdated ? { smartType } : {}),
+					} as ioBroker.StateCommon["smartName"],
+					mark: "on",
+					text: name,
+				};
+			}
 		}
 		return null;
 	}

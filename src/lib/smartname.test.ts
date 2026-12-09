@@ -47,12 +47,25 @@ describe("smart names", () => {
 	});
 
 	it("uses the scene type for the volume buttons", () => {
-		expect(smartNameFor("Ton lauter", "de", "SCENE_TRIGGER")).to.deep.equal({
+		expect(smartNameFor("Ton lauter", "de", "button")).to.deep.equal({
 			de: "Ton lauter",
-			smartType: "SCENE_TRIGGER",
+			smartType: "button",
 		});
 		expect(isAlexaWanted("remote", "hub:remote", { ...config, alexaRemote: false })).to.equal(false);
 		expect(isAlexaWanted("remote", "hub:remote", config)).to.equal(true);
+	});
+
+	it("replaces the scene type of earlier versions only on its own smart names", () => {
+		const old = { de: "Ton lauter", smartType: "SCENE_TRIGGER" };
+		expect(decideSmartName(old, "on", true, "Ton lauter", "de", "button", "Ton lauter")).to.deep.equal({
+			smartName: { de: "Ton lauter", smartType: "button" },
+			mark: "on",
+			text: "Ton lauter",
+		});
+		const renamed = { de: "Lauter", smartType: "SCENE_TRIGGER" };
+		expect(decideSmartName(renamed, "on", true, "Ton lauter", "de", "button", "Ton lauter")).to.equal(null);
+		const current = { de: "Ton lauter", smartType: "button" };
+		expect(decideSmartName(current, "on", true, "Ton lauter", "de", "button", "Ton lauter")).to.equal(null);
 	});
 
 	it("gives devices named like an activity a unique Alexa name", () => {

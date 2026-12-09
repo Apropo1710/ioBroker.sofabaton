@@ -210,8 +210,8 @@ function buildRemote(hubId: string, scenes: RemoteSceneNames): ObjectSpec[] {
 	const r = `${hubSegment(hubId)}.remote`;
 	const objects: ObjectSpec[] = [channel(r, T.remote)];
 	const sceneOf: Record<string, AlexaCandidate> = {
-		volumeUp: { key: `${hubId}:remote:up`, group: "remote", name: scenes.up, smartType: "SCENE_TRIGGER" },
-		volumeDown: { key: `${hubId}:remote:down`, group: "remote", name: scenes.down, smartType: "SCENE_TRIGGER" },
+		volumeUp: { key: `${hubId}:remote:up`, group: "remote", name: scenes.up, smartType: "button" },
+		volumeDown: { key: `${hubId}:remote:down`, group: "remote", name: scenes.down, smartType: "button" },
 	};
 	for (const [id, name, role, code] of REMOTE_KEYS) {
 		const spec = state(
@@ -246,7 +246,7 @@ function buildRemote(hubId: string, scenes: RemoteSceneNames): ObjectSpec[] {
 			{ buttonCode: KEY.MUTE },
 			{ kind: "mute", hubId },
 		),
-		alexa: { key: `${hubId}:remote:mute`, group: "remote", name: scenes.mute, smartType: "SCENE_TRIGGER" },
+		alexa: { key: `${hubId}:remote:mute`, group: "remote", name: scenes.mute, smartType: "button" },
 	});
 	return objects;
 }
