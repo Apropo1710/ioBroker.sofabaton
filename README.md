@@ -17,7 +17,7 @@ German guide: [docs/de/README.md](docs/de/README.md)
 
 ### Disclaimer
 
-Sofabaton is a trademark of its owner. This adapter is not affiliated with or endorsed by Sofabaton. It relies on the independent, MIT-licensed [Sofabaton X Server](https://github.com/m3tac0de/home-assistant-sofabaton-x1s/tree/main/sofabaton-x-server) by m3tac0de.
+This adapter is free software provided without warranty (see the license below); use it at your own risk. Sofabaton is a trademark of its owner. This adapter is not affiliated with or endorsed by Sofabaton. It relies on the independent, MIT-licensed [Sofabaton X Server](https://github.com/m3tac0de/home-assistant-sofabaton-x1s/tree/main/sofabaton-x-server) by m3tac0de.
 
 ## How it works
 
