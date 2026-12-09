@@ -4,7 +4,7 @@
 	"description": "Control Sofabaton X1, X1S and X2 hubs (activities, devices, commands, macros, favorites) through the Sofabaton X Server",
 	"author": {
 		"name": "Apropo1710",
-		"email": "44650605+Apropo1710@users.noreply.github.com"
+		"email": "apropo@aproandy.de"
 	},
 	"contributors": [],
 	"homepage": "https://github.com/Apropo1710/ioBroker.sofabaton",
