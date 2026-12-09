@@ -16,10 +16,10 @@
 	"alexaDevices": "Offer device power",
 	"alexaExcluded": "Exclude from Alexa",
 	"alexaExcludedHelp": "List is filled while the instance is running and connected",
-	"alexaRemote": "Offer volume control (speaker)",
-	"alexaRemoteHelp": "\"Alexa, TV volume up\" presses volume up in the running activity",
-	"alexaRemoteName": "Alexa name",
-	"alexaRemoteNameHelp": "Empty: \"TV\" (\"Fernseher\" in German)",
+	"alexaRemote": "Offer volume up/down/mute as Alexa scenes",
+	"alexaRemoteHelp": "Scenes \"TV volume up\", \"TV volume down\", \"TV mute\" for the running activity. Trigger them with Alexa routines using your own phrase.",
+	"alexaRemoteName": "Scene name prefix",
+	"alexaRemoteNameHelp": "Empty: \"TV\" (\"Ton\" in German)",
 	"volumeSteps": "Presses per volume step",
-	"volumeStepsHelp": "Volume button presses for \"volume up\" or \"volume down\" (per 10 %)"
+	"volumeStepsHelp": "Volume button presses per scene (and per 10 % change of remote.volume)"
 }

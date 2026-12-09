@@ -15,9 +15,9 @@ declare global {
 			alexaActivities: boolean;
 			/** Offer device power to Alexa */
 			alexaDevices: boolean;
-			/** Offer the remote volume control to Alexa */
+			/** Offer volume up/down/mute to Alexa as scenes */
 			alexaRemote: boolean;
-			/** Alexa name of the volume control, empty = "Fernseher"/"TV" */
+			/** Prefix of the scene names, empty = "Ton"/"TV" */
 			alexaRemoteName: string;
 			/** Volume button presses per 10 % change */
 			volumeSteps: number;

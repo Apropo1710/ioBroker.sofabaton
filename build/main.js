@@ -399,7 +399,7 @@ class Sofabaton extends utils.Adapter {
     const status = statusView.status;
     const readable = statusView.enabled && !!status && status.hub_connected;
     if (!readable || !(status == null ? void 0 : status.catalog_ready)) {
-      await this.applyObjects(hub, (0, import_tree.buildHubBase)(hub.hubId, hub.name, this.remoteName(hub)), null);
+      await this.applyObjects(hub, (0, import_tree.buildHubBase)(hub.hubId, hub.name, this.sceneNames(hub)), null);
       await this.applyStatus(hub, statusView);
       if (statusView.enabled && status && !status.hub_connected) {
         this.log.info(`Hub ${hub.name} is not connected to the server`);
@@ -434,7 +434,7 @@ class Sofabaton extends utils.Adapter {
     const tree = (0, import_tree.buildHubTree)({
       hubId: hub.hubId,
       hubName: hub.name,
-      remoteName: this.remoteName(hub),
+      scenes: this.sceneNames(hub),
       activities,
       devices,
       commands,
@@ -479,7 +479,7 @@ class Sofabaton extends utils.Adapter {
    * @param tree.unknownPrefixes - prefixes that were not read
    */
   async applyObjects(hub, specs, tree) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     const prefix = `${this.namespace}.${hub.key}`;
     const all = await this.getAdapterObjectsAsync();
     const existing = {};
@@ -525,6 +525,18 @@ class Sofabaton extends utils.Adapter {
               smartNameSet: change.mark,
               ...change.text === void 0 ? {} : { smartNameText: change.text }
             };
+          }
+        } else if (((_g = current.native) == null ? void 0 : _g.smartNameSet) === "on") {
+          const change = (0, import_smartname.decideSmartName)(
+            current.common.smartName,
+            "on",
+            false,
+            "",
+            this.sysLanguage
+          );
+          if (change) {
+            update.common = { ...(_h = update.common) != null ? _h : {}, smartName: change.smartName };
+            update.native = { ...(_i = update.native) != null ? _i : {}, smartNameSet: change.mark };
           }
         }
         if (update.common || update.native) {
@@ -756,10 +768,16 @@ class Sofabaton extends utils.Adapter {
           await this.setState(relative, !!state.val, true);
           this.schedulePowerRefresh(hub, 5e3);
           return;
-        case "key":
-          await this.pressKey(hub, action.code, relative);
+        case "key": {
+          const presses = action.volumeStep ? Math.max(1, Math.round(Number(this.config.volumeSteps) || 3)) : 1;
+          for (let i = 0; i < presses; i++) {
+            if (!await this.pressKey(hub, action.code, relative)) {
+              break;
+            }
+          }
           await this.setState(relative, true, true);
           return;
+        }
         case "mute":
           hub.muteAt = Date.now();
           await this.pressKey(hub, import_tree.KEY.MUTE, relative);
@@ -827,13 +845,15 @@ class Sofabaton extends utils.Adapter {
     await this.setState(relative, plan.rest, true);
   }
   /**
-   * Name Alexa uses for the volume control of a hub.
+   * Alexa scene names of the volume buttons of a hub, e.g. "Ton lauter".
    *
    * @param hub - hub runtime
    */
-  remoteName(hub) {
-    const base = (this.config.alexaRemoteName || "").trim() || (this.sysLanguage === "de" ? "Fernseher" : "TV");
-    return this.hubs.size > 1 ? `${base} ${hub.name}` : base;
+  sceneNames(hub) {
+    const de = this.sysLanguage === "de";
+    const configured = (this.config.alexaRemoteName || "").trim() || (de ? "Ton" : "TV");
+    const base = this.hubs.size > 1 ? `${configured} ${hub.name}` : configured;
+    return de ? { up: `${base} lauter`, down: `${base} leiser`, mute: `${base} stumm` } : { up: `${base} volume up`, down: `${base} volume down`, mute: `${base} mute` };
   }
   async stopRunning(hub) {
     var _a;

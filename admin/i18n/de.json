@@ -16,10 +16,10 @@
 	"alexaDevices": "Geräte-Ein/Aus anbieten",
 	"alexaExcluded": "Von Alexa ausnehmen",
 	"alexaExcludedHelp": "Die Liste wird gefüllt, wenn die Instanz läuft und verbunden ist",
-	"alexaRemote": "Lautstärkeregelung anbieten (Lautsprecher)",
-	"alexaRemoteHelp": "„Alexa, Fernseher lauter“ drückt Lauter in der laufenden Aktivität",
-	"alexaRemoteName": "Name für Alexa",
-	"alexaRemoteNameHelp": "Leer: „Fernseher“",
+	"alexaRemote": "Lauter/Leiser/Stumm als Alexa-Szenen anbieten",
+	"alexaRemoteHelp": "Szenen „Ton lauter“, „Ton leiser“, „Ton stumm“ für die laufende Aktivität. In der Alexa-App per Routine mit eigener Formulierung auslösen.",
+	"alexaRemoteName": "Namensanfang der Szenen",
+	"alexaRemoteNameHelp": "Leer: „Ton“",
 	"volumeSteps": "Tastendrücke pro Lautstärkeschritt",
-	"volumeStepsHelp": "So oft wird Lauter bzw. Leiser bei „lauter“ oder „leiser“ gedrückt (je 10 %)"
+	"volumeStepsHelp": "So oft wird Lauter bzw. Leiser je Szene gedrückt (und je 10 % Änderung von remote.volume)"
 }

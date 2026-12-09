@@ -15,8 +15,8 @@ export interface SmartNameChange {
 	text?: string;
 }
 
-/** Alexa type: SWITCH (on/off, shown as socket by the iot adapter) or volume (speaker). */
-export type SmartType = "SWITCH" | "volume";
+/** Alexa type: SWITCH (on/off, shown as socket by the iot adapter) or SCENE_TRIGGER (scene). */
+export type SmartType = "SWITCH" | "SCENE_TRIGGER";
 
 /**
  * Smart name object for a state.
@@ -88,7 +88,7 @@ export function decideSmartName(
  * @param config - adapter configuration
  * @param config.alexaActivities - activities enabled
  * @param config.alexaDevices - device power enabled
- * @param config.alexaRemote - remote (volume) enabled
+ * @param config.alexaRemote - volume scenes enabled
  * @param config.alexaExcluded - excluded keys
  */
 export function isAlexaWanted(
@@ -120,7 +120,7 @@ export function isAlexaWanted(
 
 const SUFFIX: Record<"devices" | "remote", Record<string, string>> = {
 	devices: { de: "Gerät", en: "device" },
-	remote: { de: "Lautstärke", en: "volume" },
+	remote: { de: "Fernbedienung", en: "remote" },
 };
 
 /**
