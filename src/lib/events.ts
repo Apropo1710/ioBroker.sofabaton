@@ -1,3 +1,5 @@
+import type { Timers } from "./timers";
+
 /**
  * WebSocket client for /api/v1/events with exponential reconnect backoff.
  *
@@ -90,7 +92,7 @@ const defaultFactory: WebSocketFactory = (url, headers) => {
 /** Keeps one event stream open until stopped. */
 export class EventStream {
 	private socket: WebSocketLike | null = null;
-	private timer: NodeJS.Timeout | null = null;
+	private timer: unknown = null;
 	private attempt = 0;
 	private running = false;
 	private generation = 0;
@@ -99,6 +101,7 @@ export class EventStream {
 	 * @param url - ws(s)://.../api/v1/events
 	 * @param headers - headers for the upgrade request (token)
 	 * @param handlers - callbacks
+	 * @param timers - timer functions
 	 * @param baseDelayMs - first reconnect delay
 	 * @param maxDelayMs - longest reconnect delay
 	 * @param factory - WebSocket factory (tests)
@@ -107,6 +110,7 @@ export class EventStream {
 		private readonly url: string,
 		private readonly headers: Record<string, string>,
 		private readonly handlers: EventStreamHandlers,
+		private readonly timers: Timers,
 		private readonly baseDelayMs = 5000,
 		private readonly maxDelayMs = 300000,
 		private readonly factory: WebSocketFactory = defaultFactory,
@@ -123,7 +127,7 @@ export class EventStream {
 		this.running = false;
 		this.generation++;
 		if (this.timer) {
-			clearTimeout(this.timer);
+			this.timers.cancel(this.timer);
 			this.timer = null;
 		}
 		const socket = this.socket;
@@ -209,7 +213,7 @@ export class EventStream {
 			return;
 		}
 		const delay = backoffDelay(this.attempt++, this.baseDelayMs, this.maxDelayMs);
-		this.timer = setTimeout(() => {
+		this.timer = this.timers.schedule(() => {
 			this.timer = null;
 			this.connect();
 		}, delay);

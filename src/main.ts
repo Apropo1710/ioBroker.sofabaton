@@ -24,6 +24,7 @@ import {
 import { discoverServers } from "./lib/discovery";
 import { EventStream, type HubEventMessage, type PressMessage, type StreamMessage } from "./lib/events";
 import { hubSegment } from "./lib/naming";
+import type { Timers } from "./lib/timers";
 import { decideSmartName, isAlexaWanted, smartNameFor, type SmartNameMark } from "./lib/smartname";
 import { buildHubBase, buildHubTree, obsoleteIds, type Action, type ObjectSpec } from "./lib/tree";
 
@@ -45,8 +46,8 @@ interface HubRuntime {
 	lastSeq: number | null;
 	loading: Promise<void> | null;
 	reloadAgain: boolean;
-	reloadTimer: NodeJS.Timeout | null;
-	powerTimer: NodeJS.Timeout | null;
+	reloadTimer: ioBroker.Timeout | undefined | null;
+	powerTimer: ioBroker.Timeout | undefined | null;
 }
 
 const API_GENERATION = "1";
@@ -58,9 +59,12 @@ class Sofabaton extends utils.Adapter {
 	private readonly hubs = new Map<string, HubRuntime>();
 	/** relative state id -> action */
 	private readonly actions = new Map<string, Action>();
-	private readonly timers = new Set<NodeJS.Timeout>();
-	private pollTimer: NodeJS.Timeout | null = null;
-	private reconcileTimer: NodeJS.Timeout | null = null;
+	private readonly adapterTimers: Timers = {
+		schedule: (callback, ms) => this.setTimeout(callback, ms),
+		cancel: handle => this.clearTimeout(handle as ioBroker.Timeout),
+	};
+	private pollTimer: ioBroker.Interval | undefined | null = null;
+	private reconcileTimer: ioBroker.Timeout | undefined | null = null;
 	private reconciling: Promise<void> | null = null;
 	private reconcileAgain = false;
 	private instanceId = "";
@@ -107,6 +111,7 @@ class Sofabaton extends utils.Adapter {
 				onMessage: message => this.onStreamMessage(message),
 				onError: message => this.log.debug(`Event stream: ${message}`),
 			},
+			this.adapterTimers,
 			reconnect,
 			300000,
 		);
@@ -114,7 +119,7 @@ class Sofabaton extends utils.Adapter {
 
 		const poll = Number(this.config.powerPollInterval);
 		if (Number.isFinite(poll) && poll > 0) {
-			this.pollTimer = setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1000);
+			this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1000);
 		}
 	}
 
@@ -267,7 +272,7 @@ class Sofabaton extends utils.Adapter {
 		if (this.reconcileTimer) {
 			return;
 		}
-		this.reconcileTimer = setTimeout(() => {
+		this.reconcileTimer = this.setTimeout(() => {
 			this.reconcileTimer = null;
 			void this.reconcileAll();
 		}, delayMs);
@@ -384,10 +389,10 @@ class Sofabaton extends utils.Adapter {
 
 	private dropHub(hub: HubRuntime): void {
 		if (hub.reloadTimer) {
-			clearTimeout(hub.reloadTimer);
+			this.clearTimeout(hub.reloadTimer);
 		}
 		if (hub.powerTimer) {
-			clearTimeout(hub.powerTimer);
+			this.clearTimeout(hub.powerTimer);
 		}
 		for (const [id, action] of this.actions) {
 			if (action.hubId === hub.hubId) {
@@ -401,7 +406,7 @@ class Sofabaton extends utils.Adapter {
 		if (hub.reloadTimer) {
 			return;
 		}
-		hub.reloadTimer = setTimeout(() => {
+		hub.reloadTimer = this.setTimeout(() => {
 			hub.reloadTimer = null;
 			void this.loadHub(hub);
 		}, delayMs);
@@ -713,9 +718,9 @@ class Sofabaton extends utils.Adapter {
 
 	private schedulePowerRefresh(hub: HubRuntime, delayMs: number): void {
 		if (hub.powerTimer) {
-			clearTimeout(hub.powerTimer);
+			this.clearTimeout(hub.powerTimer);
 		}
-		hub.powerTimer = setTimeout(() => {
+		hub.powerTimer = this.setTimeout(() => {
 			hub.powerTimer = null;
 			void this.refreshPower(hub);
 		}, delayMs);
@@ -847,11 +852,7 @@ class Sofabaton extends utils.Adapter {
 	 * @param hub - hub runtime
 	 */
 	private scheduleStatusCheck(hub: HubRuntime): void {
-		const timer = setTimeout(() => {
-			this.timers.delete(timer);
-			void this.refreshStatus(hub);
-		}, 4000);
-		this.timers.add(timer);
+		this.setTimeout(() => void this.refreshStatus(hub), 4000);
 	}
 
 	private reportControlError(hub: HubRuntime, relative: string, error: unknown): void {
@@ -893,7 +894,7 @@ class Sofabaton extends utils.Adapter {
 		try {
 			switch (obj.command) {
 				case "discover": {
-					const servers = await discoverServers(3000);
+					const servers = await discoverServers(this.adapterTimers, 3000);
 					reply(
 						servers.map(server => ({
 							label: `${server.url}  (${server.name}${server.version ? `, v${server.version}` : ""})`,
@@ -948,20 +949,17 @@ class Sofabaton extends utils.Adapter {
 		try {
 			this.stream?.stop();
 			if (this.pollTimer) {
-				clearInterval(this.pollTimer);
+				this.clearInterval(this.pollTimer);
 			}
 			if (this.reconcileTimer) {
-				clearTimeout(this.reconcileTimer);
-			}
-			for (const timer of this.timers) {
-				clearTimeout(timer);
+				this.clearTimeout(this.reconcileTimer);
 			}
 			for (const hub of this.hubs.values()) {
 				if (hub.reloadTimer) {
-					clearTimeout(hub.reloadTimer);
+					this.clearTimeout(hub.reloadTimer);
 				}
 				if (hub.powerTimer) {
-					clearTimeout(hub.powerTimer);
+					this.clearTimeout(hub.powerTimer);
 				}
 			}
 			callback();

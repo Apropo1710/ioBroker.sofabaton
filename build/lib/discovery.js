@@ -36,7 +36,7 @@ function urlFromRecord(record) {
   }
   return `http://${host}:${record.port}`;
 }
-function discoverServers(timeoutMs = 4e3) {
+function discoverServers(timers, timeoutMs = 4e3) {
   return new Promise((resolve) => {
     const found = /* @__PURE__ */ new Map();
     let bonjour = null;
@@ -74,7 +74,7 @@ function discoverServers(timeoutMs = 4e3) {
       finish();
       return;
     }
-    setTimeout(finish, timeoutMs);
+    timers.schedule(finish, timeoutMs);
   });
 }
 // Annotate the CommonJS export names for ESM import in node:

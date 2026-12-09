@@ -1,6 +1,13 @@
 import { expect } from "chai";
 import type { StreamMessage, WebSocketLike } from "./events";
+import { setTimeout as delay } from "node:timers/promises";
 import { EventStream, backoffDelay } from "./events";
+import type { Timers } from "./timers";
+
+const timers: Timers = {
+	schedule: (callback, ms) => globalThis.setTimeout(callback, ms),
+	cancel: handle => globalThis.clearTimeout(handle as NodeJS.Timeout),
+};
 
 class FakeSocket implements WebSocketLike {
 	public onopen: ((event: unknown) => void) | null = null;
@@ -36,6 +43,7 @@ describe("events", () => {
 				onMessage: m => messages.push(m),
 				onError: () => undefined,
 			},
+			timers,
 			5,
 			20,
 			() => {
@@ -51,14 +59,14 @@ describe("events", () => {
 		});
 		sockets[0].onmessage?.({ data: "not json" });
 		sockets[0].onclose?.({ code: 1006 });
-		await new Promise(resolve => setTimeout(resolve, 30));
+		await delay(30);
 		expect(opens).to.equal(1);
 		expect(closes).to.equal(1);
 		expect(messages).to.have.length(1);
 		expect(sockets).to.have.length(2);
 		stream.stop();
 		expect(sockets[1].closed).to.equal(true);
-		await new Promise(resolve => setTimeout(resolve, 30));
+		await delay(30);
 		expect(sockets).to.have.length(2);
 	});
 });

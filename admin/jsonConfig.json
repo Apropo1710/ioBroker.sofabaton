@@ -12,7 +12,11 @@
 			"type": "staticText",
 			"text": "serverInfo",
 			"newLine": true,
-			"xs": 12
+			"xs": 12,
+			"sm": 12,
+			"md": 12,
+			"lg": 12,
+			"xl": 12
 		},
 		"serverUrl": {
 			"type": "autocompleteSendTo",
@@ -89,7 +93,11 @@
 			"type": "staticText",
 			"text": "alexaInfo",
 			"newLine": true,
-			"xs": 12
+			"xs": 12,
+			"sm": 12,
+			"md": 12,
+			"lg": 12,
+			"xl": 12
 		},
 		"alexaActivities": {
 			"type": "checkbox",
