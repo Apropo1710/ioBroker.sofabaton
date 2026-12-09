@@ -15,5 +15,11 @@
 	"alexaActivities": "Proposer les activités",
 	"alexaDevices": "Proposer la marche/arrêt des appareils",
 	"alexaExcluded": "Exclure d'Alexa",
-	"alexaExcludedHelp": "La liste se remplit quand l'instance est démarrée et connectée"
+	"alexaExcludedHelp": "La liste se remplit quand l'instance est démarrée et connectée",
+	"alexaRemote": "Proposer le contrôle du volume (haut-parleur)",
+	"alexaRemoteHelp": "« Alexa, monte le volume de la TV » appuie sur volume + dans l'activité en cours",
+	"alexaRemoteName": "Nom pour Alexa",
+	"alexaRemoteNameHelp": "Vide : « TV »",
+	"volumeSteps": "Appuis par pas de volume",
+	"volumeStepsHelp": "Nombre d'appuis sur volume + ou volume - par pas (par 10 %)"
 }

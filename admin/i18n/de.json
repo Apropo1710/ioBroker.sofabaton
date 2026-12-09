@@ -15,5 +15,11 @@
 	"alexaActivities": "Aktivitäten anbieten",
 	"alexaDevices": "Geräte-Ein/Aus anbieten",
 	"alexaExcluded": "Von Alexa ausnehmen",
-	"alexaExcludedHelp": "Die Liste wird gefüllt, wenn die Instanz läuft und verbunden ist"
+	"alexaExcludedHelp": "Die Liste wird gefüllt, wenn die Instanz läuft und verbunden ist",
+	"alexaRemote": "Lautstärkeregelung anbieten (Lautsprecher)",
+	"alexaRemoteHelp": "„Alexa, Fernseher lauter“ drückt Lauter in der laufenden Aktivität",
+	"alexaRemoteName": "Name für Alexa",
+	"alexaRemoteNameHelp": "Leer: „Fernseher“",
+	"volumeSteps": "Tastendrücke pro Lautstärkeschritt",
+	"volumeStepsHelp": "So oft wird Lauter bzw. Leiser bei „lauter“ oder „leiser“ gedrückt (je 10 %)"
 }

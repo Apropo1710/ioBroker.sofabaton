@@ -11,16 +11,26 @@ export type SmartNameMark = "on" | "off" | undefined;
 export interface SmartNameChange {
 	smartName: ioBroker.StateCommon["smartName"];
 	mark: "on" | "off";
+	/** Name written, kept in `native.smartNameText` to follow later renames. */
+	text?: string;
 }
+
+/** Alexa type: SWITCH (on/off, shown as socket by the iot adapter) or volume (speaker). */
+export type SmartType = "SWITCH" | "volume";
 
 /**
  * Smart name object for a state.
  *
  * @param name - name Alexa should use
  * @param language - system language of ioBroker
+ * @param smartType - Alexa type
  */
-export function smartNameFor(name: string, language: string): ioBroker.StateCommon["smartName"] {
-	return { [language || "en"]: name, smartType: "SWITCH" };
+export function smartNameFor(
+	name: string,
+	language: string,
+	smartType: SmartType = "SWITCH",
+): ioBroker.StateCommon["smartName"] {
+	return { [language || "en"]: name, smartType };
 }
 
 /**
@@ -31,6 +41,8 @@ export function smartNameFor(name: string, language: string): ioBroker.StateComm
  * @param wanted - whether the configuration wants a smart name
  * @param name - name to use
  * @param language - system language
+ * @param smartType - Alexa type
+ * @param written - name the adapter wrote last (`native.smartNameText`)
  */
 export function decideSmartName(
 	current: ioBroker.StateCommon["smartName"] | undefined | null,
@@ -38,10 +50,27 @@ export function decideSmartName(
 	wanted: boolean,
 	name: string,
 	language: string,
+	smartType: SmartType = "SWITCH",
+	written?: string,
 ): SmartNameChange | null {
 	if (wanted) {
 		if (current === undefined || current === null || (current === false && mark === "off")) {
-			return { smartName: smartNameFor(name, language), mark: "on" };
+			return { smartName: smartNameFor(name, language, smartType), mark: "on", text: name };
+		}
+		// Follow a rename only while the smart name still is the one the adapter wrote.
+		const lang = language || "en";
+		if (
+			mark === "on" &&
+			written !== undefined &&
+			written !== name &&
+			typeof current === "object" &&
+			(current as Record<string, unknown>)[lang] === written
+		) {
+			return {
+				smartName: { ...current, [lang]: name } as ioBroker.StateCommon["smartName"],
+				mark: "on",
+				text: name,
+			};
 		}
 		return null;
 	}
@@ -54,19 +83,30 @@ export function decideSmartName(
 /**
  * Whether a candidate should be offered to Alexa.
  *
- * @param group - activities or devices
+ * @param group - activities, devices or the remote of a hub
  * @param key - exclusion key
  * @param config - adapter configuration
  * @param config.alexaActivities - activities enabled
  * @param config.alexaDevices - device power enabled
+ * @param config.alexaRemote - remote (volume) enabled
  * @param config.alexaExcluded - excluded keys
  */
 export function isAlexaWanted(
-	group: "activities" | "devices",
+	group: "activities" | "devices" | "remote",
 	key: string,
-	config: { alexaActivities: boolean; alexaDevices: boolean; alexaExcluded: string[] | string | undefined },
+	config: {
+		alexaActivities: boolean;
+		alexaDevices: boolean;
+		alexaRemote?: boolean;
+		alexaExcluded: string[] | string | undefined;
+	},
 ): boolean {
-	const enabled = group === "activities" ? config.alexaActivities : config.alexaDevices;
+	const enabled =
+		group === "activities"
+			? config.alexaActivities
+			: group === "devices"
+				? config.alexaDevices
+				: config.alexaRemote !== false;
 	if (!enabled) {
 		return false;
 	}

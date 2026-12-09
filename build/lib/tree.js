@@ -18,6 +18,8 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var tree_exports = {};
 __export(tree_exports, {
+  KEY: () => KEY,
+  VOLUME_REST: () => VOLUME_REST,
   buildHubBase: () => buildHubBase,
   buildHubTree: () => buildHubTree,
   obsoleteIds: () => obsoleteIds
@@ -25,6 +27,29 @@ __export(tree_exports, {
 module.exports = __toCommonJS(tree_exports);
 var import_api = require("./api");
 var import_naming = require("./naming");
+const KEY = {
+  UP: 174,
+  LEFT: 175,
+  OK: 176,
+  RIGHT: 177,
+  DOWN: 178,
+  BACK: 179,
+  HOME: 180,
+  MENU: 181,
+  VOL_UP: 182,
+  CH_UP: 183,
+  MUTE: 184,
+  VOL_DOWN: 185,
+  CH_DOWN: 186,
+  REW: 187,
+  PAUSE: 188,
+  FWD: 189,
+  RED: 190,
+  GREEN: 191,
+  YELLOW: 192,
+  BLUE: 193
+};
+const VOLUME_REST = 50;
 const T = {
   info: { en: "Hub information", de: "Hub-Informationen" },
   connected: { en: "Hub connected to the server", de: "Hub mit dem Server verbunden" },
@@ -61,7 +86,13 @@ const T = {
   macros: { en: "Macros", de: "Makros" },
   favorites: { en: "Favorites", de: "Favoriten" },
   power: { en: "Power", de: "Ein/Aus" },
-  commands: { en: "Commands", de: "Befehle" }
+  commands: { en: "Commands", de: "Befehle" },
+  remote: { en: "Remote buttons (running activity)", de: "Fernbedienungstasten (laufende Aktivit\xE4t)" },
+  volume: {
+    en: "Volume (relative: higher = volume up, lower = volume down)",
+    de: "Lautst\xE4rke (relativ: h\xF6her = lauter, niedriger = leiser)"
+  },
+  mute: { en: "Mute (sends the mute button)", de: "Stumm (dr\xFCckt die Stummtaste)" }
 };
 function channel(id, name, native = {}) {
   return { id, obj: { type: "channel", common: { name }, native } };
@@ -83,7 +114,69 @@ function state(id, common, native = {}, action) {
 function button(id, name, native, action) {
   return state(id, { name, type: "boolean", role: "button", read: false, write: true }, native, action);
 }
-function buildHubBase(hubId, hubName) {
+const REMOTE_KEYS = [
+  ["volumeUp", { en: "Volume up", de: "Lauter" }, "button.volume.up", KEY.VOL_UP],
+  ["volumeDown", { en: "Volume down", de: "Leiser" }, "button.volume.down", KEY.VOL_DOWN],
+  ["channelUp", { en: "Channel up", de: "Kanal hoch" }, "button", KEY.CH_UP],
+  ["channelDown", { en: "Channel down", de: "Kanal runter" }, "button", KEY.CH_DOWN],
+  ["up", { en: "Up", de: "Hoch" }, "button", KEY.UP],
+  ["down", { en: "Down", de: "Runter" }, "button", KEY.DOWN],
+  ["left", { en: "Left", de: "Links" }, "button", KEY.LEFT],
+  ["right", { en: "Right", de: "Rechts" }, "button", KEY.RIGHT],
+  ["ok", { en: "OK", de: "OK" }, "button", KEY.OK],
+  ["back", { en: "Back", de: "Zur\xFCck" }, "button", KEY.BACK],
+  ["home", { en: "Home", de: "Home" }, "button", KEY.HOME],
+  ["menu", { en: "Menu", de: "Men\xFC" }, "button", KEY.MENU],
+  ["playPause", { en: "Play/Pause", de: "Wiedergabe/Pause" }, "button.pause", KEY.PAUSE],
+  ["rewind", { en: "Rewind", de: "Zur\xFCckspulen" }, "button.fastreverse", KEY.REW],
+  ["forward", { en: "Fast forward", de: "Vorspulen" }, "button.fastforward", KEY.FWD],
+  ["red", { en: "Red", de: "Rot" }, "button", KEY.RED],
+  ["green", { en: "Green", de: "Gr\xFCn" }, "button", KEY.GREEN],
+  ["yellow", { en: "Yellow", de: "Gelb" }, "button", KEY.YELLOW],
+  ["blue", { en: "Blue", de: "Blau" }, "button", KEY.BLUE]
+];
+function buildRemote(hubId, remoteName) {
+  const r = `${(0, import_naming.hubSegment)(hubId)}.remote`;
+  const objects = [channel(r, T.remote)];
+  for (const [id, name, role, code] of REMOTE_KEYS) {
+    objects.push(
+      state(
+        `${r}.${id}`,
+        { name, type: "boolean", role, read: false, write: true },
+        { buttonCode: code },
+        { kind: "key", hubId, code }
+      )
+    );
+  }
+  objects.push({
+    ...state(
+      `${r}.volume`,
+      {
+        name: T.volume,
+        type: "number",
+        role: "level.volume",
+        write: true,
+        min: 0,
+        max: 100,
+        unit: "%",
+        def: VOLUME_REST
+      },
+      {},
+      { kind: "volume", hubId }
+    ),
+    alexa: { key: `${hubId}:remote`, group: "remote", name: remoteName, smartType: "volume" }
+  });
+  objects.push(
+    state(
+      `${r}.mute`,
+      { name: T.mute, type: "boolean", role: "media.mute", write: true, def: false },
+      { buttonCode: KEY.MUTE },
+      { kind: "mute", hubId }
+    )
+  );
+  return objects;
+}
+function buildHubBase(hubId, hubName, remoteName) {
   const h = (0, import_naming.hubSegment)(hubId);
   return [
     { id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
@@ -121,13 +214,14 @@ function buildHubBase(hubId, hubName) {
     state(`${h}.lastPress.time`, { name: T.pressTime, type: "number", role: "date" }),
     state(`${h}.lastPress.json`, { name: T.pressJson, type: "string", role: "json" }),
     folder(`${h}.activities`, T.activities),
-    folder(`${h}.devices`, T.devices)
+    folder(`${h}.devices`, T.devices),
+    ...buildRemote(hubId, remoteName)
   ];
 }
 function buildHubTree(catalog) {
   const { hubId } = catalog;
   const h = (0, import_naming.hubSegment)(hubId);
-  const objects = buildHubBase(hubId, catalog.hubName);
+  const objects = buildHubBase(hubId, catalog.hubName, catalog.remoteName);
   const completePrefixes = [];
   const unknownPrefixes = [];
   if (catalog.activities) {
@@ -266,6 +360,8 @@ function obsoleteIds(existing, tree) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  KEY,
+  VOLUME_REST,
   buildHubBase,
   buildHubTree,
   obsoleteIds

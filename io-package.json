@@ -99,6 +99,9 @@
 		"powerPollInterval": 300,
 		"alexaActivities": true,
 		"alexaDevices": true,
+		"alexaRemote": true,
+		"alexaRemoteName": "",
+		"volumeSteps": 3,
 		"alexaExcluded": []
 	},
 	"objects": [],

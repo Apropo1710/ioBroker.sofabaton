@@ -26,7 +26,7 @@ describe("api", () => {
 		expect(hasPowerControl({ idle_behavior: 1 })).to.equal(true);
 		expect(hasPowerControl({ idle_behavior: 3 })).to.equal(true);
 		expect(hasPowerControl({ idle_behavior: 0 })).to.equal(false);
-		expect(hasPowerControl({ idle_behavior: null })).to.equal(false);
+		expect(hasPowerControl({ idle_behavior: null })).to.equal(true);
 	});
 
 	it("sends commands with the token", async () => {

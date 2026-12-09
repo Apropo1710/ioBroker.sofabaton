@@ -7,12 +7,16 @@
 import type { Activity, Command, Device, Favorite, Macro } from "./api";
 import { hasPowerControl } from "./api";
 import { hubSegment, uniqueSegments } from "./naming";
+import type { SmartType } from "./smartname";
 
 /** What writing a state does. */
 export type Action =
 	| { kind: "activity"; hubId: string; activityId: number }
 	| { kind: "send"; hubId: string; entityId: number; commandId: number }
 	| { kind: "power"; hubId: string; deviceId: number; controllable: boolean }
+	| { kind: "key"; hubId: string; code: number }
+	| { kind: "volume"; hubId: string }
+	| { kind: "mute"; hubId: string }
 	| { kind: "currentActivityId"; hubId: string }
 	| { kind: "allOff"; hubId: string }
 	| { kind: "findRemote"; hubId: string }
@@ -20,11 +24,40 @@ export type Action =
 
 /** Marks a state that may get an Alexa smart name. */
 export interface AlexaCandidate {
-	/** Stable key used in the exclusion list: `<hubId>:a<id>` or `<hubId>:d<id>`. */
+	/** Stable key: `<hubId>:a<id>`, `<hubId>:d<id>` or `<hubId>:remote`. */
 	key: string;
-	group: "activities" | "devices";
+	group: "activities" | "devices" | "remote";
 	name: string;
+	/** Default SWITCH */
+	smartType?: SmartType;
 }
+
+/** Hub button codes (shared by X1, X1S and X2), sent to the running activity. */
+export const KEY = {
+	UP: 0xae,
+	LEFT: 0xaf,
+	OK: 0xb0,
+	RIGHT: 0xb1,
+	DOWN: 0xb2,
+	BACK: 0xb3,
+	HOME: 0xb4,
+	MENU: 0xb5,
+	VOL_UP: 0xb6,
+	CH_UP: 0xb7,
+	MUTE: 0xb8,
+	VOL_DOWN: 0xb9,
+	CH_DOWN: 0xba,
+	REW: 0xbb,
+	PAUSE: 0xbc,
+	FWD: 0xbd,
+	RED: 0xbe,
+	GREEN: 0xbf,
+	YELLOW: 0xc0,
+	BLUE: 0xc1,
+} as const;
+
+/** Value the virtual volume level returns to after each change. */
+export const VOLUME_REST = 50;
 
 export interface ObjectSpec {
 	/** ID relative to the adapter namespace. */
@@ -37,6 +70,8 @@ export interface ObjectSpec {
 export interface HubCatalog {
 	hubId: string;
 	hubName: string;
+	/** Name Alexa uses for the volume control */
+	remoteName: string;
 	/** null: not read (keep what exists) */
 	activities: Activity[] | null;
 	devices: Device[] | null;
@@ -96,6 +131,12 @@ const T = {
 	favorites: { en: "Favorites", de: "Favoriten" },
 	power: { en: "Power", de: "Ein/Aus" },
 	commands: { en: "Commands", de: "Befehle" },
+	remote: { en: "Remote buttons (running activity)", de: "Fernbedienungstasten (laufende Aktivität)" },
+	volume: {
+		en: "Volume (relative: higher = volume up, lower = volume down)",
+		de: "Lautstärke (relativ: höher = lauter, niedriger = leiser)",
+	},
+	mute: { en: "Mute (sends the mute button)", de: "Stumm (drückt die Stummtaste)" },
 } satisfies Record<string, Name>;
 
 function channel(id: string, name: Name, native: Record<string, unknown> = {}): ObjectSpec {
@@ -127,13 +168,85 @@ function button(id: string, name: Name, native: Record<string, unknown>, action:
 	return state(id, { name, type: "boolean", role: "button", read: false, write: true }, native, action);
 }
 
+/** Buttons of `<hub>.remote`: id, name, role, code. */
+const REMOTE_KEYS: [string, Name, string, number][] = [
+	["volumeUp", { en: "Volume up", de: "Lauter" }, "button.volume.up", KEY.VOL_UP],
+	["volumeDown", { en: "Volume down", de: "Leiser" }, "button.volume.down", KEY.VOL_DOWN],
+	["channelUp", { en: "Channel up", de: "Kanal hoch" }, "button", KEY.CH_UP],
+	["channelDown", { en: "Channel down", de: "Kanal runter" }, "button", KEY.CH_DOWN],
+	["up", { en: "Up", de: "Hoch" }, "button", KEY.UP],
+	["down", { en: "Down", de: "Runter" }, "button", KEY.DOWN],
+	["left", { en: "Left", de: "Links" }, "button", KEY.LEFT],
+	["right", { en: "Right", de: "Rechts" }, "button", KEY.RIGHT],
+	["ok", { en: "OK", de: "OK" }, "button", KEY.OK],
+	["back", { en: "Back", de: "Zurück" }, "button", KEY.BACK],
+	["home", { en: "Home", de: "Home" }, "button", KEY.HOME],
+	["menu", { en: "Menu", de: "Menü" }, "button", KEY.MENU],
+	["playPause", { en: "Play/Pause", de: "Wiedergabe/Pause" }, "button.pause", KEY.PAUSE],
+	["rewind", { en: "Rewind", de: "Zurückspulen" }, "button.fastreverse", KEY.REW],
+	["forward", { en: "Fast forward", de: "Vorspulen" }, "button.fastforward", KEY.FWD],
+	["red", { en: "Red", de: "Rot" }, "button", KEY.RED],
+	["green", { en: "Green", de: "Grün" }, "button", KEY.GREEN],
+	["yellow", { en: "Yellow", de: "Gelb" }, "button", KEY.YELLOW],
+	["blue", { en: "Blue", de: "Blau" }, "button", KEY.BLUE],
+];
+
+/**
+ * Remote buttons that go to the running activity, plus volume/mute for Alexa.
+ *
+ * @param hubId - registered hub id
+ * @param remoteName - name Alexa uses for the volume control
+ */
+function buildRemote(hubId: string, remoteName: string): ObjectSpec[] {
+	const r = `${hubSegment(hubId)}.remote`;
+	const objects: ObjectSpec[] = [channel(r, T.remote)];
+	for (const [id, name, role, code] of REMOTE_KEYS) {
+		objects.push(
+			state(
+				`${r}.${id}`,
+				{ name, type: "boolean", role, read: false, write: true },
+				{ buttonCode: code },
+				{ kind: "key", hubId, code },
+			),
+		);
+	}
+	objects.push({
+		...state(
+			`${r}.volume`,
+			{
+				name: T.volume,
+				type: "number",
+				role: "level.volume",
+				write: true,
+				min: 0,
+				max: 100,
+				unit: "%",
+				def: VOLUME_REST,
+			},
+			{},
+			{ kind: "volume", hubId },
+		),
+		alexa: { key: `${hubId}:remote`, group: "remote", name: remoteName, smartType: "volume" },
+	});
+	objects.push(
+		state(
+			`${r}.mute`,
+			{ name: T.mute, type: "boolean", role: "media.mute", write: true, def: false },
+			{ buttonCode: KEY.MUTE },
+			{ kind: "mute", hubId },
+		),
+	);
+	return objects;
+}
+
 /**
  * Objects that exist for every hub, independent of its catalog.
  *
  * @param hubId - registered hub id
  * @param hubName - display name
+ * @param remoteName - name Alexa uses for the volume control
  */
-export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
+export function buildHubBase(hubId: string, hubName: string, remoteName: string): ObjectSpec[] {
 	const h = hubSegment(hubId);
 	return [
 		{ id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
@@ -172,6 +285,7 @@ export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
 		state(`${h}.lastPress.json`, { name: T.pressJson, type: "string", role: "json" }),
 		folder(`${h}.activities`, T.activities),
 		folder(`${h}.devices`, T.devices),
+		...buildRemote(hubId, remoteName),
 	];
 }
 
@@ -183,7 +297,7 @@ export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
 export function buildHubTree(catalog: HubCatalog): HubTree {
 	const { hubId } = catalog;
 	const h = hubSegment(hubId);
-	const objects = buildHubBase(hubId, catalog.hubName);
+	const objects = buildHubBase(hubId, catalog.hubName, catalog.remoteName);
 	const completePrefixes: string[] = [];
 	const unknownPrefixes: string[] = [];
 

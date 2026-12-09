@@ -15,5 +15,11 @@
 	"alexaActivities": "提供活动",
 	"alexaDevices": "提供设备电源",
 	"alexaExcluded": "从 Alexa 中排除",
-	"alexaExcludedHelp": "实例运行并连接后填充列表"
+	"alexaExcludedHelp": "实例运行并连接后填充列表",
+	"alexaRemote": "提供音量控制（扬声器）",
+	"alexaRemoteHelp": "“Alexa，电视音量调高”会在当前活动中按下音量加",
+	"alexaRemoteName": "Alexa 名称",
+	"alexaRemoteNameHelp": "留空：“TV”",
+	"volumeSteps": "每个音量步的按键次数",
+	"volumeStepsHelp": "每步按音量加或音量减的次数（每 10 %）"
 }

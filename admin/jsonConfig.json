@@ -118,6 +118,40 @@
 			"lg": 3,
 			"xl": 3
 		},
+		"alexaRemote": {
+			"type": "checkbox",
+			"label": "alexaRemote",
+			"help": "alexaRemoteHelp",
+			"newLine": true,
+			"xs": 12,
+			"sm": 12,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"alexaRemoteName": {
+			"type": "text",
+			"label": "alexaRemoteName",
+			"help": "alexaRemoteNameHelp",
+			"hidden": "!data.alexaRemote",
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
+		"volumeSteps": {
+			"type": "number",
+			"label": "volumeSteps",
+			"help": "volumeStepsHelp",
+			"min": 1,
+			"max": 10,
+			"xs": 12,
+			"sm": 6,
+			"md": 4,
+			"lg": 3,
+			"xl": 3
+		},
 		"alexaExcluded": {
 			"type": "selectSendTo",
 			"command": "listEntities",

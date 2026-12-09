@@ -26,7 +26,8 @@ import { EventStream, type HubEventMessage, type PressMessage, type StreamMessag
 import { hubSegment } from "./lib/naming";
 import type { Timers } from "./lib/timers";
 import { decideSmartName, isAlexaWanted, smartNameFor, type SmartNameMark } from "./lib/smartname";
-import { buildHubBase, buildHubTree, obsoleteIds, type Action, type ObjectSpec } from "./lib/tree";
+import { planVolume } from "./lib/volume";
+import { buildHubBase, buildHubTree, KEY, obsoleteIds, VOLUME_REST, type Action, type ObjectSpec } from "./lib/tree";
 
 /** Runtime state of one registered hub. */
 interface HubRuntime {
@@ -48,6 +49,10 @@ interface HubRuntime {
 	reloadAgain: boolean;
 	reloadTimer: ioBroker.Timeout | undefined | null;
 	powerTimer: ioBroker.Timeout | undefined | null;
+	/** Last value of `remote.volume` (virtual, returns to VOLUME_REST) */
+	volume: number;
+	/** Time of the last `remote.mute` write */
+	muteAt: number;
 }
 
 const API_GENERATION = "1";
@@ -340,6 +345,8 @@ class Sofabaton extends utils.Adapter {
 				mode: view.status?.mode ?? "disconnected",
 				controllable: !!view.status?.controllable,
 				runningActivityId: null,
+				volume: VOLUME_REST,
+				muteAt: 0,
 				activities: [],
 				devices: [],
 				activityStates: new Map(),
@@ -443,7 +450,7 @@ class Sofabaton extends utils.Adapter {
 
 		if (!readable || !status?.catalog_ready) {
 			// Keep existing objects; only make sure the base exists.
-			await this.applyObjects(hub, buildHubBase(hub.hubId, hub.name), null);
+			await this.applyObjects(hub, buildHubBase(hub.hubId, hub.name, this.remoteName(hub)), null);
 			await this.applyStatus(hub, statusView);
 			if (statusView.enabled && status && !status.hub_connected) {
 				this.log.info(`Hub ${hub.name} is not connected to the server`);
@@ -480,6 +487,7 @@ class Sofabaton extends utils.Adapter {
 		const tree = buildHubTree({
 			hubId: hub.hubId,
 			hubName: hub.name,
+			remoteName: this.remoteName(hub),
 			activities,
 			devices,
 			commands,
@@ -547,8 +555,8 @@ class Sofabaton extends utils.Adapter {
 			if (!current) {
 				const obj = JSON.parse(JSON.stringify(spec.obj)) as ioBroker.SettableObject;
 				if (spec.alexa && wanted && obj.type === "state") {
-					obj.common.smartName = smartNameFor(spec.alexa.name, this.sysLanguage);
-					obj.native = { ...obj.native, smartNameSet: "on" };
+					obj.common.smartName = smartNameFor(spec.alexa.name, this.sysLanguage, spec.alexa.smartType);
+					obj.native = { ...obj.native, smartNameSet: "on", smartNameText: spec.alexa.name };
 				}
 				await this.setObjectAsync(spec.id, obj);
 			} else {
@@ -560,10 +568,16 @@ class Sofabaton extends utils.Adapter {
 						wanted,
 						spec.alexa.name,
 						this.sysLanguage,
+						spec.alexa.smartType,
+						current.native?.smartNameText as string | undefined,
 					);
 					if (change) {
 						update.common = { ...(update.common ?? {}), smartName: change.smartName };
-						update.native = { ...(update.native ?? {}), smartNameSet: change.mark };
+						update.native = {
+							...(update.native ?? {}),
+							smartNameSet: change.mark,
+							...(change.text === undefined ? {} : { smartNameText: change.text }),
+						};
 					}
 				}
 				if (update.common || update.native) {
@@ -590,6 +604,9 @@ class Sofabaton extends utils.Adapter {
 			}
 		}
 
+		// The volume level is virtual; start every run from the rest value.
+		await this.setStateChangedAsync(`${hub.key}.remote.volume`, hub.volume, true);
+
 		if (tree) {
 			const relative = Object.keys(existing).map(id => id.substring(this.namespace.length + 1));
 			const obsolete = obsoleteIds(relative, { hubKey: hub.key, objects: specs, ...tree });
@@ -615,7 +632,7 @@ class Sofabaton extends utils.Adapter {
 		const update: { common?: Record<string, unknown>; native?: Record<string, unknown> } = {};
 		const cur = current.common as unknown as Record<string, unknown>;
 		const want = wanted.common as unknown as Record<string, unknown>;
-		for (const key of ["name", "role", "type", "read", "write", "states", "def"]) {
+		for (const key of ["name", "role", "type", "read", "write", "states", "def", "min", "max", "unit"]) {
 			if (key in want && JSON.stringify(cur[key]) !== JSON.stringify(want[key])) {
 				update.common = { ...(update.common ?? {}), [key]: want[key] };
 			}
@@ -810,6 +827,18 @@ class Sofabaton extends utils.Adapter {
 					await this.setState(relative, !!state.val, true);
 					this.schedulePowerRefresh(hub, 5000);
 					return;
+				case "key":
+					await this.pressKey(hub, action.code, relative);
+					await this.setState(relative, true, true);
+					return;
+				case "mute":
+					hub.muteAt = Date.now();
+					await this.pressKey(hub, KEY.MUTE, relative);
+					await this.setState(relative, !!state.val, true);
+					return;
+				case "volume":
+					await this.changeVolume(hub, Number(state.val), relative);
+					return;
 				case "findRemote":
 					await api.findRemote(hub.hubId);
 					await this.setState(relative, true, true);
@@ -829,8 +858,55 @@ class Sofabaton extends utils.Adapter {
 				await this.setState(relative, hub.runningActivityId ?? 0, true);
 			} else if (action.kind === "power") {
 				await this.restorePower(hub, relative, action.deviceId);
+			} else if (action.kind === "volume") {
+				await this.setState(relative, hub.volume, true);
 			}
 		}
+	}
+
+	/**
+	 * Press a hub button in the running activity; the hub sends it to the device
+	 * the activity assigns to that button.
+	 *
+	 * @param hub - hub runtime
+	 * @param code - hub button code
+	 * @param relative - state id, for the log
+	 */
+	private async pressKey(hub: HubRuntime, code: number, relative: string): Promise<boolean> {
+		if (hub.runningActivityId == null) {
+			this.log.info(`Hub ${hub.name}: ${relative} ignored, no activity running`);
+			return false;
+		}
+		await this.api?.send(hub.hubId, hub.runningActivityId, code);
+		return true;
+	}
+
+	/**
+	 * Press volume up/down/mute for a write to the virtual `remote.volume`.
+	 *
+	 * @param hub - hub runtime
+	 * @param value - written value
+	 * @param relative - state id
+	 */
+	private async changeVolume(hub: HubRuntime, value: number, relative: string): Promise<void> {
+		const plan = planVolume(hub.volume, value, Date.now() - hub.muteAt, Number(this.config.volumeSteps));
+		for (let i = 0; plan.code !== null && i < plan.presses; i++) {
+			if (!(await this.pressKey(hub, plan.code, relative))) {
+				break;
+			}
+		}
+		hub.volume = plan.rest;
+		await this.setState(relative, plan.rest, true);
+	}
+
+	/**
+	 * Name Alexa uses for the volume control of a hub.
+	 *
+	 * @param hub - hub runtime
+	 */
+	private remoteName(hub: HubRuntime): string {
+		const base = (this.config.alexaRemoteName || "").trim() || (this.sysLanguage === "de" ? "Fernseher" : "TV");
+		return this.hubs.size > 1 ? `${base} ${hub.name}` : base;
 	}
 
 	private async stopRunning(hub: HubRuntime): Promise<void> {

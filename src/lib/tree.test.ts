@@ -6,6 +6,7 @@ function catalog(overrides: Partial<HubCatalog> = {}): HubCatalog {
 	return {
 		hubId: "e26a44861b45",
 		hubName: "Wohnzimmer",
+		remoteName: "Fernseher",
 		activities: [
 			{ activity_id: 101, name: "Fernsehen", active: false },
 			{ activity_id: 102, name: "Musik hören", active: false },
@@ -53,6 +54,23 @@ describe("tree", () => {
 		expect(byId.get("e26a44861b45")?.obj.type).to.equal("device");
 		expect(byId.has("e26a44861b45.info.connected")).to.equal(true);
 		expect(byId.has("e26a44861b45.lastPress.label")).to.equal(true);
+	});
+
+	it("creates remote buttons for the running activity and a volume control for Alexa", () => {
+		expect(byId.get("e26a44861b45.remote.volumeUp")?.action).to.deep.equal({
+			kind: "key",
+			hubId: "e26a44861b45",
+			code: 0xb6,
+		});
+		const volume = byId.get("e26a44861b45.remote.volume");
+		expect(volume?.obj.common).to.include({ role: "level.volume", min: 0, max: 100, write: true });
+		expect(volume?.alexa).to.deep.equal({
+			key: "e26a44861b45:remote",
+			group: "remote",
+			name: "Fernseher",
+			smartType: "volume",
+		});
+		expect(byId.get("e26a44861b45.remote.mute")?.obj.common).to.include({ role: "media.mute", type: "boolean" });
 	});
 
 	it("creates activities as switches with an Alexa candidate", () => {

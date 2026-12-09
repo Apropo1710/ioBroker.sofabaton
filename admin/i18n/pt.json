@@ -15,5 +15,11 @@
 	"alexaActivities": "Oferecer atividades",
 	"alexaDevices": "Oferecer energia dos dispositivos",
 	"alexaExcluded": "Excluir da Alexa",
-	"alexaExcludedHelp": "A lista é preenchida quando a instância está em execução e ligada"
+	"alexaExcludedHelp": "A lista é preenchida quando a instância está em execução e ligada",
+	"alexaRemote": "Oferecer controlo de volume (altifalante)",
+	"alexaRemoteHelp": "\"Alexa, aumenta o volume da TV\" prime aumentar volume na atividade em curso",
+	"alexaRemoteName": "Nome para a Alexa",
+	"alexaRemoteNameHelp": "Vazio: \"TV\"",
+	"volumeSteps": "Toques por passo de volume",
+	"volumeStepsHelp": "Número de toques em aumentar ou diminuir volume por passo (por 10 %)"
 }

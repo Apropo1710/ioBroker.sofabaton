@@ -15,5 +15,11 @@
 	"alexaActivities": "Activiteiten aanbieden",
 	"alexaDevices": "Aan/uit van apparaten aanbieden",
 	"alexaExcluded": "Uitsluiten van Alexa",
-	"alexaExcludedHelp": "De lijst wordt gevuld als de instantie draait en verbonden is"
+	"alexaExcludedHelp": "De lijst wordt gevuld als de instantie draait en verbonden is",
+	"alexaRemote": "Volumeregeling aanbieden (luidspreker)",
+	"alexaRemoteHelp": "\"Alexa, TV harder\" drukt op volume omhoog in de lopende activiteit",
+	"alexaRemoteName": "Naam voor Alexa",
+	"alexaRemoteNameHelp": "Leeg: \"TV\"",
+	"volumeSteps": "Drukken per volumestap",
+	"volumeStepsHelp": "Aantal keer volume omhoog of omlaag per stap (per 10 %)"
 }
