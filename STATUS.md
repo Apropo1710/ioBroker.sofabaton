@@ -24,8 +24,8 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Makros und Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt |
 | Geräte mit allen Befehlen als Knöpfe | an der X1S bestätigt |
 | Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | implementiert, nicht am Gerät bestätigt |
-| Alexa-Szene „Ton lauter“ über eine Alexa-Routine löst Lauter in der laufenden Aktivität aus | an der X1S bestätigt |
-| Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume`, Szenen „Ton leiser“ und „Ton stumm“; 400 ms Abstand zwischen wiederholten Tastendrücken (ohne Abstand kamen am Gerät nur 2 von 3 an) | implementiert, nicht am Gerät bestätigt |
+| Alexa-Szenen „Ton lauter“ und „Ton leiser“ über Alexa-Routinen; drücken die Taste in der laufenden Aktivität mehrmals mit 400 ms Abstand | an der X1S bestätigt |
+| Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume`, Szene „Ton stumm“ | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
 | Smart-Namen für Aktivitäten, Geräte-Ein/Aus und Lautstärke, abschaltbar je Gruppe und einzeln; vom Nutzer geänderte Smart-Namen bleiben unangetastet, unveränderte folgen Umbenennungen; Geräte mit dem Namen einer Aktivität bekommen „<Name> Gerät“ | implementiert, nicht am Gerät bestätigt |
 | Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Alexa-Ausnahmen | implementiert, nicht am Gerät bestätigt |
