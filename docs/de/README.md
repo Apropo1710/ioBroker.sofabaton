@@ -14,7 +14,7 @@ Belegte Ports: 8480/tcp (API und Weboberfläche), 8200/tcp (Rückruf des Hubs), 
 
 ### Empfohlen: Compose-Datei (Synology Container Manager → Projekt)
 
-1. File Station: Ordner `/docker/sofabaton-x-server` anlegen.
+1. File Station: Ordner `/docker/sofabaton-x-server` anlegen und darin den Unterordner `data`. Synology legt ihn nicht selbst an; fehlt er, scheitert der Start mit „Bind mount failed … does not exist“.
 2. Container Manager → Projekt → Erstellen. Projektname `sofabaton-x-server`, Pfad = dieser Ordner, Quelle „docker-compose.yml erstellen“ und Folgendes einfügen:
 
 ```yaml
