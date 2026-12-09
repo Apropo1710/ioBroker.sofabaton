@@ -122,7 +122,6 @@
 			"type": "selectSendTo",
 			"command": "listEntities",
 			"multiple": true,
-			"noTranslation": true,
 			"label": "alexaExcluded",
 			"help": "alexaExcludedHelp",
 			"newLine": true,

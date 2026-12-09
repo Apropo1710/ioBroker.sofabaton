@@ -131,6 +131,10 @@ With "Offer activities" and "Offer device power" enabled, `activities.*.active` 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Faster installation from GitHub: npm no longer installs all development packages first
+- Admin: help text below "Exclude from Alexa" is translated again
 
 ### 0.1.0 (2026-12-09)
 
