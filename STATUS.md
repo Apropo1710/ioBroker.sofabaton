@@ -42,4 +42,5 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Weiterer Test an der X1S: Makros, Favoriten, Ein/Aus, Alexa, Abgleich mit der Fernbedienung, Verhalten bei geöffneter App und bei Server-Neustart.
 - Danach erstes Release (npm) und Antrag auf Aufnahme ins ioBroker-Repository (Latest).
+- Später: Makros sowie Lauter/Leiser/Stumm zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
