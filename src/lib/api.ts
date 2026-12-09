@@ -132,11 +132,14 @@ export const POWER_OFF_KEY = 199;
 /**
  * A device has hub power macros only when the app configured a power
  * behaviour for it (idle_behavior 1, 2 or 3); otherwise 198/199 do nothing.
+ * The server reports idle_behavior only once it has read it from the hub
+ * (null before), so an unknown value counts as controllable.
  *
  * @param device - device row
  */
 export function hasPowerControl(device: Pick<Device, "idle_behavior">): boolean {
-	return device.idle_behavior === 1 || device.idle_behavior === 2 || device.idle_behavior === 3;
+	const mode = device.idle_behavior;
+	return mode === null || mode === undefined || mode === 1 || mode === 2 || mode === 3;
 }
 
 /**

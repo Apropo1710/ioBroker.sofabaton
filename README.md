@@ -84,6 +84,9 @@ Updates: Container Manager shows "Update available" for the image; update it and
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes. |
 | Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, minimum 30 s). |
 | Offer activities / device power | Sets smart names for the iot adapter (Alexa, Google). |
+| Offer volume control | Adds a speaker for the iot adapter that controls the volume of the running activity (see Alexa below). |
+| Alexa name | Name of that speaker, empty = "TV" ("Fernseher" in German). |
+| Presses per volume step | How often volume up/down is pressed for "volume up"/"volume down" (per 10 %, default 3). |
 | Exclude from Alexa | Single activities or devices that should not get a smart name. |
 
 ## Objects
@@ -105,8 +108,11 @@ Updates: Container Manager shows "Update available" for the image; update it and
 | `<hub>.activities.<activity>.active` | switch | Activity running; write `true` to start, `false` to stop |
 | `<hub>.activities.<activity>.macros.<macro>` | button | Run the macro |
 | `<hub>.activities.<activity>.favorites.<favorite>` | button | Send the favorite |
-| `<hub>.devices.<device>.power` | switch | Device power. Writable when a power behaviour is set up for the device in the Sofabaton app (the hub's power-on/off macros are used) |
+| `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
+| `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button |
+| `<hub>.remote.volume` | number | Relative volume for Alexa: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 mutes |
+| `<hub>.remote.mute` | boolean | Presses the mute button (the hub knows no mute state) |
 | `<hub>.lastPress.*` | | Last press of a button assigned to a **Wifi Command** (label, slot, pressType, deviceKey, deviceId, commandId, time, json) |
 
 ### Synchronisation with the remote
@@ -123,7 +129,11 @@ The hub allows only one connection. While the Sofabaton app is connected through
 
 ### Alexa
 
-With "Offer activities" and "Offer device power" enabled, `activities.*.active` and `devices.*.power` (only devices with a power behaviour) get a smart name, so the iot adapter offers them as switches, for example "Alexa, turn on Watch TV". Single commands get no smart names. Smart names you change or remove in the iot adapter are never overwritten.
+With "Offer activities" and "Offer device power" enabled, `activities.*.active` and `devices.*.power` (only devices with a power behaviour) get a smart name, so the iot adapter offers them as switches, for example "Alexa, turn on Watch TV". Single commands get no smart names. Smart names you change or remove in the iot adapter are never overwritten; renames in the Sofabaton app are followed as long as the smart name is still the one the adapter set.
+
+Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities and device power appear as sockets. This only changes the icon in the Alexa app.
+
+"Offer volume control" adds `remote.volume` as a speaker named "TV" (configurable). "Alexa, TV volume up" or "Alexa, TV volume down" presses the volume button of the running activity a few times, "Alexa, mute TV" presses mute. Without a device name ("Alexa, volume up"), Alexa changes the volume of the Echo itself.
 
 ## Changelog
 
@@ -135,6 +145,9 @@ With "Offer activities" and "Offer device power" enabled, `activities.*.active` 
 
 - Faster installation from GitHub: npm no longer installs all development packages first
 - Admin: help text below "Exclude from Alexa" is translated again
+- New: remote buttons for the running activity (`remote.*`) and an Alexa volume control ("Alexa, TV volume up")
+- Device power is writable as long as the hub has not reported that the device has no power behaviour
+- Smart names follow renames in the Sofabaton app while they are unchanged
 
 ### 0.1.0 (2026-12-09)
 

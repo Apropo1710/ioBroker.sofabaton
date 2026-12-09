@@ -23,13 +23,21 @@ __export(smartname_exports, {
   smartNameFor: () => smartNameFor
 });
 module.exports = __toCommonJS(smartname_exports);
-function smartNameFor(name, language) {
-  return { [language || "en"]: name, smartType: "SWITCH" };
+function smartNameFor(name, language, smartType = "SWITCH") {
+  return { [language || "en"]: name, smartType };
 }
-function decideSmartName(current, mark, wanted, name, language) {
+function decideSmartName(current, mark, wanted, name, language, smartType = "SWITCH", written) {
   if (wanted) {
     if (current === void 0 || current === null || current === false && mark === "off") {
-      return { smartName: smartNameFor(name, language), mark: "on" };
+      return { smartName: smartNameFor(name, language, smartType), mark: "on", text: name };
+    }
+    const lang = language || "en";
+    if (mark === "on" && written !== void 0 && written !== name && typeof current === "object" && current[lang] === written) {
+      return {
+        smartName: { ...current, [lang]: name },
+        mark: "on",
+        text: name
+      };
     }
     return null;
   }
@@ -39,7 +47,7 @@ function decideSmartName(current, mark, wanted, name, language) {
   return null;
 }
 function isAlexaWanted(group, key, config) {
-  const enabled = group === "activities" ? config.alexaActivities : config.alexaDevices;
+  const enabled = group === "activities" ? config.alexaActivities : group === "devices" ? config.alexaDevices : config.alexaRemote !== false;
   if (!enabled) {
     return false;
   }

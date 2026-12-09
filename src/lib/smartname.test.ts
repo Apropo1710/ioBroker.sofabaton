@@ -17,6 +17,7 @@ describe("smart names", () => {
 		expect(decideSmartName(undefined, undefined, true, "Fernsehen", "de")).to.deep.equal({
 			smartName: { de: "Fernsehen", smartType: "SWITCH" },
 			mark: "on",
+			text: "Fernsehen",
 		});
 	});
 
@@ -32,5 +33,22 @@ describe("smart names", () => {
 		const own = smartNameFor("Fernsehen", "de");
 		expect(decideSmartName(own, "on", false, "Fernsehen", "de")).to.deep.equal({ smartName: false, mark: "off" });
 		expect(decideSmartName(false, "off", true, "Fernsehen", "de")?.mark).to.equal("on");
+	});
+
+	it("follows renames only while the smart name is still its own", () => {
+		const own = smartNameFor("Fernsehen", "de");
+		expect(decideSmartName(own, "on", true, "TV-Abend", "de", "SWITCH", "Fernsehen")).to.deep.equal({
+			smartName: { de: "TV-Abend", smartType: "SWITCH" },
+			mark: "on",
+			text: "TV-Abend",
+		});
+		expect(decideSmartName({ de: "Glotze" }, "on", true, "TV-Abend", "de", "SWITCH", "Fernsehen")).to.equal(null);
+		expect(decideSmartName(own, "on", true, "Fernsehen", "de", "SWITCH", "Fernsehen")).to.equal(null);
+	});
+
+	it("uses the speaker type for the volume control", () => {
+		expect(smartNameFor("Fernseher", "de", "volume")).to.deep.equal({ de: "Fernseher", smartType: "volume" });
+		expect(isAlexaWanted("remote", "hub:remote", { ...config, alexaRemote: false })).to.equal(false);
+		expect(isAlexaWanted("remote", "hub:remote", config)).to.equal(true);
 	});
 });

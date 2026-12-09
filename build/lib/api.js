@@ -50,7 +50,8 @@ class ApiError extends Error {
 const POWER_ON_KEY = 198;
 const POWER_OFF_KEY = 199;
 function hasPowerControl(device) {
-  return device.idle_behavior === 1 || device.idle_behavior === 2 || device.idle_behavior === 3;
+  const mode = device.idle_behavior;
+  return mode === null || mode === void 0 || mode === 1 || mode === 2 || mode === 3;
 }
 function normalizeBaseUrl(input) {
   let url = (input || "").trim();

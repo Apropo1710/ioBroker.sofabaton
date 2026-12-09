@@ -15,5 +15,11 @@
 	"alexaActivities": "Offer activities",
 	"alexaDevices": "Offer device power",
 	"alexaExcluded": "Exclude from Alexa",
-	"alexaExcludedHelp": "List is filled while the instance is running and connected"
+	"alexaExcludedHelp": "List is filled while the instance is running and connected",
+	"alexaRemote": "Offer volume control (speaker)",
+	"alexaRemoteHelp": "\"Alexa, TV volume up\" presses volume up in the running activity",
+	"alexaRemoteName": "Alexa name",
+	"alexaRemoteNameHelp": "Empty: \"TV\" (\"Fernseher\" in German)",
+	"volumeSteps": "Presses per volume step",
+	"volumeStepsHelp": "Volume button presses for \"volume up\" or \"volume down\" (per 10 %)"
 }

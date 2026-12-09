@@ -55,6 +55,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen).
 - **Alexa:** Aktivitäten und Geräte-Ein/Aus anbieten, einzelne Einträge ausnehmen.
+- **Lautstärkeregelung anbieten:** legt für Alexa einen Lautsprecher „Fernseher“ an (Name einstellbar). „Alexa, Fernseher lauter“ bzw. „leiser“ drückt die Lautstärketaste der laufenden Aktivität mehrmals (Anzahl einstellbar, Standard 3), „Alexa, Fernseher stumm“ die Stummtaste. Ohne Gerätenamen („Alexa, lauter“) regelt Alexa das Echo selbst.
 
 ## Datenpunkte (Auszug)
 
@@ -62,9 +63,11 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 
 - `<hub>.activities.<Aktivität>.active` – Schalter: `true` startet, `false` beendet die Aktivität
 - `<hub>.activities.<Aktivität>.macros.*` / `.favorites.*` – Knöpfe
-- `<hub>.devices.<Gerät>.power` – Ein/Aus (schreibbar, wenn in der App ein Ein/Aus-Verhalten für das Gerät eingerichtet ist)
+- `<hub>.devices.<Gerät>.power` – Ein/Aus über die Ein/Aus-Makros des Hubs (nur lesbar, wenn der Hub meldet, dass für das Gerät kein Ein/Aus-Verhalten eingerichtet ist)
 - `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
 - `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
+- `<hub>.remote.*` – Fernbedienungstasten für die laufende Aktivität (Lauter, Leiser, Kanal, Steuerkreuz, OK, Zurück, Home, Menü, Wiedergabe, Farbtasten); der Hub schickt sie an das Gerät, das die Aktivität dafür vorsieht
+- `<hub>.remote.volume` – relative Lautstärke für Alexa: höherer Wert = lauter, niedrigerer = leiser, danach wieder 50; 0 = stumm
 - `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
 - `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten)
 - `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`
@@ -75,6 +78,7 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
 - Im iot-Adapter geänderte Smart-Namen überschreibt der Adapter nie.
+- Alexa (iot-Adapter, V3) kennt für Ein/Aus keinen Typ „Fernseher“. Aktivitäten und Geräte erscheinen deshalb als Steckdose; das ändert nur das Symbol in der Alexa-App.
 
 ## Haftung
 
