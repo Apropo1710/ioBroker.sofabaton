@@ -63,7 +63,7 @@ describe("tree", () => {
 			key: "e26a44861b45:remote:up",
 			group: "remote",
 			name: "Ton lauter",
-			smartType: "SCENE_TRIGGER",
+			smartType: "button",
 		});
 		expect(byId.get("e26a44861b45.remote.volumeDown")?.alexa?.name).to.equal("Ton leiser");
 		const mute = byId.get("e26a44861b45.remote.mute");

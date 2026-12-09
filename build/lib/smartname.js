@@ -24,6 +24,7 @@ __export(smartname_exports, {
   uniqueAlexaNames: () => uniqueAlexaNames
 });
 module.exports = __toCommonJS(smartname_exports);
+const REPLACED_TYPES = { SCENE_TRIGGER: "button" };
 function smartNameFor(name, language, smartType = "SWITCH") {
   return { [language || "en"]: name, smartType };
 }
@@ -33,12 +34,21 @@ function decideSmartName(current, mark, wanted, name, language, smartType = "SWI
       return { smartName: smartNameFor(name, language, smartType), mark: "on", text: name };
     }
     const lang = language || "en";
-    if (mark === "on" && written !== void 0 && written !== name && typeof current === "object" && current[lang] === written) {
-      return {
-        smartName: { ...current, [lang]: name },
-        mark: "on",
-        text: name
-      };
+    if (mark === "on" && written !== void 0 && typeof current === "object") {
+      const obj = current;
+      const oldType = typeof obj.smartType === "string" ? obj.smartType : void 0;
+      const typeOutdated = oldType !== void 0 && REPLACED_TYPES[oldType] === smartType;
+      if (obj[lang] === written && (written !== name || typeOutdated)) {
+        return {
+          smartName: {
+            ...obj,
+            [lang]: name,
+            ...typeOutdated ? { smartType } : {}
+          },
+          mark: "on",
+          text: name
+        };
+      }
     }
     return null;
   }
