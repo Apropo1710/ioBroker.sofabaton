@@ -67,7 +67,12 @@ jobs:
     if: contains(github.event.head_commit.message, '[skip ci]') == false
 
     runs-on: ${{ matrix.os }}
+    # GitHub's macOS runners are often not available for a long time. macOS is
+    # still tested, but a macOS job that hangs or is cancelled blocks nothing.
+    timeout-minutes: 20
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
+      fail-fast: false
       matrix:
         node-version: [22.x, 24.x, 26.x]
         os: [ubuntu-latest, windows-latest, macos-latest]
