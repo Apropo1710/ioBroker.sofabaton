@@ -140,7 +140,7 @@ With "Offer activities" and "Offer device power" enabled, `activities.*.active` 
 
 MIT License
 
-Copyright (c) 2026 Apropo1710
+Copyright (c) 2026 Apropo1710 <apropo@aproandy.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
