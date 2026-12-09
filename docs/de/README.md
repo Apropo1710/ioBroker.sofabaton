@@ -78,6 +78,7 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
 - Im iot-Adapter geänderte Smart-Namen überschreibt der Adapter nie.
+- Heißt ein Gerät wie eine Aktivität (z. B. „FireTV“), bekommt das Gerät für Alexa den Namen „FireTV Gerät“. Sonst würde der iot-Adapter beide zu einem Alexa-Gerät zusammenfassen.
 - Alexa (iot-Adapter, V3) kennt für Ein/Aus keinen Typ „Fernseher“. Aktivitäten und Geräte erscheinen deshalb als Steckdose; das ändert nur das Symbol in der Alexa-App.
 
 ## Haftung

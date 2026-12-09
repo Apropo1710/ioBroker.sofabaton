@@ -479,7 +479,7 @@ class Sofabaton extends utils.Adapter {
    * @param tree.unknownPrefixes - prefixes that were not read
    */
   async applyObjects(hub, specs, tree) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const prefix = `${this.namespace}.${hub.key}`;
     const all = await this.getAdapterObjectsAsync();
     const existing = {};
@@ -488,15 +488,22 @@ class Sofabaton extends utils.Adapter {
         existing[id] = obj;
       }
     }
+    const alexaNames = (0, import_smartname.uniqueAlexaNames)(
+      specs.flatMap(
+        (spec) => spec.alexa ? [{ ...spec.alexa, wanted: (0, import_smartname.isAlexaWanted)(spec.alexa.group, spec.alexa.key, this.config) }] : []
+      ),
+      this.sysLanguage
+    );
     for (const spec of specs) {
       const full = `${this.namespace}.${spec.id}`;
       const current = existing[full];
       const wanted = spec.alexa ? (0, import_smartname.isAlexaWanted)(spec.alexa.group, spec.alexa.key, this.config) : false;
+      const alexaName = spec.alexa ? (_a = alexaNames.get(spec.alexa.key)) != null ? _a : spec.alexa.name : "";
       if (!current) {
         const obj = JSON.parse(JSON.stringify(spec.obj));
         if (spec.alexa && wanted && obj.type === "state") {
-          obj.common.smartName = (0, import_smartname.smartNameFor)(spec.alexa.name, this.sysLanguage, spec.alexa.smartType);
-          obj.native = { ...obj.native, smartNameSet: "on", smartNameText: spec.alexa.name };
+          obj.common.smartName = (0, import_smartname.smartNameFor)(alexaName, this.sysLanguage, spec.alexa.smartType);
+          obj.native = { ...obj.native, smartNameSet: "on", smartNameText: alexaName };
         }
         await this.setObjectAsync(spec.id, obj);
       } else {
@@ -504,17 +511,17 @@ class Sofabaton extends utils.Adapter {
         if (spec.alexa) {
           const change = (0, import_smartname.decideSmartName)(
             current.common.smartName,
-            (_b = (_a = current.native) == null ? void 0 : _a.smartNameSet) != null ? _b : void 0,
+            (_c = (_b = current.native) == null ? void 0 : _b.smartNameSet) != null ? _c : void 0,
             wanted,
-            spec.alexa.name,
+            alexaName,
             this.sysLanguage,
             spec.alexa.smartType,
-            (_c = current.native) == null ? void 0 : _c.smartNameText
+            (_d = current.native) == null ? void 0 : _d.smartNameText
           );
           if (change) {
-            update.common = { ...(_d = update.common) != null ? _d : {}, smartName: change.smartName };
+            update.common = { ...(_e = update.common) != null ? _e : {}, smartName: change.smartName };
             update.native = {
-              ...(_e = update.native) != null ? _e : {},
+              ...(_f = update.native) != null ? _f : {},
               smartNameSet: change.mark,
               ...change.text === void 0 ? {} : { smartNameText: change.text }
             };

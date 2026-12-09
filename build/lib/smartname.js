@@ -20,7 +20,8 @@ var smartname_exports = {};
 __export(smartname_exports, {
   decideSmartName: () => decideSmartName,
   isAlexaWanted: () => isAlexaWanted,
-  smartNameFor: () => smartNameFor
+  smartNameFor: () => smartNameFor,
+  uniqueAlexaNames: () => uniqueAlexaNames
 });
 module.exports = __toCommonJS(smartname_exports);
 function smartNameFor(name, language, smartType = "SWITCH") {
@@ -54,10 +55,38 @@ function isAlexaWanted(group, key, config) {
   const excluded = Array.isArray(config.alexaExcluded) ? config.alexaExcluded : typeof config.alexaExcluded === "string" && config.alexaExcluded ? config.alexaExcluded.split(",") : [];
   return !excluded.map((entry) => entry.trim()).includes(key);
 }
+const SUFFIX = {
+  devices: { de: "Ger\xE4t", en: "device" },
+  remote: { de: "Lautst\xE4rke", en: "volume" }
+};
+function uniqueAlexaNames(candidates, language) {
+  var _a;
+  const order = { activities: 0, devices: 1, remote: 2 };
+  const taken = /* @__PURE__ */ new Set();
+  const result = /* @__PURE__ */ new Map();
+  const sorted = [...candidates].sort((a, b) => order[a.group] - order[b.group]);
+  for (const candidate of sorted) {
+    if (!candidate.wanted) {
+      continue;
+    }
+    let name = candidate.name;
+    if (taken.has(name.trim().toLowerCase()) && candidate.group !== "activities") {
+      const suffix = (_a = SUFFIX[candidate.group][language]) != null ? _a : SUFFIX[candidate.group].en;
+      name = `${candidate.name} ${suffix}`;
+    }
+    for (let n = 2; taken.has(name.trim().toLowerCase()); n++) {
+      name = `${candidate.name} ${n}`;
+    }
+    taken.add(name.trim().toLowerCase());
+    result.set(candidate.key, name);
+  }
+  return result;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   decideSmartName,
   isAlexaWanted,
-  smartNameFor
+  smartNameFor,
+  uniqueAlexaNames
 });
 //# sourceMappingURL=smartname.js.map

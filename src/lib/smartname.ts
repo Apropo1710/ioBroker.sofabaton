@@ -117,3 +117,42 @@ export function isAlexaWanted(
 			: [];
 	return !excluded.map(entry => entry.trim()).includes(key);
 }
+
+const SUFFIX: Record<"devices" | "remote", Record<string, string>> = {
+	devices: { de: "Gerät", en: "device" },
+	remote: { de: "Lautstärke", en: "volume" },
+};
+
+/**
+ * Alexa names without duplicates. The iot adapter merges states with the same
+ * smart name into one Alexa device, so a device named like an activity
+ * ("FireTV") gets a suffix ("FireTV Gerät"). Activities keep their names.
+ *
+ * @param candidates - smart name candidates of one hub; only wanted ones count
+ * @param language - system language
+ */
+export function uniqueAlexaNames(
+	candidates: { key: string; group: "activities" | "devices" | "remote"; name: string; wanted: boolean }[],
+	language: string,
+): Map<string, string> {
+	const order = { activities: 0, devices: 1, remote: 2 };
+	const taken = new Set<string>();
+	const result = new Map<string, string>();
+	const sorted = [...candidates].sort((a, b) => order[a.group] - order[b.group]);
+	for (const candidate of sorted) {
+		if (!candidate.wanted) {
+			continue;
+		}
+		let name = candidate.name;
+		if (taken.has(name.trim().toLowerCase()) && candidate.group !== "activities") {
+			const suffix = SUFFIX[candidate.group][language] ?? SUFFIX[candidate.group].en;
+			name = `${candidate.name} ${suffix}`;
+		}
+		for (let n = 2; taken.has(name.trim().toLowerCase()); n++) {
+			name = `${candidate.name} ${n}`;
+		}
+		taken.add(name.trim().toLowerCase());
+		result.set(candidate.key, name);
+	}
+	return result;
+}
