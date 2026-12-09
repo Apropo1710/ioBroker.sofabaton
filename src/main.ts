@@ -26,7 +26,7 @@ import { EventStream, type HubEventMessage, type PressMessage, type StreamMessag
 import { hubSegment } from "./lib/naming";
 import type { Timers } from "./lib/timers";
 import { decideSmartName, isAlexaWanted, smartNameFor, uniqueAlexaNames, type SmartNameMark } from "./lib/smartname";
-import { planVolume } from "./lib/volume";
+import { KEY_REPEAT_MS, planVolume } from "./lib/volume";
 import {
 	buildHubBase,
 	buildHubTree,
@@ -863,11 +863,7 @@ class Sofabaton extends utils.Adapter {
 					const presses = action.volumeStep
 						? Math.max(1, Math.round(Number(this.config.volumeSteps) || 3))
 						: 1;
-					for (let i = 0; i < presses; i++) {
-						if (!(await this.pressKey(hub, action.code, relative))) {
-							break;
-						}
-					}
+					await this.pressRepeated(hub, action.code, presses, relative);
 					await this.setState(relative, true, true);
 					return;
 				}
@@ -930,13 +926,30 @@ class Sofabaton extends utils.Adapter {
 	 */
 	private async changeVolume(hub: HubRuntime, value: number, relative: string): Promise<void> {
 		const plan = planVolume(hub.volume, value, Date.now() - hub.muteAt, Number(this.config.volumeSteps));
-		for (let i = 0; plan.code !== null && i < plan.presses; i++) {
-			if (!(await this.pressKey(hub, plan.code, relative))) {
-				break;
-			}
+		if (plan.code !== null) {
+			await this.pressRepeated(hub, plan.code, plan.presses, relative);
 		}
 		hub.volume = plan.rest;
 		await this.setState(relative, plan.rest, true);
+	}
+
+	/**
+	 * Press a button several times with a pause in between; TVs drop presses that follow too closely.
+	 *
+	 * @param hub - hub runtime
+	 * @param code - button code
+	 * @param presses - number of presses
+	 * @param relative - state id
+	 */
+	private async pressRepeated(hub: HubRuntime, code: number, presses: number, relative: string): Promise<void> {
+		for (let i = 0; i < presses; i++) {
+			if (i > 0) {
+				await this.delay(KEY_REPEAT_MS);
+			}
+			if (!(await this.pressKey(hub, code, relative))) {
+				return;
+			}
+		}
 	}
 
 	/**

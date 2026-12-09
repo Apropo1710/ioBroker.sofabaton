@@ -770,11 +770,7 @@ class Sofabaton extends utils.Adapter {
           return;
         case "key": {
           const presses = action.volumeStep ? Math.max(1, Math.round(Number(this.config.volumeSteps) || 3)) : 1;
-          for (let i = 0; i < presses; i++) {
-            if (!await this.pressKey(hub, action.code, relative)) {
-              break;
-            }
-          }
+          await this.pressRepeated(hub, action.code, presses, relative);
           await this.setState(relative, true, true);
           return;
         }
@@ -836,13 +832,29 @@ class Sofabaton extends utils.Adapter {
    */
   async changeVolume(hub, value, relative) {
     const plan = (0, import_volume.planVolume)(hub.volume, value, Date.now() - hub.muteAt, Number(this.config.volumeSteps));
-    for (let i = 0; plan.code !== null && i < plan.presses; i++) {
-      if (!await this.pressKey(hub, plan.code, relative)) {
-        break;
-      }
+    if (plan.code !== null) {
+      await this.pressRepeated(hub, plan.code, plan.presses, relative);
     }
     hub.volume = plan.rest;
     await this.setState(relative, plan.rest, true);
+  }
+  /**
+   * Press a button several times with a pause in between; TVs drop presses that follow too closely.
+   *
+   * @param hub - hub runtime
+   * @param code - button code
+   * @param presses - number of presses
+   * @param relative - state id
+   */
+  async pressRepeated(hub, code, presses, relative) {
+    for (let i = 0; i < presses; i++) {
+      if (i > 0) {
+        await this.delay(import_volume.KEY_REPEAT_MS);
+      }
+      if (!await this.pressKey(hub, code, relative)) {
+        return;
+      }
+    }
   }
   /**
    * Alexa scene names of the volume buttons of a hub, e.g. "Ton lauter".

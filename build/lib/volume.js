@@ -18,12 +18,14 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var volume_exports = {};
 __export(volume_exports, {
+  KEY_REPEAT_MS: () => KEY_REPEAT_MS,
   MAX_VOLUME_PRESSES: () => MAX_VOLUME_PRESSES,
   MUTE_FOLLOW_MS: () => MUTE_FOLLOW_MS,
   planVolume: () => planVolume
 });
 module.exports = __toCommonJS(volume_exports);
 var import_tree = require("./tree");
+const KEY_REPEAT_MS = 400;
 const MUTE_FOLLOW_MS = 3e3;
 const MAX_VOLUME_PRESSES = 20;
 function planVolume(previous, value, sinceMuteMs, stepsPerTen) {
@@ -47,6 +49,7 @@ function planVolume(previous, value, sinceMuteMs, stepsPerTen) {
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  KEY_REPEAT_MS,
   MAX_VOLUME_PRESSES,
   MUTE_FOLLOW_MS,
   planVolume

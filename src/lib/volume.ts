@@ -10,6 +10,9 @@
 
 import { KEY, VOLUME_REST } from "./tree";
 
+/** Pause between repeated presses of the same button. */
+export const KEY_REPEAT_MS = 400;
+
 /** Volume writes this soon after a mute write belong to it (the iot adapter sets volume 0 on mute). */
 export const MUTE_FOLLOW_MS = 3000;
 /** Upper limit of button presses for one volume change. */
