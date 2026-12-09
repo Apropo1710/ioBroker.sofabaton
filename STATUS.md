@@ -15,9 +15,11 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 | Funktion | Stand |
 |---|---|
-| Verbindung zum Server, WebSocket-Events, Neuverbindung mit wachsender Wartezeit (bis 5 min) und vollständigem Abgleich danach | implementiert, nicht am Gerät bestätigt |
+| Verbindung zum Server und WebSocket-Events | an der X1S bestätigt |
+| Neuverbindung mit wachsender Wartezeit (bis 5 min) und vollständigem Abgleich danach | implementiert, nicht am Gerät bestätigt |
 | Hub-Infos (`info.*`: verbunden, Modus, steuerbar, App verbunden, Modell, Firmware) | implementiert, nicht am Gerät bestätigt |
-| Aktivitäten als Schalter (`activities.*.active`), `currentActivity`, `currentActivityId` (schreibbar), `allOff`; Abgleich über `activity_changed` | implementiert, nicht am Gerät bestätigt |
+| Objektbaum: Aktivitäten und Geräte werden aus dem Hub angelegt; `currentActivity` und `currentActivityId` zeigen die laufende Aktivität | an der X1S bestätigt |
+| Aktivitäten schalten (`activities.*.active`, `currentActivityId` schreiben, `allOff`); Abgleich über `activity_changed` | implementiert, nicht am Gerät bestätigt |
 | Makros und Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt |
 | Geräte mit allen Befehlen als Knöpfe | implementiert, nicht am Gerät bestätigt |
 | Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199), nur bei Geräten mit Ein/Aus-Verhalten; Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | implementiert, nicht am Gerät bestätigt |
@@ -34,6 +36,6 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 ## Offene Punkte
 
-- Test an der X1S: Aktivitäten, Befehle, Makros, Favoriten, Ein/Aus, Alexa, Abgleich mit der Fernbedienung, Verhalten bei geöffneter App und bei Server-Neustart.
+- Weiterer Test an der X1S: Aktivitäten schalten, Befehle, Makros, Favoriten, Ein/Aus, Alexa, Abgleich mit der Fernbedienung, Verhalten bei geöffneter App und bei Server-Neustart.
 - Danach erstes Release (npm) und Antrag auf Aufnahme ins ioBroker-Repository (Latest).
 - Später: Einbindung in HomePilot.
