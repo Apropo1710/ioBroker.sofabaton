@@ -75,3 +75,9 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
 - Im iot-Adapter geänderte Smart-Namen überschreibt der Adapter nie.
+
+## Haftung
+
+Der Adapter ist kostenlos und quelloffen (MIT-Lizenz). Er wird ohne Gewähr bereitgestellt; die Nutzung erfolgt auf eigene Verantwortung. Er sendet nur Befehle, die auch die Fernbedienung bzw. der Hub selbst ausführen kann, trotzdem können Fehler nicht ausgeschlossen werden.
+
+Sofabaton ist eine Marke ihres Inhabers. Dieser Adapter ist kein offizielles Sofabaton-Produkt und steht in keiner Verbindung zum Hersteller. Er nutzt den unabhängigen [Sofabaton X Server](https://github.com/m3tac0de/home-assistant-sofabaton-x1s/tree/main/sofabaton-x-server) von m3tac0de.
