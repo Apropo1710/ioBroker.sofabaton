@@ -133,7 +133,7 @@ With "Offer activities" and "Offer device power" enabled, `activities.*.active` 
 
 Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities and device power appear as sockets. This only changes the icon in the Alexa app.
 
-Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so the volume is offered as three scenes: "TV volume up", "TV volume down" and "TV mute" (prefix configurable). Create an Alexa routine for each with your own phrase (for example "TV louder" → activate scene "TV volume up"). The scenes press the button in the running activity, so they work for every activity.
+Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so the volume is offered as three scenes: "TV volume up", "TV volume down" and "TV mute" (prefix configurable). Create an Alexa routine for each with your own phrase (for example "TV louder" → activate scene "TV volume up"). The scenes press the button in the running activity, so they work for every activity. Alexa does not pick up scenes with "Alexa, discover devices"; run the scene search in the Alexa app instead (add a device and choose the type "Scene").
 
 ## Changelog
 
@@ -148,6 +148,7 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 - New: remote buttons for the running activity (`remote.*`) and Alexa scenes for volume up/down and mute (trigger them with Alexa routines; works with iot 7.1.2 and newer)
 - Device power is writable as long as the hub has not reported that the device has no power behaviour
 - Smart names follow renames in the Sofabaton app while they are unchanged
+- Repeated button presses (volume steps) are sent 400 ms apart, so the TV does not drop any
 - A device named like an activity gets the Alexa name "<name> device" ("<name> Gerät" in German), so the iot adapter no longer merges both into one Alexa device
 
 ### 0.1.0 (2026-12-09)
