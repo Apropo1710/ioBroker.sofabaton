@@ -1,9 +1,9 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.1.0",
+		"version": "0.2.0",
 		"news": {
-			"NEXT": {
+			"0.2.0": {
 				"en": "Remote buttons and Alexa scenes for volume; device power writable; smart names follow renames; faster installation from GitHub; installation guide for Raspberry Pi, Proxmox and Linux",
 				"de": "Fernbedienungstasten und Alexa-Szenen für die Lautstärke; Geräte-Ein/Aus schaltbar; Smart-Namen folgen Umbenennungen; schnellere Installation von GitHub; Installationsanleitung für Raspberry Pi, Proxmox und Linux",
 				"ru": "Кнопки пульта и сцены Alexa для громкости; питание устройств управляемо; умные имена следуют переименованиям; более быстрая установка с GitHub; инструкция по установке для Raspberry Pi, Proxmox и Linux",
