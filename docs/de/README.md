@@ -4,18 +4,38 @@ Steuert Sofabaton-Hubs (X1, X1S, X2) aus ioBroker: Aktivitäten starten und been
 
 Der Adapter spricht nicht direkt mit dem Hub, sondern mit dem **Sofabaton X Server** von m3tac0de (Docker-Container, MIT-Lizenz). Getestet mit einer X1S.
 
+## Kurzfassung
+
+1. Den **Sofabaton X Server** (ein kleiner Docker-Container) auf einem Rechner starten, der dauernd läuft und im selben Netzwerk wie der Hub ist: Raspberry Pi, MiniPC, Proxmox-VM oder -LXC, NAS oder der Rechner, auf dem ioBroker schon läuft.
+2. Die Weboberfläche des Servers (`http://<Server-IP>:8480/`) öffnen und den Hub hinzufügen.
+3. Den Adapter in ioBroker installieren und die Server-URL eintragen.
+
 ## 1. Sofabaton X Server installieren
-
-Der Server braucht **Host-Netzwerk** (mDNS und der Rückruf des Hubs auf TCP 8200 funktionieren im Bridge-Netz nicht). Docker Desktop unter Windows/macOS funktioniert nicht.
-
-Belegte Ports: 8480/tcp (API und Weboberfläche), 8200/tcp (Rückruf des Hubs), 8102/udp (App-Erkennung), 5353/udp (mDNS), 8060/tcp (Wifi Commands, optional).
 
 **Vorher die Sofabaton-App auf allen Handys und Tablets komplett schließen.** Ein mit der App verbundener Hub wird nicht gefunden.
 
-### Empfohlen: Compose-Datei (Synology Container Manager → Projekt)
+### Voraussetzungen
 
-1. File Station: Ordner `/docker/sofabaton-x-server` anlegen und darin den Unterordner `data`. Synology legt ihn nicht selbst an; fehlt er, scheitert der Start mit „Bind mount failed … does not exist“.
-2. Container Manager → Projekt → Erstellen. Projektname `sofabaton-x-server`, Pfad = dieser Ordner, Quelle „docker-compose.yml erstellen“ und Folgendes einfügen:
+- Ein **Linux-Rechner mit Docker und Docker Compose**, der rund um die Uhr läuft. Docker Desktop unter Windows/macOS funktioniert nicht (kein echtes Host-Netzwerk).
+- Der Rechner muss im **selben Netz (Subnetz/VLAN) wie der Hub** sein. Der Hub wird per mDNS gefunden, und das geht nicht über Router oder VLANs hinweg.
+- Der Container braucht **Host-Netzwerk** (`network_mode: host`). Im Bridge-Netz funktionieren mDNS und der Rückruf des Hubs nicht.
+- Belegte Ports (bei Firewall freigeben): 8480/tcp (API und Weboberfläche), 8200/tcp (Rückruf des Hubs), 8102/udp (App-Erkennung), 5353/udp (mDNS), 8060/tcp (Wifi Commands, optional).
+
+Server und Adapter können auf demselben oder auf verschiedenen Rechnern laufen. Der Adapter muss nur `http://<Server-IP>:8480` erreichen.
+
+### Wo soll der Server laufen?
+
+| Umgebung | Vorgehen |
+|---|---|
+| Raspberry Pi (ohne VM) | [Linux mit Docker](#linux-oder-raspberry-pi-mit-docker). Raspberry Pi OS (64 Bit) oder Debian; ab Pi 3 reicht. |
+| Beliebiger Linux-PC / MiniPC / Server | [Linux mit Docker](#linux-oder-raspberry-pi-mit-docker) |
+| Proxmox, VM | Kleine Debian-/Ubuntu-VM anlegen, die an der LAN-Bridge (`vmbr0`) hängt und so eine eigene IP im Heimnetz bekommt, darin [Docker installieren](#linux-oder-raspberry-pi-mit-docker). |
+| Proxmox, LXC-Container | Möglich: Debian-/Ubuntu-Container an der LAN-Bridge anlegen, unter Optionen → Features **Nesting** und **keyctl** aktivieren, darin [Docker installieren](#linux-oder-raspberry-pi-mit-docker). Eine VM ist die robustere Wahl. |
+| Auf dem ioBroker-Rechner selbst | Dort Docker installieren und wie unter [Linux mit Docker](#linux-oder-raspberry-pi-mit-docker) vorgehen. Der Server muss nur auf Port 8480 erreichbar sein. |
+| Synology DiskStation | [Synology](#synology-diskstation) |
+| QNAP, Unraid, Portainer, TrueNAS | Die Compose-Datei unten in der Compose-/Stack-Funktion der Oberfläche verwenden. |
+
+### Die Compose-Datei
 
 ```yaml
 services:
@@ -32,23 +52,50 @@ services:
       TZ: "Europe/Berlin"
 ```
 
-3. Fertigstellen, dann `http://<NAS-IP>:8480/` öffnen und den Hub hinzufügen.
+### Linux oder Raspberry Pi mit Docker
 
-Dieselbe Datei funktioniert auch auf QNAP, Unraid, Portainer oder jedem Linux-Rechner (`docker compose up -d`).
+1. Docker installieren (entfällt, wenn schon vorhanden). Auf Debian, Ubuntu und Raspberry Pi OS erledigt das offizielle Skript alles, auch das Compose-Plugin:
 
-### Alternative: Container Manager → Registrierung
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER   # danach einmal ab- und wieder anmelden
+   ```
 
-1. Registrierung: `m3tac0de/sofabaton-x-server` suchen, Tag `latest` herunterladen.
-2. Image → Ausführen. Containername `sofabaton-x-server`, **automatischen Neustart aktivieren**.
-3. Erweiterte Einstellungen – auf diese drei Punkte kommt es an:
-   - **Netzwerk:** `host` auswählen (Bridge entfernen).
-   - **Volume:** Ordner `/docker/sofabaton-x-server/data` auf `/data` einbinden.
-   - **Umgebung:** `SOFABATON_PORT` = `8480`.
-4. Fertigstellen, `http://<NAS-IP>:8480/` öffnen und den Hub hinzufügen.
+2. Ordner anlegen und die Compose-Datei von oben darin als `docker-compose.yml` speichern:
+
+   ```bash
+   mkdir -p ~/sofabaton-x-server && cd ~/sofabaton-x-server
+   nano docker-compose.yml
+   ```
+
+3. Starten:
+
+   ```bash
+   docker compose up -d
+   docker compose logs -f    # mit Strg+C verlassen, der Server läuft weiter
+   ```
+
+4. `http://<Server-IP>:8480/` im Browser öffnen und den Hub hinzufügen (siehe [Hub hinzufügen](#hub-hinzufügen)).
+
+Update später mit `docker compose pull && docker compose up -d`. Der Ordner `data` behält die Einstellungen.
+
+### Synology DiskStation
+
+1. File Station: Ordner `/docker/sofabaton-x-server` anlegen und darin den Unterordner `data`. Synology legt ihn nicht selbst an; fehlt er, scheitert der Start mit „Bind mount failed … does not exist“.
+2. Container Manager → Projekt → Erstellen. Projektname `sofabaton-x-server`, Pfad = dieser Ordner, Quelle „docker-compose.yml erstellen“, die Compose-Datei von oben einfügen, fertigstellen.
+3. `http://<NAS-IP>:8480/` öffnen und den Hub hinzufügen (siehe unten).
+
+Ohne Projekt: Container Manager → Registrierung → `m3tac0de/sofabaton-x-server` suchen, `latest` laden, dann Image → Ausführen mit **automatischem Neustart**, Netzwerk **host**, Ordner `/docker/sofabaton-x-server/data` auf `/data` und der Umgebungsvariable `SOFABATON_PORT` = `8480`.
 
 Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image aktualisieren und das Projekt neu erstellen. Der Datenordner bleibt erhalten.
 
-## 2. Adapter einrichten
+### Hub hinzufügen
+
+`http://<Server-IP>:8480/` öffnen. Der Hub sollte automatisch gefunden werden (deshalb muss die App geschlossen und der Rechner im selben Netz sein). Hinzufügen und warten, bis er als verbunden angezeigt wird. Wird kein Hub gefunden, helfen die Hinweise unter [Hilfe bei Problemen](#hilfe-bei-problemen).
+
+## 2. Adapter installieren und einrichten
+
+Solange der Adapter nicht im offiziellen ioBroker-Repository ist, wird er von GitHub installiert: Admin → Adapter → „Aus eigener URL installieren“ (GitHub-Symbol) → GitHub → `Apropo1710/ioBroker.sofabaton`. Voraussetzung: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20. Instanz anlegen, Server-URL eintragen und „Verbindung testen“.
 
 - **Server-URL:** z. B. `http://192.168.1.10:8480`. Per mDNS gefundene Server stehen in der Auswahlliste.
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.
@@ -80,6 +127,13 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 - Im iot-Adapter geänderte Smart-Namen überschreibt der Adapter nie.
 - Heißt ein Gerät wie eine Aktivität (z. B. „FireTV“), bekommt das Gerät für Alexa den Namen „FireTV Gerät“. Sonst würde der iot-Adapter beide zu einem Alexa-Gerät zusammenfassen.
 - Alexa (iot-Adapter, V3) kennt für Ein/Aus keinen Typ „Fernseher“. Aktivitäten und Geräte erscheinen deshalb als Steckdose; das ändert nur das Symbol in der Alexa-App.
+
+## Hilfe bei Problemen
+
+- **Kein Hub gefunden:** Sofabaton-App auf allen Handys und Tablets schließen (auch im Hintergrund), den Hub notfalls vom Strom trennen, und prüfen, ob der Server-Rechner im selben Subnetz wie der Hub ist. Prüfen, ob der Container wirklich mit `network_mode: host` läuft (`docker inspect sofabaton-x-server | grep NetworkMode`).
+- **Server läuft in einer VM oder einem LXC:** Die VM bzw. der Container muss an der LAN-Bridge hängen und eine eigene IP haben (kein NAT), damit mDNS und der Rückruf des Hubs ankommen.
+- **Adapter verbindet nicht:** `http://<Server-IP>:8480/` vom ioBroker-Rechner aus im Browser öffnen; Firewall und Port 8480 prüfen.
+- **`info.mode` ist `observe`:** Die Sofabaton-App ist verbunden; schließen.
 
 ## Haftung
 

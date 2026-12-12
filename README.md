@@ -29,17 +29,38 @@ Sofabaton remote  <->  Hub  <->  Sofabaton X Server (Docker)  <->  ioBroker.sofa
 
 Supported models are those the server supports (X1, X1S, X2). The model is shown in `info.model`. The adapter has been tested with an X1S.
 
+## Quick start
+
+1. Run the **Sofabaton X Server** (a small Docker container) on any always-on Linux machine in the same network as your hub: a Raspberry Pi, a mini PC, a Proxmox VM or LXC, a NAS, or the machine that already runs ioBroker.
+2. Open its web panel (`http://<server-ip>:8480/`) and add your hub.
+3. Install this adapter in ioBroker and enter the server URL.
+
 ## 1. Install the Sofabaton X Server
-
-The server needs **host networking** (mDNS discovery and the hub's call-back on TCP 8200 do not work on a bridge network). Docker Desktop on Windows/macOS does not work; use a Linux host or a NAS.
-
-Ports used on the host: 8480/tcp (API and web panel), 8200/tcp (hub call-back), 8102/udp (app discovery), 5353/udp (mDNS), 8060/tcp (Wifi Commands call-back, optional).
 
 **Before you start, fully close the official Sofabaton app on all phones and tablets.** A hub that is connected to the app does not advertise itself and cannot be found.
 
-### Recommended: Docker Compose
+### Requirements
 
-Works on Synology (Container Manager → Project), QNAP, Unraid, Portainer or any Linux host:
+- A **Linux host with Docker and Docker Compose** that runs around the clock. Docker Desktop on Windows/macOS does not work, because it has no real host networking.
+- The host must be in the **same network (same subnet / VLAN) as the hub**. The hub is found through mDNS, which does not cross routers or VLANs.
+- The container must use **host networking** (`network_mode: host`). On a bridge network mDNS discovery and the hub's call-back do not work.
+- Ports used on the host (open them if you run a firewall): 8480/tcp (API and web panel), 8200/tcp (hub call-back), 8102/udp (app discovery), 5353/udp (mDNS), 8060/tcp (Wifi Commands call-back, optional).
+
+The server and the adapter may run on the same machine or on different ones. The adapter only needs to reach `http://<server-ip>:8480`.
+
+### Choose your platform
+
+| Where it runs | What to do |
+|---|---|
+| Raspberry Pi (without a VM) | [Linux with Docker](#linux-or-raspberry-pi-with-docker). Use Raspberry Pi OS (64 bit) or Debian; a Pi 3 or newer is enough. |
+| Any Linux PC / mini PC / server | [Linux with Docker](#linux-or-raspberry-pi-with-docker) |
+| Proxmox, VM | Create a small Debian/Ubuntu VM that is attached to your LAN bridge (`vmbr0`, so it gets its own IP in the home network), then [install Docker in it](#linux-or-raspberry-pi-with-docker). |
+| Proxmox, LXC container | Possible: create a Debian/Ubuntu container on the LAN bridge and enable the options **Nesting** and **keyctl** (Options → Features), then [install Docker in it](#linux-or-raspberry-pi-with-docker). A VM is the more robust choice. |
+| Same machine as ioBroker | Install Docker there and follow [Linux with Docker](#linux-or-raspberry-pi-with-docker). The server only has to be reachable on port 8480. |
+| Synology DiskStation | [Synology](#synology-diskstation) |
+| QNAP, Unraid, Portainer, TrueNAS | Use the compose file below in the app's compose/stack feature. |
+
+### The compose file
 
 ```yaml
 services:
@@ -56,25 +77,50 @@ services:
       TZ: "Europe/Berlin"
 ```
 
-On a Synology DiskStation:
+### Linux or Raspberry Pi with Docker
+
+1. Install Docker (skip if it is already installed). On Debian, Ubuntu and Raspberry Pi OS the official convenience script does it, including the compose plugin:
+
+   ```bash
+   curl -fsSL https://get.docker.com | sudo sh
+   sudo usermod -aG docker $USER   # log out and in again afterwards
+   ```
+
+2. Create a folder and save the compose file above in it as `docker-compose.yml`:
+
+   ```bash
+   mkdir -p ~/sofabaton-x-server && cd ~/sofabaton-x-server
+   nano docker-compose.yml
+   ```
+
+3. Start it:
+
+   ```bash
+   docker compose up -d
+   docker compose logs -f    # Ctrl+C leaves the log view, the server keeps running
+   ```
+
+4. Open `http://<server-ip>:8480/` in a browser and add your hub (see [Add the hub](#add-the-hub)).
+
+Update later with `docker compose pull && docker compose up -d`. The `data` folder keeps your settings.
+
+### Synology DiskStation
 
 1. File Station: create the folder `/docker/sofabaton-x-server` and inside it the subfolder `data`. Synology does not create it automatically; without it the start fails with "Bind mount failed … does not exist".
-2. Container Manager → Project → Create. Name `sofabaton-x-server`, path = that folder, source "Create docker-compose.yml", paste the file above, finish.
-3. Open `http://<NAS-IP>:8480/` and add your hub in the control panel.
+2. Container Manager → Project → Create. Name `sofabaton-x-server`, path = that folder, source "Create docker-compose.yml", paste the compose file above, finish.
+3. Open `http://<NAS-IP>:8480/` and add your hub (see below).
 
-### Alternative: Synology Container Manager → Registry
+Without a project: Container Manager → Registry → search `m3tac0de/sofabaton-x-server`, download `latest`, then Image → Run with **auto-restart**, network **host**, folder `/docker/sofabaton-x-server/data` mounted to `/data`, and the environment variable `SOFABATON_PORT` = `8480`.
 
-1. Container Manager → Registry: search `m3tac0de/sofabaton-x-server`, download tag `latest`.
-2. Image → select it → Run. Container name `sofabaton-x-server`, enable **auto-restart** (restart policy "unless stopped").
-3. Advanced settings:
-   - **Network:** select `host` (remove the bridge network).
-   - **Volume:** add folder `/docker/sofabaton-x-server/data` mounted to `/data`.
-   - **Environment:** `SOFABATON_PORT` = `8480`.
-4. Finish, then open `http://<NAS-IP>:8480/` and add your hub.
+Updates: Container Manager shows "Update available" for the image; update it and rebuild the project. The data folder is kept.
 
-Updates: Container Manager shows "Update available" for the image; update it and rebuild the project (or recreate the container). The data folder is kept.
+### Add the hub
 
-## 2. Configure the adapter
+Open `http://<server-ip>:8480/`. The hub should be found automatically (this is why the app has to be closed and the host has to be in the same network); add it and wait until it is shown as connected. If no hub is found, check the points in [Troubleshooting](#troubleshooting).
+
+## 2. Install and configure the adapter
+
+Until the adapter is part of the official ioBroker repository, install it from GitHub: Admin → Adapters → "Install from custom URL" (the GitHub icon) → GitHub → `Apropo1710/ioBroker.sofabaton`. This needs Node.js ≥ 22, js-controller ≥ 6.0.11 and Admin ≥ 7.6.20. Create an instance, enter the server URL and use "Test connection".
 
 | Setting | Meaning |
 |---|---|
@@ -135,6 +181,13 @@ Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so activities a
 
 Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so the volume is offered as three scenes: "TV volume up", "TV volume down" and "TV mute" (prefix configurable). Create an Alexa routine for each with your own phrase (for example "TV louder" → activate scene "TV volume up"). The scenes press the button in the running activity, so they work for every activity. Alexa does not pick up scenes with "Alexa, discover devices"; run the scene search in the Alexa app instead (add a device and choose the type "Scene").
 
+## Troubleshooting
+
+- **No hub found / hub does not appear:** close the Sofabaton app on every phone and tablet (also in the background), power-cycle the hub if needed, and make sure the server host is in the same subnet as the hub. Check that the container really runs with `network_mode: host` (`docker inspect sofabaton-x-server | grep NetworkMode`).
+- **Server runs inside a VM or LXC:** the VM/container must be attached to the LAN bridge with its own IP, not behind NAT, so that mDNS and the hub's call-back reach it.
+- **Adapter cannot connect:** open `http://<server-ip>:8480/` in a browser from the ioBroker host; check firewall and port 8480.
+- **`info.mode` is `observe`:** the Sofabaton app is connected; close it.
+
 ## Changelog
 
 <!--
@@ -143,6 +196,7 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 -->
 ### **WORK IN PROGRESS**
 
+- Documentation: installation guide for Raspberry Pi, Proxmox (VM/LXC) and generic Linux with Docker, adapter installation and troubleshooting
 - Faster installation from GitHub: npm no longer installs all development packages first
 - Admin: help text below "Exclude from Alexa" is translated again
 - New: remote buttons for the running activity (`remote.*`) and Alexa scenes for volume up/down and mute (trigger them with Alexa routines; works with iot 7.1.2 and newer)

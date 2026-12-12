@@ -7,6 +7,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 ## Kurzüberblick
 
 - Steuert Sofabaton-Hubs über den „Sofabaton X Server“ (Docker `m3tac0de/sofabaton-x-server`, API 1, getestet gegen Server 0.3.0).
+- Installationsanleitung (README, `docs/de/README.md`): Server auf Raspberry Pi, Linux, Proxmox (VM/LXC) und Synology; nur die Synology-Variante ist am Gerät erprobt.
 - Installation in ioBroker: Admin → Adapter → „Aus eigener URL installieren“ → GitHub → `Apropo1710/ioBroker.sofabaton`.
 - Voraussetzungen: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20.
 - Testgerät: Sofabaton X1S. X1 und X2 laufen über dieselbe API, sind aber ungetestet.
@@ -43,6 +44,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 ## Offene Punkte
 
 - Weiterer Test an der X1S: Makros, Favoriten, Ein/Aus, Alexa, Abgleich mit der Fernbedienung, Verhalten bei geöffneter App und bei Server-Neustart.
+- Repochecker (lokal): keine Fehler außer fehlendem npm-Paket, fehlendem Release-Tag und dem macOS-Lauf der CI (Runner oft nicht verfügbar). Die Domain der Autor-E-Mail hat keinen MX-Eintrag (Hinweis S4054).
 - Danach erstes Release (npm) und Antrag auf Aufnahme ins ioBroker-Repository (Latest).
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
