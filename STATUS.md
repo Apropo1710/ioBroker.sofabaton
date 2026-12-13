@@ -45,7 +45,8 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 ## Offene Punkte
 
-- Weiterer Test an der X1S: Favoriten, Aktivität über `currentActivityId` schalten, Verhalten bei geöffneter App, Alexa-Szene „Ton stumm“, `remote.*` und `lastPress`.
+- Test an der X1S: Alexa-Szene „Ton stumm“ nach dem Fix der Rolle von `remote.mute`.
+- Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Trusted Publishing einrichten, danach `npm-token` im Deploy-Job des Workflows entfernen.
 - Antrag auf Aufnahme ins ioBroker-Repository (Latest).
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
