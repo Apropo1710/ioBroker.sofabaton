@@ -27,8 +27,8 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt (am Testgerät sind keine Favoriten eingerichtet) |
 | Geräte mit allen Befehlen als Knöpfe | an der X1S bestätigt |
 | Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | an der X1S bestätigt (Vu+ ein und aus, Zustand stimmt) |
-| Alexa-Szenen „Ton lauter“ und „Ton leiser“ über Alexa-Routinen; drücken die Taste in der laufenden Aktivität mehrmals mit 400 ms Abstand | an der X1S bestätigt |
-| Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume`, Szene „Ton stumm“ | implementiert, nicht am Gerät bestätigt |
+| Alexa-Szenen „Ton lauter“, „Ton leiser“ und „Ton stumm“ über Alexa-Routinen; drücken die Taste in der laufenden Aktivität mehrmals mit 400 ms Abstand | an der X1S bestätigt |
+| Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume` | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
 | Smart-Namen für Aktivitäten, Geräte-Ein/Aus und Lautstärke, abschaltbar je Gruppe und einzeln; vom Nutzer geänderte Smart-Namen bleiben unangetastet, unveränderte folgen Umbenennungen; Geräte mit dem Namen einer Aktivität bekommen „<Name> Gerät“ | implementiert, nicht am Gerät bestätigt |
 | Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Alexa-Ausnahmen | implementiert, nicht am Gerät bestätigt |
@@ -45,7 +45,6 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 ## Offene Punkte
 
-- Test an der X1S: Alexa-Szene „Ton stumm“ nach dem Fix der Rolle von `remote.mute`.
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Trusted Publishing einrichten, danach `npm-token` im Deploy-Job des Workflows entfernen.
 - Antrag auf Aufnahme ins ioBroker-Repository (Latest).
