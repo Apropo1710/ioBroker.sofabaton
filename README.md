@@ -194,6 +194,10 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Fix: the Alexa scene "mute" pressed another button (e.g. yellow) because the mute state had the role `media.mute`, which the iot adapter cannot map; it now has the role `button`
+
 ### 0.2.0 (2026-12-12)
 
 - Documentation: installation guide for Raspberry Pi, Proxmox (VM/LXC) and generic Linux with Docker, adapter installation and troubleshooting

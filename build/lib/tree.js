@@ -171,7 +171,7 @@ function buildRemote(hubId, scenes) {
   objects.push({
     ...state(
       `${r}.mute`,
-      { name: T.mute, type: "boolean", role: "media.mute", write: true, def: false },
+      { name: T.mute, type: "boolean", role: "button", read: false, write: true },
       { buttonCode: KEY.MUTE },
       { kind: "mute", hubId }
     ),
