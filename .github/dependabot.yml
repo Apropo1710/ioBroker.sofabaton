@@ -8,10 +8,14 @@ updates:
       timezone: Europe/Berlin
     cooldown:
       default: 7
-    open-pull-requests-limit: 15
+    open-pull-requests-limit: 5
     assignees:
       - Apropo1710
     versioning-strategy: increase
+    groups:
+      # One pull request for all minor and patch updates; major updates stay separate.
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
@@ -22,6 +26,9 @@ updates:
       interval: cron
       cronjob: "43 3 14 * *"
       timezone: Europe/Berlin
-    open-pull-requests-limit: 15
+    open-pull-requests-limit: 5
     assignees:
       - Apropo1710
+    groups:
+      github-actions:
+        patterns: ["*"]
