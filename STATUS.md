@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.sofabaton
 
-Adapterversion **0.1.0** · Branch **`main`**
+Adapterversion **0.2.0** (auf npm veröffentlicht) · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 
@@ -17,14 +17,16 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Funktion | Stand |
 |---|---|
 | Verbindung zum Server und WebSocket-Events | an der X1S bestätigt |
-| Neuverbindung mit wachsender Wartezeit (bis 5 min) und vollständigem Abgleich danach | implementiert, nicht am Gerät bestätigt |
-| Hub-Infos (`info.*`: verbunden, Modus, steuerbar, App verbunden, Modell, Firmware) | implementiert, nicht am Gerät bestätigt |
+| Neuverbindung mit wachsender Wartezeit (bis 5 min) und vollständigem Abgleich danach | an der X1S bestätigt (Server-Neustart: Verbindung nach etwa 30 s von selbst zurück, Abgleich danach funktioniert) |
+| Hub-Infos (`info.*`: verbunden, Modus, steuerbar, App verbunden, Modell, Firmware) | an der X1S bestätigt |
 | Objektbaum: Aktivitäten und Geräte werden aus dem Hub angelegt; `currentActivity` und `currentActivityId` zeigen die laufende Aktivität | an der X1S bestätigt |
 | Aktivität über `activities.*.active` starten, `allOff` | an der X1S bestätigt |
-| Aktivität über `currentActivityId` schalten; Abgleich über `activity_changed` | implementiert, nicht am Gerät bestätigt |
-| Makros und Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt |
+| Abgleich über `activity_changed` (Aktivitätswechsel an der Fernbedienung) | an der X1S bestätigt |
+| Aktivität über `currentActivityId` schalten | implementiert, nicht am Gerät bestätigt |
+| Makros je Aktivität als Knöpfe | an der X1S bestätigt |
+| Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt (am Testgerät sind keine Favoriten eingerichtet) |
 | Geräte mit allen Befehlen als Knöpfe | an der X1S bestätigt |
-| Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | implementiert, nicht am Gerät bestätigt |
+| Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | an der X1S bestätigt (Vu+ ein und aus, Zustand stimmt) |
 | Alexa-Szenen „Ton lauter“ und „Ton leiser“ über Alexa-Routinen; drücken die Taste in der laufenden Aktivität mehrmals mit 400 ms Abstand | an der X1S bestätigt |
 | Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume`, Szene „Ton stumm“ | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
@@ -43,8 +45,8 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 ## Offene Punkte
 
-- Weiterer Test an der X1S: Makros, Favoriten, Ein/Aus, Alexa, Abgleich mit der Fernbedienung, Verhalten bei geöffneter App und bei Server-Neustart.
-- Repochecker (lokal): keine Fehler außer fehlendem npm-Paket, fehlendem Release-Tag und dem macOS-Lauf der CI (Runner oft nicht verfügbar).
-- Danach erstes Release (npm) und Antrag auf Aufnahme ins ioBroker-Repository (Latest).
+- Weiterer Test an der X1S: Favoriten, Aktivität über `currentActivityId` schalten, Verhalten bei geöffneter App, Alexa-Szene „Ton stumm“, `remote.*` und `lastPress`.
+- npm: Trusted Publishing einrichten, danach `npm-token` im Deploy-Job des Workflows entfernen.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest).
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
