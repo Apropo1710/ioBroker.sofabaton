@@ -3,6 +3,19 @@
 		"name": "sofabaton",
 		"version": "0.2.0",
 		"news": {
+			"NEXT": {
+				"en": "Fix: Alexa scene \"mute\" pressed the wrong button; Dependabot updates grouped; npm release via trusted publishing",
+				"de": "Fix: Alexa-Szene „Ton stumm“ drückte die falsche Taste; Dependabot-Updates gruppiert; npm-Veröffentlichung über Trusted Publishing",
+				"ru": "Исправление: сцена Alexa «без звука» нажимала не ту кнопку; обновления Dependabot сгруппированы; публикация в npm через Trusted Publishing",
+				"pt": "Correção: a cena Alexa «silenciar» carregava no botão errado; atualizações do Dependabot agrupadas; publicação no npm via Trusted Publishing",
+				"nl": "Fix: Alexa-scène «dempen» drukte op de verkeerde knop; Dependabot-updates gegroepeerd; npm-release via Trusted Publishing",
+				"fr": "Correction : la scène Alexa « muet » appuyait sur la mauvaise touche ; mises à jour Dependabot groupées ; publication npm via Trusted Publishing",
+				"it": "Correzione: la scena Alexa «muto» premeva il tasto sbagliato; aggiornamenti Dependabot raggruppati; pubblicazione npm tramite Trusted Publishing",
+				"es": "Corrección: la escena de Alexa «silencio» pulsaba la tecla equivocada; actualizaciones de Dependabot agrupadas; publicación en npm mediante Trusted Publishing",
+				"pl": "Poprawka: scena Alexa „wyciszenie” naciskała zły przycisk; aktualizacje Dependabot zgrupowane; publikacja w npm przez Trusted Publishing",
+				"uk": "Виправлення: сцена Alexa «без звуку» натискала не ту кнопку; оновлення Dependabot згруповано; публікація в npm через Trusted Publishing",
+				"zh-cn": "修复:Alexa“静音”场景按错了按键;Dependabot 更新已分组;通过 Trusted Publishing 发布到 npm"
+			},
 			"0.2.0": {
 				"en": "Remote buttons and Alexa scenes for volume; device power writable; smart names follow renames; faster installation from GitHub; installation guide for Raspberry Pi, Proxmox and Linux",
 				"de": "Fernbedienungstasten und Alexa-Szenen für die Lautstärke; Geräte-Ein/Aus schaltbar; Smart-Namen folgen Umbenennungen; schnellere Installation von GitHub; Installationsanleitung für Raspberry Pi, Proxmox und Linux",
