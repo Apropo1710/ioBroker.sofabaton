@@ -1,6 +1,6 @@
 {
 	"name": "iobroker.sofabaton",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Control Sofabaton X1, X1S and X2 hubs (activities, devices, commands, macros, favorites) through the Sofabaton X Server",
 	"author": {
 		"name": "Apropo1710",

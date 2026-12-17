@@ -1,9 +1,9 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.0",
+		"version": "0.2.1",
 		"news": {
-			"NEXT": {
+			"0.2.1": {
 				"en": "Fix: Alexa scene \"mute\" pressed the wrong button; Dependabot updates grouped; npm release via trusted publishing",
 				"de": "Fix: Alexa-Szene „Ton stumm“ drückte die falsche Taste; Dependabot-Updates gruppiert; npm-Veröffentlichung über Trusted Publishing",
 				"ru": "Исправление: сцена Alexa «без звука» нажимала не ту кнопку; обновления Dependabot сгруппированы; публикация в npm через Trusted Publishing",
