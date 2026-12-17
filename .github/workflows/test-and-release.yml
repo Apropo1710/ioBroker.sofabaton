@@ -85,7 +85,7 @@ jobs:
           # Uncomment the following line if your adapter cannot be installed using 'npm ci'
           # install-command: 'npm install'
 
-  # Publishes to npm (trusted publishing) and creates the GitHub release
+  # Publishes to npm (trusted publishing, no token) and creates the GitHub release
   # when a version tag is pushed by the release script.
   deploy:
     needs: [check-and-lint, repo-rules, adapter-tests]
@@ -105,7 +105,4 @@ jobs:
       - uses: ioBroker/testing-action-deploy@v1
         with:
           node-version: '24.x'
-          # First release only: the package does not exist on npm yet, so trusted
-          # publishing cannot be set up. Remove this line afterwards.
-          npm-token: ${{ secrets.NPM_TOKEN }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
