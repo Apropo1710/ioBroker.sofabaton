@@ -46,7 +46,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 ## Offene Punkte
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
-- npm: Trusted Publishing einrichten, danach `npm-token` im Deploy-Job des Workflows entfernen.
+- npm: Trusted Publisher ist eingetragen (Workflow `test-and-release.yml`) und wird erst durch den ersten Release per OIDC bestätigt; der Deploy-Job nutzt keinen Token mehr. Der nächste Release (0.2.1) muss bis zum 19.12. erfolgen, sonst verfällt der Eintrag.
 - Antrag auf Aufnahme ins ioBroker-Repository (Latest).
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
