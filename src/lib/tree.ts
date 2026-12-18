@@ -7,7 +7,6 @@
 import type { Activity, Command, Device, Favorite, Macro } from "./api";
 import { hasPowerControl } from "./api";
 import { hubSegment, uniqueSegments } from "./naming";
-import type { SmartType } from "./smartname";
 
 /** What writing a state does. */
 export type Action =
@@ -21,16 +20,6 @@ export type Action =
 	| { kind: "allOff"; hubId: string }
 	| { kind: "findRemote"; hubId: string }
 	| { kind: "refresh"; hubId: string };
-
-/** Marks a state that may get an Alexa smart name. */
-export interface AlexaCandidate {
-	/** Stable key: `<hubId>:a<id>`, `<hubId>:d<id>` or `<hubId>:remote:<up|down|mute>`. */
-	key: string;
-	group: "activities" | "devices" | "remote";
-	name: string;
-	/** Default SWITCH */
-	smartType?: SmartType;
-}
 
 /** Hub button codes (shared by X1, X1S and X2), sent to the running activity. */
 export const KEY = {
@@ -64,14 +53,11 @@ export interface ObjectSpec {
 	id: string;
 	obj: ioBroker.SettableObject;
 	action?: Action;
-	alexa?: AlexaCandidate;
 }
 
 export interface HubCatalog {
 	hubId: string;
 	hubName: string;
-	/** Alexa scene names of the volume buttons */
-	scenes: RemoteSceneNames;
 	/** null: not read (keep what exists) */
 	activities: Activity[] | null;
 	devices: Device[] | null;
@@ -901,36 +887,26 @@ const REMOTE_KEYS: [string, Name, string, number][] = [
 	],
 ];
 
-/** Alexa scene names of the volume buttons. */
-export interface RemoteSceneNames {
-	up: string;
-	down: string;
-	mute: string;
-}
-
 /**
- * Remote buttons that go to the running activity. Volume up/down and mute are
- * offered to Alexa as scenes: Alexa keeps "<name> volume up" for its own volume,
- * so a routine with the user's own phrase triggers the scene instead.
+ * Remote buttons that go to the running activity. Volume up/down press the
+ * button several times, so one trigger (for example an Alexa scene the user
+ * adds in the iot adapter) is a noticeable step.
  *
  * @param hubId - registered hub id
- * @param scenes - Alexa scene names
  */
-function buildRemote(hubId: string, scenes: RemoteSceneNames): ObjectSpec[] {
+function buildRemote(hubId: string): ObjectSpec[] {
 	const r = `${hubSegment(hubId)}.remote`;
 	const objects: ObjectSpec[] = [channel(r, T.remote)];
-	const sceneOf: Record<string, AlexaCandidate> = {
-		volumeUp: { key: `${hubId}:remote:up`, group: "remote", name: scenes.up, smartType: "button" },
-		volumeDown: { key: `${hubId}:remote:down`, group: "remote", name: scenes.down, smartType: "button" },
-	};
 	for (const [id, name, role, code] of REMOTE_KEYS) {
 		const spec = state(
 			`${r}.${id}`,
 			{ name, type: "boolean", role, read: false, write: true },
 			{ buttonCode: code },
-			sceneOf[id] ? { kind: "key", hubId, code, volumeStep: true } : { kind: "key", hubId, code },
+			id === "volumeUp" || id === "volumeDown"
+				? { kind: "key", hubId, code, volumeStep: true }
+				: { kind: "key", hubId, code },
 		);
-		objects.push(sceneOf[id] ? { ...spec, alexa: sceneOf[id] } : spec);
+		objects.push(spec);
 	}
 	objects.push(
 		state(
@@ -949,15 +925,14 @@ function buildRemote(hubId: string, scenes: RemoteSceneNames): ObjectSpec[] {
 			{ kind: "volume", hubId },
 		),
 	);
-	objects.push({
-		...state(
+	objects.push(
+		state(
 			`${r}.mute`,
 			{ name: T.mute, type: "boolean", role: "button", read: false, write: true },
 			{ buttonCode: KEY.MUTE },
 			{ kind: "mute", hubId },
 		),
-		alexa: { key: `${hubId}:remote:mute`, group: "remote", name: scenes.mute, smartType: "button" },
-	});
+	);
 	return objects;
 }
 
@@ -966,9 +941,8 @@ function buildRemote(hubId: string, scenes: RemoteSceneNames): ObjectSpec[] {
  *
  * @param hubId - registered hub id
  * @param hubName - display name
- * @param scenes - Alexa scene names of the volume buttons
  */
-export function buildHubBase(hubId: string, hubName: string, scenes: RemoteSceneNames): ObjectSpec[] {
+export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
 	const h = hubSegment(hubId);
 	return [
 		{ id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
@@ -1007,7 +981,7 @@ export function buildHubBase(hubId: string, hubName: string, scenes: RemoteScene
 		state(`${h}.lastPress.json`, { name: T.pressJson, type: "string", role: "json" }),
 		folder(`${h}.activities`, T.activities),
 		folder(`${h}.devices`, T.devices),
-		...buildRemote(hubId, scenes),
+		...buildRemote(hubId),
 	];
 }
 
@@ -1019,7 +993,7 @@ export function buildHubBase(hubId: string, hubName: string, scenes: RemoteScene
 export function buildHubTree(catalog: HubCatalog): HubTree {
 	const { hubId } = catalog;
 	const h = hubSegment(hubId);
-	const objects = buildHubBase(hubId, catalog.hubName, catalog.scenes);
+	const objects = buildHubBase(hubId, catalog.hubName);
 	const completePrefixes: string[] = [];
 	const unknownPrefixes: string[] = [];
 
@@ -1035,15 +1009,14 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 			const a = `${h}.activities.${keys.get(activity)}`;
 			const id = activity.activity_id;
 			objects.push(channel(a, activity.name, { activityId: id }));
-			objects.push({
-				...state(
+			objects.push(
+				state(
 					`${a}.active`,
 					{ name: T.active, type: "boolean", role: "switch", write: true, def: false },
 					{ activityId: id },
 					{ kind: "activity", hubId, activityId: id },
 				),
-				alexa: { key: `${hubId}:a${id}`, group: "activities", name: activity.name },
-			});
+			);
 
 			const macros = catalog.macros.get(id);
 			const favorites = catalog.favorites.get(id);
@@ -1121,11 +1094,7 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 				{ deviceId: id, powerControl: controllable },
 				{ kind: "power", hubId, deviceId: id, controllable },
 			);
-			objects.push(
-				controllable
-					? { ...power, alexa: { key: `${hubId}:d${id}`, group: "devices", name: device.name } }
-					: power,
-			);
+			objects.push(power);
 
 			const commands = catalog.commands.get(id);
 			if (!commands) {

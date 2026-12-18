@@ -10,16 +10,6 @@
 	"reconnectIntervalHelp": "Primer retardo tras perder la conexión; se duplica hasta 5 minutos",
 	"powerPollInterval": "Actualización de encendido de dispositivos",
 	"powerPollIntervalHelp": "El hub no informa por sí solo del estado de encendido. Se lee tras cada cambio de actividad y además con este intervalo (0 = solo tras cambios, mínimo 30 s)",
-	"alexaHeader": "Alexa / asistentes de voz",
-	"alexaInfo": "El adaptador asigna smart names para que el adaptador iot ofrezca directamente las actividades y el encendido de dispositivos. Los nombres cambiados en iot nunca se sobrescriben. Los comandos individuales no reciben smart names.",
-	"alexaActivities": "Ofrecer actividades",
-	"alexaDevices": "Ofrecer encendido de dispositivos",
-	"alexaExcluded": "Excluir de Alexa",
-	"alexaExcludedHelp": "La lista se rellena cuando la instancia está en marcha y conectada",
-	"alexaRemote": "Ofrecer subir/bajar/silenciar como escenas de Alexa",
-	"alexaRemoteHelp": "Escenas para la actividad en curso. Actívalas con rutinas de Alexa y tu propia frase.",
-	"alexaRemoteName": "Prefijo del nombre de las escenas",
-	"alexaRemoteNameHelp": "Vacío: \"TV\"",
 	"volumeSteps": "Pulsaciones por paso de volumen",
-	"volumeStepsHelp": "Pulsaciones de volumen por escena (y por cada 10 % de remote.volume)"
+	"volumeStepsHelp": "Pulsaciones de la tecla de volumen por activación de remote.volumeUp / volumeDown (y por cada 10 % de cambio de remote.volume)"
 }

@@ -10,16 +10,6 @@
 	"reconnectIntervalHelp": "Primo ritardo dopo una connessione persa; raddoppia fino a 5 minuti",
 	"powerPollInterval": "Aggiornamento stato acceso/spento",
 	"powerPollIntervalHelp": "L'hub non comunica da solo lo stato di accensione. Viene letto dopo ogni cambio di attività e inoltre a questo intervallo (0 = solo dopo modifiche, minimo 30 s)",
-	"alexaHeader": "Alexa / assistenti vocali",
-	"alexaInfo": "L'adattatore imposta gli smart name così l'adattatore iot offre direttamente attività e accensione dei dispositivi. Gli smart name modificati in iot non vengono mai sovrascritti. I singoli comandi non ricevono smart name.",
-	"alexaActivities": "Offri attività",
-	"alexaDevices": "Offri accensione dispositivi",
-	"alexaExcluded": "Escludi da Alexa",
-	"alexaExcludedHelp": "L'elenco si riempie quando l'istanza è avviata e connessa",
-	"alexaRemote": "Offri volume su/giù/muto come scene Alexa",
-	"alexaRemoteHelp": "Scene per l'attività in corso. Attivale con routine Alexa e una frase a tua scelta.",
-	"alexaRemoteName": "Prefisso del nome delle scene",
-	"alexaRemoteNameHelp": "Vuoto: \"TV\"",
 	"volumeSteps": "Pressioni per passo di volume",
-	"volumeStepsHelp": "Pressioni del volume per scena (e per ogni 10 % di remote.volume)"
+	"volumeStepsHelp": "Pressioni del tasto volume per ogni attivazione di remote.volumeUp / volumeDown (e per ogni variazione del 10 % di remote.volume)"
 }

@@ -10,16 +10,6 @@
 	"reconnectIntervalHelp": "连接断开后的首次延迟；逐次加倍，最长 5 分钟",
 	"powerPollInterval": "设备电源状态刷新",
 	"powerPollIntervalHelp": "集线器不会主动报告设备电源状态。每次活动切换后读取，并按此间隔额外读取（0 = 仅在变化后，最少 30 秒）",
-	"alexaHeader": "Alexa / 语音助手",
-	"alexaInfo": "适配器会设置智能名称，使 iot 适配器直接提供活动和设备电源。在 iot 适配器中修改过的智能名称不会被覆盖。单个命令不会获得智能名称。",
-	"alexaActivities": "提供活动",
-	"alexaDevices": "提供设备电源",
-	"alexaExcluded": "从 Alexa 中排除",
-	"alexaExcludedHelp": "实例运行并连接后填充列表",
-	"alexaRemote": "将音量加/减/静音作为 Alexa 场景提供",
-	"alexaRemoteHelp": "用于当前活动的场景。用 Alexa 例程和自定义语句触发。",
-	"alexaRemoteName": "场景名称前缀",
-	"alexaRemoteNameHelp": "留空：“TV”",
 	"volumeSteps": "每个音量步的按键次数",
-	"volumeStepsHelp": "每个场景的音量按键次数（以及 remote.volume 每变化 10 %）"
+	"volumeStepsHelp": "每次触发 remote.volumeUp / volumeDown 时按下音量键的次数(以及 remote.volume 每变化 10 % 的次数)"
 }

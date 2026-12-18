@@ -10,16 +10,6 @@
 	"reconnectIntervalHelp": "Eerste wachttijd na verbindingsverlies; verdubbelt tot 5 minuten",
 	"powerPollInterval": "Aan/uit-status van apparaten verversen",
 	"powerPollIntervalHelp": "De hub meldt de aan/uit-status niet zelf. Die wordt na elke activiteitswissel gelezen en daarnaast met deze interval (0 = alleen na wijzigingen, minimaal 30 s)",
-	"alexaHeader": "Alexa / spraakassistenten",
-	"alexaInfo": "De adapter stelt smart names in zodat de iot-adapter activiteiten en aan/uit van apparaten direct aanbiedt. In de iot-adapter gewijzigde namen worden nooit overschreven. Losse commando's krijgen geen smart names.",
-	"alexaActivities": "Activiteiten aanbieden",
-	"alexaDevices": "Aan/uit van apparaten aanbieden",
-	"alexaExcluded": "Uitsluiten van Alexa",
-	"alexaExcludedHelp": "De lijst wordt gevuld als de instantie draait en verbonden is",
-	"alexaRemote": "Harder/zachter/dempen als Alexa-scènes aanbieden",
-	"alexaRemoteHelp": "Scènes voor de lopende activiteit. Start ze met Alexa-routines en je eigen zin.",
-	"alexaRemoteName": "Voorvoegsel van de scènenamen",
-	"alexaRemoteNameHelp": "Leeg: \"TV\"",
 	"volumeSteps": "Drukken per volumestap",
-	"volumeStepsHelp": "Aantal keer volume per scène (en per 10 % van remote.volume)"
+	"volumeStepsHelp": "Aantal drukken op de volumeknop per activering van remote.volumeUp / volumeDown (en per 10 % wijziging van remote.volume)"
 }

@@ -25,18 +25,8 @@ import { discoverServers } from "./lib/discovery";
 import { EventStream, type HubEventMessage, type PressMessage, type StreamMessage } from "./lib/events";
 import { hubSegment } from "./lib/naming";
 import type { Timers } from "./lib/timers";
-import { decideSmartName, isAlexaWanted, smartNameFor, uniqueAlexaNames, type SmartNameMark } from "./lib/smartname";
 import { KEY_REPEAT_MS, planVolume } from "./lib/volume";
-import {
-	buildHubBase,
-	buildHubTree,
-	KEY,
-	obsoleteIds,
-	VOLUME_REST,
-	type Action,
-	type ObjectSpec,
-	type RemoteSceneNames,
-} from "./lib/tree";
+import { buildHubBase, buildHubTree, KEY, obsoleteIds, VOLUME_REST, type Action, type ObjectSpec } from "./lib/tree";
 
 /** Runtime state of one registered hub. */
 interface HubRuntime {
@@ -69,7 +59,6 @@ const API_GENERATION = "1";
 class Sofabaton extends utils.Adapter {
 	private api: SofabatonApi | null = null;
 	private stream: EventStream | null = null;
-	private sysLanguage = "en";
 	private readonly hubs = new Map<string, HubRuntime>();
 	/** relative state id -> action */
 	private readonly actions = new Map<string, Action>();
@@ -96,9 +85,6 @@ class Sofabaton extends utils.Adapter {
 
 	private async onReady(): Promise<void> {
 		await this.setState("info.connection", false, true);
-
-		const system = await this.getForeignObjectAsync("system.config");
-		this.sysLanguage = (system?.common?.language as string | undefined) || "en";
 
 		let baseUrl = "";
 		try {
@@ -459,7 +445,7 @@ class Sofabaton extends utils.Adapter {
 
 		if (!readable || !status?.catalog_ready) {
 			// Keep existing objects; only make sure the base exists.
-			await this.applyObjects(hub, buildHubBase(hub.hubId, hub.name, this.sceneNames(hub)), null);
+			await this.applyObjects(hub, buildHubBase(hub.hubId, hub.name), null);
 			await this.applyStatus(hub, statusView);
 			if (statusView.enabled && status && !status.hub_connected) {
 				this.log.info(`Hub ${hub.name} is not connected to the server`);
@@ -496,7 +482,6 @@ class Sofabaton extends utils.Adapter {
 		const tree = buildHubTree({
 			hubId: hub.hubId,
 			hubName: hub.name,
-			scenes: this.sceneNames(hub),
 			activities,
 			devices,
 			commands,
@@ -535,7 +520,7 @@ class Sofabaton extends utils.Adapter {
 	}
 
 	/**
-	 * Create/update objects, manage smart names and delete obsolete ones.
+	 * Create/update objects and delete obsolete ones.
 	 *
 	 * @param hub - hub runtime
 	 * @param specs - desired objects
@@ -557,60 +542,12 @@ class Sofabaton extends utils.Adapter {
 			}
 		}
 
-		const alexaNames = uniqueAlexaNames(
-			specs.flatMap(spec =>
-				spec.alexa
-					? [{ ...spec.alexa, wanted: isAlexaWanted(spec.alexa.group, spec.alexa.key, this.config) }]
-					: [],
-			),
-			this.sysLanguage,
-		);
 		for (const spec of specs) {
-			const full = `${this.namespace}.${spec.id}`;
-			const current = existing[full];
-			const wanted = spec.alexa ? isAlexaWanted(spec.alexa.group, spec.alexa.key, this.config) : false;
-			const alexaName = spec.alexa ? (alexaNames.get(spec.alexa.key) ?? spec.alexa.name) : "";
+			const current = existing[`${this.namespace}.${spec.id}`];
 			if (!current) {
-				const obj = JSON.parse(JSON.stringify(spec.obj)) as ioBroker.SettableObject;
-				if (spec.alexa && wanted && obj.type === "state") {
-					obj.common.smartName = smartNameFor(alexaName, this.sysLanguage, spec.alexa.smartType);
-					obj.native = { ...obj.native, smartNameSet: "on", smartNameText: alexaName };
-				}
-				await this.setObjectAsync(spec.id, obj);
+				await this.setObjectAsync(spec.id, JSON.parse(JSON.stringify(spec.obj)) as ioBroker.SettableObject);
 			} else {
 				const update = this.objectUpdate(current, spec.obj);
-				if (spec.alexa) {
-					const change = decideSmartName(
-						(current.common as ioBroker.StateCommon).smartName,
-						(current.native?.smartNameSet as SmartNameMark) ?? undefined,
-						wanted,
-						alexaName,
-						this.sysLanguage,
-						spec.alexa.smartType,
-						current.native?.smartNameText as string | undefined,
-					);
-					if (change) {
-						update.common = { ...(update.common ?? {}), smartName: change.smartName };
-						update.native = {
-							...(update.native ?? {}),
-							smartNameSet: change.mark,
-							...(change.text === undefined ? {} : { smartNameText: change.text }),
-						};
-					}
-				} else if (current.native?.smartNameSet === "on") {
-					// No longer an Alexa candidate (e.g. the former volume speaker): remove our smart name.
-					const change = decideSmartName(
-						(current.common as ioBroker.StateCommon).smartName,
-						"on",
-						false,
-						"",
-						this.sysLanguage,
-					);
-					if (change) {
-						update.common = { ...(update.common ?? {}), smartName: change.smartName };
-						update.native = { ...(update.native ?? {}), smartNameSet: change.mark };
-					}
-				}
 				if (update.common || update.native) {
 					await this.extendObjectAsync(spec.id, update);
 				}
@@ -859,7 +796,7 @@ class Sofabaton extends utils.Adapter {
 					this.schedulePowerRefresh(hub, 5000);
 					return;
 				case "key": {
-					// Volume up/down press `volumeSteps` times, so one Alexa scene is a noticeable step.
+					// Volume up/down press `volumeSteps` times, so one trigger (for example an Alexa scene) is a noticeable step.
 					const presses = action.volumeStep
 						? Math.max(1, Math.round(Number(this.config.volumeSteps) || 3))
 						: 1;
@@ -952,20 +889,6 @@ class Sofabaton extends utils.Adapter {
 		}
 	}
 
-	/**
-	 * Alexa scene names of the volume buttons of a hub, e.g. "Ton lauter".
-	 *
-	 * @param hub - hub runtime
-	 */
-	private sceneNames(hub: HubRuntime): RemoteSceneNames {
-		const de = this.sysLanguage === "de";
-		const configured = (this.config.alexaRemoteName || "").trim() || (de ? "Ton" : "TV");
-		const base = this.hubs.size > 1 ? `${configured} ${hub.name}` : configured;
-		return de
-			? { up: `${base} lauter`, down: `${base} leiser`, mute: `${base} stumm` }
-			: { up: `${base} volume up`, down: `${base} volume down`, mute: `${base} mute` };
-	}
-
 	private async stopRunning(hub: HubRuntime): Promise<void> {
 		if (hub.runningActivityId == null) {
 			this.log.debug(`Hub ${hub.name}: no activity running`);
@@ -1049,25 +972,6 @@ class Sofabaton extends utils.Adapter {
 					reply({
 						result: `Sofabaton X Server ${server.version} (API ${server.api_version}), ${hubs.length} hub(s): ${names}`,
 					});
-					return;
-				}
-				case "listEntities": {
-					const entries: { label: string; value: string }[] = [];
-					for (const hub of this.hubs.values()) {
-						for (const activity of hub.activities) {
-							entries.push({
-								label: `${hub.name}: ${activity.name} (activity)`,
-								value: `${hub.hubId}:a${activity.activity_id}`,
-							});
-						}
-						for (const device of hub.devices) {
-							entries.push({
-								label: `${hub.name}: ${device.name} (device power)`,
-								value: `${hub.hubId}:d${device.device_id}`,
-							});
-						}
-					}
-					reply(entries);
 					return;
 				}
 				default:

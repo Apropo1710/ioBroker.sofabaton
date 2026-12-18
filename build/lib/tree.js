@@ -845,21 +845,17 @@ const REMOTE_KEYS = [
     KEY.BLUE
   ]
 ];
-function buildRemote(hubId, scenes) {
+function buildRemote(hubId) {
   const r = `${(0, import_naming.hubSegment)(hubId)}.remote`;
   const objects = [channel(r, T.remote)];
-  const sceneOf = {
-    volumeUp: { key: `${hubId}:remote:up`, group: "remote", name: scenes.up, smartType: "button" },
-    volumeDown: { key: `${hubId}:remote:down`, group: "remote", name: scenes.down, smartType: "button" }
-  };
   for (const [id, name, role, code] of REMOTE_KEYS) {
     const spec = state(
       `${r}.${id}`,
       { name, type: "boolean", role, read: false, write: true },
       { buttonCode: code },
-      sceneOf[id] ? { kind: "key", hubId, code, volumeStep: true } : { kind: "key", hubId, code }
+      id === "volumeUp" || id === "volumeDown" ? { kind: "key", hubId, code, volumeStep: true } : { kind: "key", hubId, code }
     );
-    objects.push(sceneOf[id] ? { ...spec, alexa: sceneOf[id] } : spec);
+    objects.push(spec);
   }
   objects.push(
     state(
@@ -878,18 +874,17 @@ function buildRemote(hubId, scenes) {
       { kind: "volume", hubId }
     )
   );
-  objects.push({
-    ...state(
+  objects.push(
+    state(
       `${r}.mute`,
       { name: T.mute, type: "boolean", role: "button", read: false, write: true },
       { buttonCode: KEY.MUTE },
       { kind: "mute", hubId }
-    ),
-    alexa: { key: `${hubId}:remote:mute`, group: "remote", name: scenes.mute, smartType: "button" }
-  });
+    )
+  );
   return objects;
 }
-function buildHubBase(hubId, hubName, scenes) {
+function buildHubBase(hubId, hubName) {
   const h = (0, import_naming.hubSegment)(hubId);
   return [
     { id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
@@ -928,13 +923,13 @@ function buildHubBase(hubId, hubName, scenes) {
     state(`${h}.lastPress.json`, { name: T.pressJson, type: "string", role: "json" }),
     folder(`${h}.activities`, T.activities),
     folder(`${h}.devices`, T.devices),
-    ...buildRemote(hubId, scenes)
+    ...buildRemote(hubId)
   ];
 }
 function buildHubTree(catalog) {
   const { hubId } = catalog;
   const h = (0, import_naming.hubSegment)(hubId);
-  const objects = buildHubBase(hubId, catalog.hubName, catalog.scenes);
+  const objects = buildHubBase(hubId, catalog.hubName);
   const completePrefixes = [];
   const unknownPrefixes = [];
   if (catalog.activities) {
@@ -949,15 +944,14 @@ function buildHubTree(catalog) {
       const a = `${h}.activities.${keys.get(activity)}`;
       const id = activity.activity_id;
       objects.push(channel(a, activity.name, { activityId: id }));
-      objects.push({
-        ...state(
+      objects.push(
+        state(
           `${a}.active`,
           { name: T.active, type: "boolean", role: "switch", write: true, def: false },
           { activityId: id },
           { kind: "activity", hubId, activityId: id }
-        ),
-        alexa: { key: `${hubId}:a${id}`, group: "activities", name: activity.name }
-      });
+        )
+      );
       const macros = catalog.macros.get(id);
       const favorites = catalog.favorites.get(id);
       if (!macros) {
@@ -1033,9 +1027,7 @@ function buildHubTree(catalog) {
         { deviceId: id, powerControl: controllable },
         { kind: "power", hubId, deviceId: id, controllable }
       );
-      objects.push(
-        controllable ? { ...power, alexa: { key: `${hubId}:d${id}`, group: "devices", name: device.name } } : power
-      );
+      objects.push(power);
       const commands = catalog.commands.get(id);
       if (!commands) {
         unknownPrefixes.push(`${d}.commands`);

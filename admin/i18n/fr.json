@@ -10,16 +10,6 @@
 	"reconnectIntervalHelp": "Premier délai après une perte de connexion ; double jusqu'à 5 minutes",
 	"powerPollInterval": "Actualisation de l'état marche/arrêt",
 	"powerPollIntervalHelp": "Le hub ne signale pas lui-même l'état marche/arrêt. Il est lu après chaque changement d'activité et en plus à cet intervalle (0 = seulement après changement, minimum 30 s)",
-	"alexaHeader": "Alexa / assistants vocaux",
-	"alexaInfo": "L'adaptateur définit des smart names pour que l'adaptateur iot propose directement les activités et la marche/arrêt des appareils. Les noms modifiés dans iot ne sont jamais écrasés. Les commandes individuelles n'ont pas de smart name.",
-	"alexaActivities": "Proposer les activités",
-	"alexaDevices": "Proposer la marche/arrêt des appareils",
-	"alexaExcluded": "Exclure d'Alexa",
-	"alexaExcludedHelp": "La liste se remplit quand l'instance est démarrée et connectée",
-	"alexaRemote": "Proposer volume +/-/muet comme scènes Alexa",
-	"alexaRemoteHelp": "Scènes pour l'activité en cours. Déclenchez-les avec des routines Alexa et votre propre phrase.",
-	"alexaRemoteName": "Préfixe du nom des scènes",
-	"alexaRemoteNameHelp": "Vide : « TV »",
 	"volumeSteps": "Appuis par pas de volume",
-	"volumeStepsHelp": "Appuis sur volume par scène (et par 10 % de remote.volume)"
+	"volumeStepsHelp": "Appuis sur la touche de volume par déclenchement de remote.volumeUp / volumeDown (et par variation de 10 % de remote.volume)"
 }

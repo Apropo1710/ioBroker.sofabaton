@@ -26,14 +26,12 @@ var import_api = require("./lib/api");
 var import_discovery = require("./lib/discovery");
 var import_events = require("./lib/events");
 var import_naming = require("./lib/naming");
-var import_smartname = require("./lib/smartname");
 var import_volume = require("./lib/volume");
 var import_tree = require("./lib/tree");
 const API_GENERATION = "1";
 class Sofabaton extends utils.Adapter {
   api = null;
   stream = null;
-  sysLanguage = "en";
   hubs = /* @__PURE__ */ new Map();
   /** relative state id -> action */
   actions = /* @__PURE__ */ new Map();
@@ -57,10 +55,7 @@ class Sofabaton extends utils.Adapter {
     this.on("unload", this.onUnload.bind(this));
   }
   async onReady() {
-    var _a;
     await this.setState("info.connection", false, true);
-    const system = await this.getForeignObjectAsync("system.config");
-    this.sysLanguage = ((_a = system == null ? void 0 : system.common) == null ? void 0 : _a.language) || "en";
     let baseUrl = "";
     try {
       baseUrl = (0, import_api.normalizeBaseUrl)(this.config.serverUrl || "");
@@ -399,7 +394,7 @@ class Sofabaton extends utils.Adapter {
     const status = statusView.status;
     const readable = statusView.enabled && !!status && status.hub_connected;
     if (!readable || !(status == null ? void 0 : status.catalog_ready)) {
-      await this.applyObjects(hub, (0, import_tree.buildHubBase)(hub.hubId, hub.name, this.sceneNames(hub)), null);
+      await this.applyObjects(hub, (0, import_tree.buildHubBase)(hub.hubId, hub.name), null);
       await this.applyStatus(hub, statusView);
       if (statusView.enabled && status && !status.hub_connected) {
         this.log.info(`Hub ${hub.name} is not connected to the server`);
@@ -434,7 +429,6 @@ class Sofabaton extends utils.Adapter {
     const tree = (0, import_tree.buildHubTree)({
       hubId: hub.hubId,
       hubName: hub.name,
-      scenes: this.sceneNames(hub),
       activities,
       devices,
       commands,
@@ -470,7 +464,7 @@ class Sofabaton extends utils.Adapter {
     }
   }
   /**
-   * Create/update objects, manage smart names and delete obsolete ones.
+   * Create/update objects and delete obsolete ones.
    *
    * @param hub - hub runtime
    * @param specs - desired objects
@@ -479,7 +473,6 @@ class Sofabaton extends utils.Adapter {
    * @param tree.unknownPrefixes - prefixes that were not read
    */
   async applyObjects(hub, specs, tree) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i;
     const prefix = `${this.namespace}.${hub.key}`;
     const all = await this.getAdapterObjectsAsync();
     const existing = {};
@@ -488,57 +481,12 @@ class Sofabaton extends utils.Adapter {
         existing[id] = obj;
       }
     }
-    const alexaNames = (0, import_smartname.uniqueAlexaNames)(
-      specs.flatMap(
-        (spec) => spec.alexa ? [{ ...spec.alexa, wanted: (0, import_smartname.isAlexaWanted)(spec.alexa.group, spec.alexa.key, this.config) }] : []
-      ),
-      this.sysLanguage
-    );
     for (const spec of specs) {
-      const full = `${this.namespace}.${spec.id}`;
-      const current = existing[full];
-      const wanted = spec.alexa ? (0, import_smartname.isAlexaWanted)(spec.alexa.group, spec.alexa.key, this.config) : false;
-      const alexaName = spec.alexa ? (_a = alexaNames.get(spec.alexa.key)) != null ? _a : spec.alexa.name : "";
+      const current = existing[`${this.namespace}.${spec.id}`];
       if (!current) {
-        const obj = JSON.parse(JSON.stringify(spec.obj));
-        if (spec.alexa && wanted && obj.type === "state") {
-          obj.common.smartName = (0, import_smartname.smartNameFor)(alexaName, this.sysLanguage, spec.alexa.smartType);
-          obj.native = { ...obj.native, smartNameSet: "on", smartNameText: alexaName };
-        }
-        await this.setObjectAsync(spec.id, obj);
+        await this.setObjectAsync(spec.id, JSON.parse(JSON.stringify(spec.obj)));
       } else {
         const update = this.objectUpdate(current, spec.obj);
-        if (spec.alexa) {
-          const change = (0, import_smartname.decideSmartName)(
-            current.common.smartName,
-            (_c = (_b = current.native) == null ? void 0 : _b.smartNameSet) != null ? _c : void 0,
-            wanted,
-            alexaName,
-            this.sysLanguage,
-            spec.alexa.smartType,
-            (_d = current.native) == null ? void 0 : _d.smartNameText
-          );
-          if (change) {
-            update.common = { ...(_e = update.common) != null ? _e : {}, smartName: change.smartName };
-            update.native = {
-              ...(_f = update.native) != null ? _f : {},
-              smartNameSet: change.mark,
-              ...change.text === void 0 ? {} : { smartNameText: change.text }
-            };
-          }
-        } else if (((_g = current.native) == null ? void 0 : _g.smartNameSet) === "on") {
-          const change = (0, import_smartname.decideSmartName)(
-            current.common.smartName,
-            "on",
-            false,
-            "",
-            this.sysLanguage
-          );
-          if (change) {
-            update.common = { ...(_h = update.common) != null ? _h : {}, smartName: change.smartName };
-            update.native = { ...(_i = update.native) != null ? _i : {}, smartNameSet: change.mark };
-          }
-        }
         if (update.common || update.native) {
           await this.extendObjectAsync(spec.id, update);
         }
@@ -856,17 +804,6 @@ class Sofabaton extends utils.Adapter {
       }
     }
   }
-  /**
-   * Alexa scene names of the volume buttons of a hub, e.g. "Ton lauter".
-   *
-   * @param hub - hub runtime
-   */
-  sceneNames(hub) {
-    const de = this.sysLanguage === "de";
-    const configured = (this.config.alexaRemoteName || "").trim() || (de ? "Ton" : "TV");
-    const base = this.hubs.size > 1 ? `${configured} ${hub.name}` : configured;
-    return de ? { up: `${base} lauter`, down: `${base} leiser`, mute: `${base} stumm` } : { up: `${base} volume up`, down: `${base} volume down`, mute: `${base} mute` };
-  }
   async stopRunning(hub) {
     var _a;
     if (hub.runningActivityId == null) {
@@ -950,25 +887,6 @@ class Sofabaton extends utils.Adapter {
           reply({
             result: `Sofabaton X Server ${server.version} (API ${server.api_version}), ${hubs.length} hub(s): ${names}`
           });
-          return;
-        }
-        case "listEntities": {
-          const entries = [];
-          for (const hub of this.hubs.values()) {
-            for (const activity of hub.activities) {
-              entries.push({
-                label: `${hub.name}: ${activity.name} (activity)`,
-                value: `${hub.hubId}:a${activity.activity_id}`
-              });
-            }
-            for (const device of hub.devices) {
-              entries.push({
-                label: `${hub.name}: ${device.name} (device power)`,
-                value: `${hub.hubId}:d${device.device_id}`
-              });
-            }
-          }
-          reply(entries);
           return;
         }
         default:
