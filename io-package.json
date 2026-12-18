@@ -3,6 +3,19 @@
 		"name": "sofabaton",
 		"version": "0.2.1",
 		"news": {
+			"NEXT": {
+				"en": "Release workflow: npm deployment no longer skipped when macOS test jobs are cancelled",
+				"de": "Release-Workflow: Die npm-Veröffentlichung entfällt nicht mehr, wenn macOS-Testläufe abgebrochen werden",
+				"ru": "Рабочий процесс релиза: публикация в npm больше не пропускается при отмене тестов macOS",
+				"pt": "Fluxo de lançamento: a publicação no npm já não é ignorada quando os testes macOS são cancelados",
+				"nl": "Release-workflow: npm-publicatie wordt niet meer overgeslagen als macOS-tests worden geannuleerd",
+				"fr": "Workflow de publication : le déploiement npm n'est plus ignoré lorsque les tests macOS sont annulés",
+				"it": "Workflow di rilascio: la pubblicazione su npm non viene più saltata quando i test macOS vengono annullati",
+				"es": "Flujo de publicación: el despliegue en npm ya no se omite cuando se cancelan las pruebas de macOS",
+				"pl": "Przepływ wydania: publikacja w npm nie jest już pomijana, gdy testy macOS zostaną anulowane",
+				"uk": "Процес випуску: публікація в npm більше не пропускається, коли тести macOS скасовано",
+				"zh-cn": "发布流程:macOS 测试被取消时不再跳过 npm 发布"
+			},
 			"0.2.1": {
 				"en": "Fix: Alexa scene \"mute\" pressed the wrong button; Dependabot updates grouped; npm release via trusted publishing",
 				"de": "Fix: Alexa-Szene „Ton stumm“ drückte die falsche Taste; Dependabot-Updates gruppiert; npm-Veröffentlichung über Trusted Publishing",

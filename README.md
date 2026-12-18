@@ -194,6 +194,10 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Release workflow: the npm deployment is no longer skipped when GitHub cancels the macOS test jobs (no runner available)
+
 ### 0.2.1 (2026-12-17)
 
 - Fix: the Alexa scene "mute" pressed another button (e.g. yellow) because the mute state had the role `media.mute`, which the iot adapter cannot map; it now has the role `button`
