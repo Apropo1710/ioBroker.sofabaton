@@ -35,7 +35,7 @@ tests.integration(path.join(__dirname, ".."), {
 				const instance = await new Promise((resolve, reject) =>
 					harness.objects.getObject("system.adapter.sofabaton.0", (err, o) => (err ? reject(err) : resolve(o))),
 				);
-				console.log("OBJ", JSON.stringify(obj && obj.common), "FLAG", instance.native.smartNamesCleaned);
+				console.log("OBJ", JSON.stringify(obj && obj.common), "FLAG", instance.native.legacySmartNamesRemoved);
 				if (!obj || "smartName" in obj.common) {
 					throw new Error("smartName was not removed");
 				}

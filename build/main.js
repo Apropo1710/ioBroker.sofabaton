@@ -96,7 +96,7 @@ class Sofabaton extends utils.Adapter {
    */
   async removeLegacySmartNames() {
     var _a;
-    if (this.config.smartNamesCleaned) {
+    if (this.config.legacySmartNamesRemoved) {
       return;
     }
     try {
@@ -114,7 +114,7 @@ class Sofabaton extends utils.Adapter {
         }
       }
       await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
-        native: { smartNamesCleaned: true }
+        native: { legacySmartNamesRemoved: true }
       });
     } catch (error) {
       this.log.debug(`Could not remove obsolete smart names: ${error.message}`);
