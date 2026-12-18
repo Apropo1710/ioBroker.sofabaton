@@ -90,7 +90,15 @@ jobs:
   deploy:
     needs: [check-and-lint, repo-rules, adapter-tests]
 
+    # GitHub often cancels the macOS jobs after 15 minutes without a runner. A
+    # cancelled adapter-tests job (any real test failure is reported as
+    # "failure") must not block a release, so the aggregate result may also be
+    # "cancelled". A cancelled workflow run itself never deploys.
     if: |
+      !cancelled() &&
+      needs.check-and-lint.result == 'success' &&
+      needs.repo-rules.result == 'success' &&
+      (needs.adapter-tests.result == 'success' || needs.adapter-tests.result == 'cancelled') &&
       contains(github.event.head_commit.message, '[skip ci]') == false &&
       github.event_name == 'push' &&
       startsWith(github.ref, 'refs/tags/v')
