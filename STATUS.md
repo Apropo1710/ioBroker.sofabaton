@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.sofabaton
 
-Adapterversion **0.2.2** (auf npm veröffentlicht) · Branch **`main`**
+Adapterversion **0.2.8** (auf npm veröffentlicht) · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 
@@ -47,6 +47,6 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist als npm-Maintainer eingeladen (Voraussetzung für die Aufnahme), Annahme steht aus.
-- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport ist eingereicht. Der Objekt-Check hat fehlende Übersetzungen der Objektnamen (seit 0.2.3 behoben) und `smartName` in `common` (E1002) gemeldet; Letzteres setzt der Adapter ab 0.2.4 nicht mehr und entfernt die alten Namen einmalig beim Update.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport (Version 0.2.8) ist eingereicht, der Objekt-Check meldet keine Fehler und Warnungen mehr; das Review durch den Betreuer steht aus. Der Adapter setzt keine `smartName` mehr, entfernt alte Namen einmalig beim Update und aktualisiert die übersetzten Namen der Objekte `info` und `info.connection` bei jedem Start. Die Mac-Tests laufen im Job `adapter-tests` (Matrix mit macOS, `continue-on-error`), weil der ioBroker-Check das verlangt; die Veröffentlichung wartet auf sie, auch wenn GitHub keinen Mac-Rechner bereitstellt.
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
