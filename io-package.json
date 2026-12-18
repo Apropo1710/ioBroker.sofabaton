@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.5",
+		"version": "0.2.6",
 		"news": {
+			"0.2.6": {
+				"en": "Fixed: obsolete smart names from older versions are now really removed",
+				"de": "Behoben: veraltete Smart-Namen älterer Versionen werden jetzt wirklich entfernt",
+				"ru": "Исправлено: устаревшие smart names старых версий теперь действительно удаляются",
+				"pt": "Corrigido: os smart names obsoletos de versões antigas agora são realmente removidos",
+				"nl": "Opgelost: verouderde smart names van oudere versies worden nu echt verwijderd",
+				"fr": "Corrigé : les smart names obsolètes des anciennes versions sont maintenant vraiment supprimés",
+				"it": "Corretto: gli smart name obsoleti delle versioni precedenti vengono ora davvero rimossi",
+				"es": "Corregido: los smart names obsoletos de versiones antiguas ahora se eliminan de verdad",
+				"pl": "Naprawiono: przestarzałe smart names ze starszych wersji są teraz naprawdę usuwane",
+				"uk": "Виправлено: застарілі smart names старих версій тепер справді видаляються",
+				"zh-cn": "已修复:旧版本遗留的过时 smart name 现在会被真正删除"
+			},
 			"0.2.5": {
 				"en": "Removes obsolete smart names set by older versions; translated the info objects",
 				"de": "Entfernt veraltete Smart-Namen älterer Versionen; Info-Objekte übersetzt",

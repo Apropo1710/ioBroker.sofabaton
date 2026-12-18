@@ -198,7 +198,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.6 (2026-12-18)
 
 - Fixed: the clean-up of obsolete smart names from 0.2.5 did not remove them. Now it does (once, at the first start).
 
