@@ -194,7 +194,7 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.3 (2026-12-18)
 
 - Object names are now translated into all 11 admin languages (requested by the ioBroker repository review)
 

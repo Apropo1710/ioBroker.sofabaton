@@ -1,9 +1,9 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.2",
+		"version": "0.2.3",
 		"news": {
-			"NEXT": {
+			"0.2.3": {
 				"en": "Object names are now translated into all admin languages",
 				"de": "Objektnamen sind jetzt in allen Admin-Sprachen übersetzt",
 				"ru": "Названия объектов теперь переведены на все языки админки",
