@@ -3,6 +3,19 @@
 		"name": "sofabaton",
 		"version": "0.2.2",
 		"news": {
+			"NEXT": {
+				"en": "Object names are now translated into all admin languages",
+				"de": "Objektnamen sind jetzt in allen Admin-Sprachen übersetzt",
+				"ru": "Названия объектов теперь переведены на все языки админки",
+				"pt": "Os nomes dos objetos estão agora traduzidos para todos os idiomas do admin",
+				"nl": "Objectnamen zijn nu vertaald in alle adminstalen",
+				"fr": "Les noms d'objets sont désormais traduits dans toutes les langues de l'admin",
+				"it": "I nomi degli oggetti sono ora tradotti in tutte le lingue dell'admin",
+				"es": "Los nombres de los objetos ahora están traducidos a todos los idiomas del admin",
+				"pl": "Nazwy obiektów są teraz przetłumaczone na wszystkie języki panelu admin",
+				"uk": "Назви об'єктів тепер перекладені всіма мовами адмінки",
+				"zh-cn": "对象名称现已翻译为所有管理界面语言"
+			},
 			"0.2.2": {
 				"en": "Release workflow: npm deployment no longer skipped when macOS test jobs are cancelled",
 				"de": "Release-Workflow: Die npm-Veröffentlichung entfällt nicht mehr, wenn macOS-Testläufe abgebrochen werden",
