@@ -3,19 +3,6 @@
 		"name": "sofabaton",
 		"version": "0.2.3",
 		"news": {
-			"NEXT": {
-				"en": "The adapter no longer sets Alexa smart names automatically; add the states you want in the iot adapter (see README). Existing smart names stay untouched",
-				"de": "Der Adapter setzt keine Alexa-Smart-Namen mehr automatisch; die gewünschten Datenpunkte im iot-Adapter selbst anlegen (siehe README). Bestehende Smart-Namen bleiben unangetastet",
-				"ru": "Адаптер больше не задаёт умные имена Alexa автоматически; добавьте нужные состояния в адаптере iot (см. README). Существующие умные имена не изменяются",
-				"pt": "O adaptador já não define nomes inteligentes do Alexa automaticamente; adicione os estados pretendidos no adaptador iot (ver README). Os nomes inteligentes existentes não são alterados",
-				"nl": "De adapter stelt geen Alexa-smartnamen meer automatisch in; voeg de gewenste states zelf toe in de iot-adapter (zie README). Bestaande smartnamen blijven ongewijzigd",
-				"fr": "L'adaptateur ne définit plus automatiquement de noms intelligents Alexa ; ajoutez les états souhaités dans l'adaptateur iot (voir README). Les noms intelligents existants restent inchangés",
-				"it": "L'adattatore non imposta più automaticamente i nomi smart di Alexa; aggiungi gli stati desiderati nell'adattatore iot (vedi README). I nomi smart esistenti restano invariati",
-				"es": "El adaptador ya no establece automáticamente nombres inteligentes de Alexa; añada los estados deseados en el adaptador iot (ver README). Los nombres inteligentes existentes no se modifican",
-				"pl": "Adapter nie ustawia już automatycznie nazw inteligentnych Alexa; dodaj potrzebne stany w adapterze iot (zob. README). Istniejące nazwy inteligentne pozostają bez zmian",
-				"uk": "Адаптер більше не задає розумні імена Alexa автоматично; додайте потрібні стани в адаптері iot (див. README). Наявні розумні імена не змінюються",
-				"zh-cn": "适配器不再自动设置 Alexa 智能名称;请在 iot 适配器中自行添加所需状态(见 README)。现有智能名称保持不变"
-			},
 			"0.2.3": {
 				"en": "Object names are now translated into all admin languages",
 				"de": "Objektnamen sind jetzt in allen Admin-Sprachen übersetzt",
