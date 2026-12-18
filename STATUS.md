@@ -47,6 +47,6 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist als npm-Maintainer eingeladen (Voraussetzung für die Aufnahme), Annahme steht aus.
-- Antrag auf Aufnahme ins ioBroker-Repository (Latest) ist in Vorbereitung.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport wurde eingereicht. Der Objekt-Check meldet `smartName` in `common` als nicht unterstützt (Frage an den Betreuer offen); die fehlenden Übersetzungen der Objektnamen sind in 0.2.3 (noch nicht veröffentlicht) behoben.
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
