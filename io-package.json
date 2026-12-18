@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.6",
+		"version": "0.2.7",
 		"news": {
+			"0.2.7": {
+				"en": "Fixed: the smart name clean-up now also runs on instances that already ran 0.2.5",
+				"de": "Behoben: Die Bereinigung der Smart-Namen läuft jetzt auch bei Instanzen, die schon 0.2.5 hatten",
+				"ru": "Исправлено: очистка smart names теперь выполняется и в экземплярах, где уже работала версия 0.2.5",
+				"pt": "Corrigido: a limpeza dos smart names agora também é executada em instâncias que já tinham a 0.2.5",
+				"nl": "Opgelost: de opschoning van smart names draait nu ook op instanties die al 0.2.5 hadden",
+				"fr": "Corrigé : le nettoyage des smart names s'exécute maintenant aussi sur les instances ayant déjà la 0.2.5",
+				"it": "Corretto: la pulizia degli smart name ora viene eseguita anche sulle istanze che avevano già la 0.2.5",
+				"es": "Corregido: la limpieza de smart names ahora también se ejecuta en instancias que ya tenían la 0.2.5",
+				"pl": "Naprawiono: czyszczenie smart names działa teraz także w instancjach, które miały już 0.2.5",
+				"uk": "Виправлено: очищення smart names тепер виконується і в екземплярах, які вже мали 0.2.5",
+				"zh-cn": "已修复:smart name 清理现在也会在已运行过 0.2.5 的实例上执行"
+			},
 			"0.2.6": {
 				"en": "Fixed: obsolete smart names from older versions are now really removed",
 				"de": "Behoben: veraltete Smart-Namen älterer Versionen werden jetzt wirklich entfernt",
