@@ -146,7 +146,16 @@
 			"common": {
 				"name": {
 					"en": "Information",
-					"de": "Informationen"
+					"de": "Informationen",
+					"ru": "Информация",
+					"pt": "Informação",
+					"nl": "Informatie",
+					"fr": "Informations",
+					"it": "Informazioni",
+					"es": "Información",
+					"pl": "Informacje",
+					"uk": "Інформація",
+					"zh-cn": "信息"
 				}
 			},
 			"native": {}
@@ -157,7 +166,16 @@
 			"common": {
 				"name": {
 					"en": "Connected to the Sofabaton X Server",
-					"de": "Mit dem Sofabaton X Server verbunden"
+					"de": "Mit dem Sofabaton X Server verbunden",
+					"ru": "Подключено к Sofabaton X Server",
+					"pt": "Ligado ao Sofabaton X Server",
+					"nl": "Verbonden met de Sofabaton X Server",
+					"fr": "Connecté au Sofabaton X Server",
+					"it": "Connesso al Sofabaton X Server",
+					"es": "Conectado al Sofabaton X Server",
+					"pl": "Połączono z Sofabaton X Server",
+					"uk": "Підключено до Sofabaton X Server",
+					"zh-cn": "已连接到 Sofabaton X Server"
 				},
 				"type": "boolean",
 				"role": "indicator.connected",
