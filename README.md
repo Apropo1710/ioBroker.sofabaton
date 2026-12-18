@@ -198,6 +198,10 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Breaking: the adapter no longer sets Alexa smart names automatically (the ioBroker repository check does not allow unknown keys in `common`). Add the states you want in the iot adapter yourself, see "Alexa" in the README. Existing smart names are left untouched. The settings "Offer activities / device power / volume as scenes", "Scene name prefix" and "Exclude from Alexa" are removed.
+
 ### 0.2.3 (2026-12-18)
 
 - Object names are now translated into all 11 admin languages (requested by the ioBroker repository review)
