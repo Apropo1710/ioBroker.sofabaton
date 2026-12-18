@@ -95,7 +95,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 
 ## 2. Adapter installieren und einrichten
 
-Solange der Adapter nicht im offiziellen ioBroker-Repository ist, wird er von GitHub installiert: Admin → Adapter → „Aus eigener URL installieren“ (GitHub-Symbol) → GitHub → `Apropo1710/ioBroker.sofabaton`. Voraussetzung: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20. Instanz anlegen, Server-URL eintragen und „Verbindung testen“.
+Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nach „Sofabaton“ suchen). Solange er nur im Beta-Repository („latest“) geführt wird, vorher in den Admin-Systemeinstellungen das Repository auf „latest“ umstellen. Voraussetzung: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20. Instanz anlegen, Server-URL eintragen und „Verbindung testen“.
 
 - **Server-URL:** z. B. `http://192.168.1.10:8480`. Per mDNS gefundene Server stehen in der Auswahlliste.
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.

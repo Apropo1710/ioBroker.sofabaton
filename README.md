@@ -120,7 +120,7 @@ Open `http://<server-ip>:8480/`. The hub should be found automatically (this is 
 
 ## 2. Install and configure the adapter
 
-Until the adapter is part of the official ioBroker repository, install it from GitHub: Admin → Adapters → "Install from custom URL" (the GitHub icon) → GitHub → `Apropo1710/ioBroker.sofabaton`. This needs Node.js ≥ 22, js-controller ≥ 6.0.11 and Admin ≥ 7.6.20. Create an instance, enter the server URL and use "Test connection".
+Install the adapter from the adapter list in ioBroker Admin (Adapters → search for "Sofabaton"). While it is only listed in the beta ("latest") repository, switch the repository to "latest" in the Admin system settings first. This needs Node.js ≥ 22, js-controller ≥ 6.0.11 and Admin ≥ 7.6.20. Create an instance, enter the server URL and use "Test connection".
 
 | Setting | Meaning |
 |---|---|

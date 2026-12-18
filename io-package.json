@@ -16,19 +16,6 @@
 				"uk": "Процес випуску: публікація в npm більше не пропускається, коли тести macOS скасовано",
 				"zh-cn": "发布流程:macOS 测试被取消时不再跳过 npm 发布"
 			},
-			"0.2.1": {
-				"en": "Fix: Alexa scene \"mute\" pressed the wrong button; Dependabot updates grouped; npm release via trusted publishing",
-				"de": "Fix: Alexa-Szene „Ton stumm“ drückte die falsche Taste; Dependabot-Updates gruppiert; npm-Veröffentlichung über Trusted Publishing",
-				"ru": "Исправление: сцена Alexa «без звука» нажимала не ту кнопку; обновления Dependabot сгруппированы; публикация в npm через Trusted Publishing",
-				"pt": "Correção: a cena Alexa «silenciar» carregava no botão errado; atualizações do Dependabot agrupadas; publicação no npm via Trusted Publishing",
-				"nl": "Fix: Alexa-scène «dempen» drukte op de verkeerde knop; Dependabot-updates gegroepeerd; npm-release via Trusted Publishing",
-				"fr": "Correction : la scène Alexa « muet » appuyait sur la mauvaise touche ; mises à jour Dependabot groupées ; publication npm via Trusted Publishing",
-				"it": "Correzione: la scena Alexa «muto» premeva il tasto sbagliato; aggiornamenti Dependabot raggruppati; pubblicazione npm tramite Trusted Publishing",
-				"es": "Corrección: la escena de Alexa «silencio» pulsaba la tecla equivocada; actualizaciones de Dependabot agrupadas; publicación en npm mediante Trusted Publishing",
-				"pl": "Poprawka: scena Alexa „wyciszenie” naciskała zły przycisk; aktualizacje Dependabot zgrupowane; publikacja w npm przez Trusted Publishing",
-				"uk": "Виправлення: сцена Alexa «без звуку» натискала не ту кнопку; оновлення Dependabot згруповано; публікація в npm через Trusted Publishing",
-				"zh-cn": "修复:Alexa“静音”场景按错了按键;Dependabot 更新已分组;通过 Trusted Publishing 发布到 npm"
-			},
 			"0.2.0": {
 				"en": "Remote buttons and Alexa scenes for volume; device power writable; smart names follow renames; faster installation from GitHub; installation guide for Raspberry Pi, Proxmox and Linux",
 				"de": "Fernbedienungstasten und Alexa-Szenen für die Lautstärke; Geräte-Ein/Aus schaltbar; Smart-Namen folgen Umbenennungen; schnellere Installation von GitHub; Installationsanleitung für Raspberry Pi, Proxmox und Linux",
@@ -41,19 +28,6 @@
 				"pl": "Przyciski pilota i sceny Alexa dla głośności; zasilanie urządzeń można przełączać; inteligentne nazwy podążają za zmianą nazw; szybsza instalacja z GitHuba; instrukcja instalacji dla Raspberry Pi, Proxmox i Linuksa",
 				"uk": "Кнопки пульта та сцени Alexa для гучності; живлення пристроїв керується; розумні імена слідують за перейменуваннями; швидше встановлення з GitHub; інструкція зі встановлення для Raspberry Pi, Proxmox і Linux",
 				"zh-cn": "音量的遥控按键和 Alexa 场景;设备电源可切换;智能名称随重命名更新;从 GitHub 安装更快;新增 Raspberry Pi、Proxmox 和 Linux 安装指南"
-			},
-			"0.1.0": {
-				"en": "First version: activities with live sync, devices with power and all commands, macros, favorites, last Wifi command press, automatic Alexa names",
-				"de": "Erste Version: Aktivitäten mit Live-Abgleich, Geräte mit Ein/Aus und allen Befehlen, Makros, Favoriten, letzter Wifi-Command-Tastendruck, automatische Alexa-Namen",
-				"ru": "Первая версия: активности с синхронизацией в реальном времени, устройства с питанием и всеми командами, макросы, избранное, последнее нажатие Wifi Command, автоматические имена для Alexa",
-				"pt": "Primeira versão: atividades com sincronização em tempo real, dispositivos com ligar/desligar e todos os comandos, macros, favoritos, último toque de Wifi Command, nomes automáticos para Alexa",
-				"nl": "Eerste versie: activiteiten met live synchronisatie, apparaten met aan/uit en alle commando's, macro's, favorieten, laatste Wifi Command-druk, automatische Alexa-namen",
-				"fr": "Première version : activités synchronisées en direct, appareils avec marche/arrêt et toutes les commandes, macros, favoris, dernier appui Wifi Command, noms Alexa automatiques",
-				"it": "Prima versione: attività con sincronizzazione in tempo reale, dispositivi con accensione e tutti i comandi, macro, preferiti, ultima pressione Wifi Command, nomi Alexa automatici",
-				"es": "Primera versión: actividades con sincronización en vivo, dispositivos con encendido y todos los comandos, macros, favoritos, última pulsación de Wifi Command, nombres de Alexa automáticos",
-				"pl": "Pierwsza wersja: aktywności z synchronizacją na żywo, urządzenia z włączaniem i wszystkimi poleceniami, makra, ulubione, ostatnie naciśnięcie Wifi Command, automatyczne nazwy Alexa",
-				"uk": "Перша версія: активності з синхронізацією в реальному часі, пристрої з живленням і всіма командами, макроси, обране, останнє натискання Wifi Command, автоматичні імена для Alexa",
-				"zh-cn": "首个版本：实时同步的活动、带电源和全部命令的设备、宏、收藏、最近一次 Wifi Command 按键、自动 Alexa 名称"
 			}
 		},
 		"titleLang": {
