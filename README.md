@@ -198,6 +198,10 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Fixed: the clean-up of obsolete smart names from 0.2.5 did not remove them. Now it does (once, at the first start).
+
 ### 0.2.5 (2026-12-18)
 
 - Removes the smart names that versions up to 0.2.3 wrote into the adapter's states (ioBroker repository check E1002), once at the first start. Add Alexa names in the iot adapter yourself.

@@ -142,7 +142,8 @@ class Sofabaton extends utils.Adapter {
 				const obj = row.value as ioBroker.StateObject | undefined;
 				if (obj?.common && "smartName" in obj.common) {
 					delete (obj.common as unknown as Record<string, unknown>).smartName;
-					await this.setObjectAsync(obj._id, obj);
+					await this.delForeignObjectAsync(obj._id);
+					await this.setForeignObjectAsync(obj._id, obj);
 					this.log.debug(`Removed obsolete smart name from ${obj._id}`);
 				}
 			}
