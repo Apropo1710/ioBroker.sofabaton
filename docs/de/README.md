@@ -139,7 +139,7 @@ Sinnvolle Datenpunkte:
 - `<hub>.devices.<Name>.power`: schaltet ein Gerät ein oder aus (nur Geräte mit Ein/Aus-Verhalten). Heißt ein Gerät wie eine Aktivität, vergib verschiedene Smart-Namen, sonst fasst der iot-Adapter beide zu einem Alexa-Gerät zusammen.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Einstellung „Tastendrücke pro Lautstärkeschritt“). Alexa findet Szenen nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
 
-Der iot-Adapter schreibt die Smart-Namen in den Datenpunkt, dieser Adapter ändert sie nie. Namen, die ältere Versionen (bis 0.2.3) automatisch gesetzt haben, bleiben bestehen. Du kannst sie im iot-Adapter ändern oder entfernen.
+Der iot-Adapter schreibt die Smart-Namen in den Datenpunkt, dieser Adapter ändert sie nie. Namen, die ältere Versionen (bis 0.2.3) automatisch gesetzt haben, werden beim Update einmalig entfernt. Lege die gewünschten im iot-Adapter neu an.
 
 ## Hilfe bei Problemen
 

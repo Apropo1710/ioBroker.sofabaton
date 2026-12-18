@@ -56,6 +56,7 @@ class Sofabaton extends utils.Adapter {
   }
   async onReady() {
     await this.setState("info.connection", false, true);
+    await this.removeLegacySmartNames();
     let baseUrl = "";
     try {
       baseUrl = (0, import_api.normalizeBaseUrl)(this.config.serverUrl || "");
@@ -87,6 +88,35 @@ class Sofabaton extends utils.Adapter {
     const poll = Number(this.config.powerPollInterval);
     if (Number.isFinite(poll) && poll > 0) {
       this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1e3);
+    }
+  }
+  /**
+   * Versions up to 0.2.3 wrote `common.smartName` on their own states. That key is not
+   * allowed in adapter objects any more, so remove what those versions left behind.
+   */
+  async removeLegacySmartNames() {
+    var _a;
+    if (this.config.smartNamesCleaned) {
+      return;
+    }
+    try {
+      const view = await this.getObjectViewAsync("system", "state", {
+        startkey: `${this.namespace}.`,
+        endkey: `${this.namespace}.\u9999`
+      });
+      for (const row of (_a = view == null ? void 0 : view.rows) != null ? _a : []) {
+        const obj = row.value;
+        if ((obj == null ? void 0 : obj.common) && "smartName" in obj.common) {
+          delete obj.common.smartName;
+          await this.setObjectAsync(obj._id, obj);
+          this.log.debug(`Removed obsolete smart name from ${obj._id}`);
+        }
+      }
+      await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+        native: { smartNamesCleaned: true }
+      });
+    } catch (error) {
+      this.log.debug(`Could not remove obsolete smart names: ${error.message}`);
     }
   }
   // ---------------------------------------------------------------- stream

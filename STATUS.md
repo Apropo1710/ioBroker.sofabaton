@@ -30,7 +30,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Alexa-Szenen für Lauter, Leiser und Stumm (Datenpunkte `remote.*`, vom Nutzer im iot-Adapter als Szenen angelegt) über Alexa-Routinen; Lauter/Leiser drücken die Taste mehrmals mit 400 ms Abstand | an der X1S bestätigt (mit den früher automatisch gesetzten Namen) |
 | Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume` | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
-| Keine automatischen Smart-Namen mehr (ab 0.2.4); der Nutzer legt sie im iot-Adapter an, bestehende Namen bleiben unangetastet | implementiert, nicht am Gerät bestätigt |
+| Keine automatischen Smart-Namen mehr (ab 0.2.4); der Nutzer legt sie im iot-Adapter an; alte Namen aus Version bis 0.2.3 entfernt der Adapter einmalig beim Update | implementiert, nicht am Gerät bestätigt |
 | Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Lautstärkeschritte | implementiert, nicht am Gerät bestätigt |
 | Umbenannte/gelöschte Aktivitäten, Geräte und Befehle werden nachgezogen bzw. entfernt; Hubs, die im Server nicht mehr registriert sind, werden entfernt | implementiert, nicht am Gerät bestätigt |
 
@@ -47,6 +47,6 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist als npm-Maintainer eingeladen (Voraussetzung für die Aufnahme), Annahme steht aus.
-- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport ist eingereicht. Der Objekt-Check hat fehlende Übersetzungen der Objektnamen (seit 0.2.3 behoben) und `smartName` in `common` (E1002) gemeldet; Letzteres setzt der Adapter ab 0.2.4 nicht mehr. Im Export des Eigentümers stehen die alten Namen noch.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport ist eingereicht. Der Objekt-Check hat fehlende Übersetzungen der Objektnamen (seit 0.2.3 behoben) und `smartName` in `common` (E1002) gemeldet; Letzteres setzt der Adapter ab 0.2.4 nicht mehr und entfernt die alten Namen einmalig beim Update.
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
