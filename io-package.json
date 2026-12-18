@@ -1,9 +1,9 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.1",
+		"version": "0.2.2",
 		"news": {
-			"NEXT": {
+			"0.2.2": {
 				"en": "Release workflow: npm deployment no longer skipped when macOS test jobs are cancelled",
 				"de": "Release-Workflow: Die npm-Veröffentlichung entfällt nicht mehr, wenn macOS-Testläufe abgebrochen werden",
 				"ru": "Рабочий процесс релиза: публикация в npm больше не пропускается при отмене тестов macOS",

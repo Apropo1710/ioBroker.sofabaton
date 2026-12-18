@@ -194,7 +194,7 @@ Alexa keeps phrases like "volume up" for the Echo itself, even with a device nam
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.2 (2026-12-18)
 
 - Release workflow: the npm deployment is no longer skipped when GitHub cancels the macOS test jobs (no runner available)
 
