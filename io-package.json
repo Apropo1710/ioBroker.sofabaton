@@ -1,9 +1,9 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.3",
+		"version": "0.2.4",
 		"news": {
-			"NEXT": {
+			"0.2.4": {
 				"en": "The adapter no longer sets Alexa smart names automatically; add the states you want in the iot adapter (see README). Existing smart names stay untouched",
 				"de": "Der Adapter setzt keine Alexa-Smart-Namen mehr automatisch; die gewünschten Datenpunkte im iot-Adapter selbst anlegen (siehe README). Bestehende Smart-Namen bleiben unangetastet",
 				"ru": "Адаптер больше не задаёт умные имена Alexa автоматически; добавьте нужные состояния в адаптере iot (см. README). Существующие умные имена не изменяются",
