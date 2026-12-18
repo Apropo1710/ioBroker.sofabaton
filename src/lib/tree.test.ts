@@ -6,7 +6,6 @@ function catalog(overrides: Partial<HubCatalog> = {}): HubCatalog {
 	return {
 		hubId: "e26a44861b45",
 		hubName: "Wohnzimmer",
-		scenes: { up: "Ton lauter", down: "Ton leiser", mute: "Ton stumm" },
 		activities: [
 			{ activity_id: 101, name: "Fernsehen", active: false },
 			{ activity_id: 102, name: "Musik hören", active: false },
@@ -56,30 +55,24 @@ describe("tree", () => {
 		expect(byId.has("e26a44861b45.lastPress.label")).to.equal(true);
 	});
 
-	it("creates remote buttons for the running activity and volume scenes for Alexa", () => {
+	it("creates remote buttons for the running activity", () => {
 		const up = byId.get("e26a44861b45.remote.volumeUp");
 		expect(up?.action).to.deep.equal({ kind: "key", hubId: "e26a44861b45", code: 0xb6, volumeStep: true });
-		expect(up?.alexa).to.deep.equal({
-			key: "e26a44861b45:remote:up",
-			group: "remote",
-			name: "Ton lauter",
-			smartType: "button",
+		expect(byId.get("e26a44861b45.remote.channelUp")?.action).to.deep.equal({
+			kind: "key",
+			hubId: "e26a44861b45",
+			code: 0xb7,
 		});
-		expect(byId.get("e26a44861b45.remote.volumeDown")?.alexa?.name).to.equal("Ton leiser");
 		const mute = byId.get("e26a44861b45.remote.mute");
 		expect(mute?.obj.common).to.include({ role: "button", type: "boolean", read: false });
-		expect(mute?.alexa?.name).to.equal("Ton stumm");
 		const volume = byId.get("e26a44861b45.remote.volume");
 		expect(volume?.obj.common).to.include({ role: "level.volume", min: 0, max: 100, write: true });
-		expect(volume?.alexa).to.equal(undefined);
-		expect(byId.get("e26a44861b45.remote.channelUp")?.alexa).to.equal(undefined);
 	});
 
-	it("creates activities as switches with an Alexa candidate", () => {
+	it("creates activities as switches", () => {
 		const active = byId.get("e26a44861b45.activities.Fernsehen.active");
 		expect(active?.obj.common).to.include({ role: "switch", write: true, type: "boolean" });
 		expect(active?.action).to.deep.equal({ kind: "activity", hubId: "e26a44861b45", activityId: 101 });
-		expect(active?.alexa).to.deep.equal({ key: "e26a44861b45:a101", group: "activities", name: "Fernsehen" });
 		expect(byId.has("e26a44861b45.activities.Musik_hoeren.active")).to.equal(true);
 	});
 
@@ -98,13 +91,17 @@ describe("tree", () => {
 		});
 	});
 
-	it("offers power to Alexa only for devices with a power behaviour", () => {
+	it("makes device power writable only for devices with a power behaviour", () => {
 		const tv = byId.get("e26a44861b45.devices.Fernseher.power");
 		const light = byId.get("e26a44861b45.devices.Licht.power");
-		expect(tv?.alexa?.key).to.equal("e26a44861b45:d1");
 		expect(tv?.obj.common).to.include({ write: true });
-		expect(light?.alexa).to.equal(undefined);
 		expect(light?.obj.common).to.include({ write: false });
+	});
+
+	it("never sets a smart name itself", () => {
+		for (const { id, obj } of tree.objects) {
+			expect(obj.common, id).to.not.have.property("smartName");
+		}
 	});
 
 	it("creates command buttons", () => {

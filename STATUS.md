@@ -27,11 +27,11 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt (am Testgerät sind keine Favoriten eingerichtet) |
 | Geräte mit allen Befehlen als Knöpfe | an der X1S bestätigt |
 | Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | an der X1S bestätigt (Vu+ ein und aus, Zustand stimmt) |
-| Alexa-Szenen „Ton lauter“, „Ton leiser“ und „Ton stumm“ über Alexa-Routinen; drücken die Taste in der laufenden Aktivität mehrmals mit 400 ms Abstand | an der X1S bestätigt |
+| Alexa-Szenen für Lauter, Leiser und Stumm (Datenpunkte `remote.*`, vom Nutzer im iot-Adapter als Szenen angelegt) über Alexa-Routinen; Lauter/Leiser drücken die Taste mehrmals mit 400 ms Abstand | an der X1S bestätigt (mit den früher automatisch gesetzten Namen) |
 | Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume` | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
-| Smart-Namen für Aktivitäten, Geräte-Ein/Aus und Lautstärke, abschaltbar je Gruppe und einzeln; vom Nutzer geänderte Smart-Namen bleiben unangetastet, unveränderte folgen Umbenennungen; Geräte mit dem Namen einer Aktivität bekommen „<Name> Gerät“ | implementiert, nicht am Gerät bestätigt |
-| Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Alexa-Ausnahmen | implementiert, nicht am Gerät bestätigt |
+| Keine automatischen Smart-Namen mehr (ab 0.2.4); der Nutzer legt sie im iot-Adapter an, bestehende Namen bleiben unangetastet | implementiert, nicht am Gerät bestätigt |
+| Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Lautstärkeschritte | implementiert, nicht am Gerät bestätigt |
 | Umbenannte/gelöschte Aktivitäten, Geräte und Befehle werden nachgezogen bzw. entfernt; Hubs, die im Server nicht mehr registriert sind, werden entfernt | implementiert, nicht am Gerät bestätigt |
 
 ## Bekannte Einschränkungen
@@ -47,6 +47,6 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist als npm-Maintainer eingeladen (Voraussetzung für die Aufnahme), Annahme steht aus.
-- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport wurde eingereicht. Der Objekt-Check meldet `smartName` in `common` als nicht unterstützt (Frage an den Betreuer offen); die fehlenden Übersetzungen der Objektnamen sind in 0.2.3 (noch nicht veröffentlicht) behoben.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories, Prüfung durch einen Betreuer). Objektexport ist eingereicht. Der Objekt-Check hat fehlende Übersetzungen der Objektnamen (seit 0.2.3 behoben) und `smartName` in `common` (E1002) gemeldet; Letzteres setzt der Adapter ab 0.2.4 nicht mehr. Im Export des Eigentümers stehen die alten Namen noch.
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.

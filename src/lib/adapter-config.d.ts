@@ -11,18 +11,8 @@ declare global {
 			reconnectInterval: number;
 			/** Device power poll interval in seconds, 0 = off */
 			powerPollInterval: number;
-			/** Offer activities to Alexa */
-			alexaActivities: boolean;
-			/** Offer device power to Alexa */
-			alexaDevices: boolean;
-			/** Offer volume up/down/mute to Alexa as scenes */
-			alexaRemote: boolean;
-			/** Prefix of the scene names, empty = "Ton"/"TV" */
-			alexaRemoteName: string;
 			/** Volume button presses per 10 % change */
 			volumeSteps: number;
-			/** Excluded keys `<hubId>:a<id>` / `<hubId>:d<id>` */
-			alexaExcluded: string[];
 		}
 	}
 }

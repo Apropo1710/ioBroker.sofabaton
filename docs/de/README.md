@@ -1,6 +1,6 @@
 # ioBroker.sofabaton – Anleitung auf Deutsch
 
-Steuert Sofabaton-Hubs (X1, X1S, X2) aus ioBroker: Aktivitäten starten und beenden, Geräte ein- und ausschalten, alle Befehle, Makros und Favoriten senden. Was an der Fernbedienung passiert, erscheint sofort in ioBroker. Aktivitäten und Geräte-Ein/Aus werden automatisch für Alexa (iot-Adapter) angeboten.
+Steuert Sofabaton-Hubs (X1, X1S, X2) aus ioBroker: Aktivitäten starten und beenden, Geräte ein- und ausschalten, alle Befehle, Makros und Favoriten senden. Was an der Fernbedienung passiert, erscheint sofort in ioBroker. Aktivitäten, Geräte-Ein/Aus und die Lautstärketasten lassen sich im iot-Adapter für Alexa freigeben (siehe „Alexa“).
 
 Der Adapter spricht nicht direkt mit dem Hub, sondern mit dem **Sofabaton X Server** von m3tac0de (Docker-Container, MIT-Lizenz). Getestet mit einer X1S.
 
@@ -101,8 +101,7 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen).
-- **Alexa:** Aktivitäten und Geräte-Ein/Aus anbieten, einzelne Einträge ausnehmen.
-- **Lauter/Leiser/Stumm als Alexa-Szenen anbieten:** legt die Szenen „Ton lauter“, „Ton leiser“ und „Ton stumm“ an (Namensanfang einstellbar). Sie drücken die Taste in der laufenden Aktivität, Lauter und Leiser mehrmals (Anzahl einstellbar, Standard 3). Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene „Ton lauter“ aktivieren. Die Szenen findet Alexa nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
+- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (Standard 3), auch je 10 % Änderung von `remote.volume`.
 
 ## Datenpunkte (Auszug)
 
@@ -124,9 +123,23 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 ## Wichtig
 
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
-- Im iot-Adapter geänderte Smart-Namen überschreibt der Adapter nie.
-- Heißt ein Gerät wie eine Aktivität (z. B. „FireTV“), bekommt das Gerät für Alexa den Namen „FireTV Gerät“. Sonst würde der iot-Adapter beide zu einem Alexa-Gerät zusammenfassen.
-- Alexa (iot-Adapter, V3) kennt für Ein/Aus keinen Typ „Fernseher“. Aktivitäten und Geräte erscheinen deshalb als Steckdose; das ändert nur das Symbol in der Alexa-App.
+- Der Adapter setzt keine Alexa-Namen selbst. Du legst im iot-Adapter fest, was Alexa bekommt (siehe „Alexa“).
+
+## Alexa
+
+Smart-Namen legst du im iot-Adapter an, damit in Alexa nichts auftaucht, was du nicht wolltest:
+
+1. In den Einstellungen deiner iot-Instanz den Reiter für Smart-Namen (Alexa) öffnen und den gewünschten Datenpunkt hinzufügen.
+2. Den Namen eintragen, den Alexa verwenden soll, z. B. „Fernsehen“.
+3. In der Alexa-App „Alexa, suche Geräte“ sagen, bei Szenen die Szenen-Suche benutzen (siehe unten).
+
+Sinnvolle Datenpunkte:
+
+- `<hub>.activities.<Name>.active`: startet oder beendet eine Aktivität („Alexa, schalte Fernsehen ein“). Alexa (iot-Adapter, V3) kennt für Ein/Aus keinen Typ „Fernseher“, die Aktivität erscheint deshalb als Steckdose; das ändert nur das Symbol in der Alexa-App.
+- `<hub>.devices.<Name>.power`: schaltet ein Gerät ein oder aus (nur Geräte mit Ein/Aus-Verhalten). Heißt ein Gerät wie eine Aktivität, vergib verschiedene Smart-Namen, sonst fasst der iot-Adapter beide zu einem Alexa-Gerät zusammen.
+- `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Einstellung „Tastendrücke pro Lautstärkeschritt“). Alexa findet Szenen nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
+
+Der iot-Adapter schreibt die Smart-Namen in den Datenpunkt, dieser Adapter ändert sie nie. Namen, die ältere Versionen (bis 0.2.3) automatisch gesetzt haben, bleiben bestehen. Du kannst sie im iot-Adapter ändern oder entfernen.
 
 ## Hilfe bei Problemen
 

@@ -123,12 +123,7 @@
 		"token": "",
 		"reconnectInterval": 5,
 		"powerPollInterval": 300,
-		"alexaActivities": true,
-		"alexaDevices": true,
-		"alexaRemote": true,
-		"alexaRemoteName": "",
-		"volumeSteps": 3,
-		"alexaExcluded": []
+		"volumeSteps": 3
 	},
 	"objects": [],
 	"instanceObjects": [
