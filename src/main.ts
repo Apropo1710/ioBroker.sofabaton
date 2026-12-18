@@ -126,6 +126,15 @@ class Sofabaton extends utils.Adapter {
 		}
 	}
 
+	/**
+	 * Run a promise in the background and log a failure instead of leaving it unhandled.
+	 *
+	 * @param task - the running promise
+	 */
+	private detach(task: Promise<unknown>): void {
+		task.catch((error: unknown) => this.log.debug(`Background task failed: ${(error as Error).message}`));
+	}
+
 	/** ioBroker never updates objects that already exist, so bring the translated names up to date. */
 	private async updateInstanceObjectNames(): Promise<void> {
 		for (const [id, name] of Object.entries(INSTANCE_NAMES)) {
@@ -174,7 +183,7 @@ class Sofabaton extends utils.Adapter {
 	private onStreamOpen(): void {
 		this.streamConnected = true;
 		this.log.info("Connected to the Sofabaton X Server event stream");
-		void this.setState("info.connection", true, true);
+		this.detach(this.setState("info.connection", true, true));
 		this.scheduleReconcile(0);
 	}
 
@@ -186,10 +195,10 @@ class Sofabaton extends utils.Adapter {
 		} else {
 			this.log.debug(`Sofabaton X Server not reachable (${reason}); retrying`);
 		}
-		void this.setState("info.connection", false, true);
+		this.detach(this.setState("info.connection", false, true));
 		for (const hub of this.hubs.values()) {
 			hub.lastSeq = null;
-			void this.setStateChangedAsync(`${hub.key}.info.connected`, false, true);
+			this.detach(this.setStateChangedAsync(`${hub.key}.info.connected`, false, true));
 		}
 	}
 
@@ -213,7 +222,7 @@ class Sofabaton extends utils.Adapter {
 				this.onServerEvent(message.hub_id, message.kind);
 				return;
 			case "press":
-				void this.onPress(message);
+				this.detach(this.onPress(message));
 				return;
 			case "dropped":
 				this.log.debug(`Event stream dropped ${message.count} messages; resynchronising`);
@@ -243,7 +252,7 @@ class Sofabaton extends utils.Adapter {
 				const raw = payload.activity_id;
 				const id = typeof raw === "number" ? raw : raw == null ? null : Number(raw);
 				const name = typeof payload.name === "string" ? payload.name : null;
-				void this.applyRunning(hub, Number.isFinite(id) ? id : null, name);
+				this.detach(this.applyRunning(hub, Number.isFinite(id) ? id : null, name));
 				this.schedulePowerRefresh(hub, 10000);
 				return;
 			}
@@ -255,14 +264,14 @@ class Sofabaton extends utils.Adapter {
 				if (payload.ready) {
 					this.scheduleHubReload(hub, 500);
 				} else {
-					void this.refreshStatus(hub);
+					this.detach(this.refreshStatus(hub));
 				}
 				return;
 			case "hub_state":
 			case "app_state":
 			case "status_changed":
 			case "ota":
-				void this.refreshStatus(hub);
+				this.detach(this.refreshStatus(hub));
 				return;
 			default:
 				return;
@@ -276,7 +285,7 @@ class Sofabaton extends utils.Adapter {
 		const hub = this.hubs.get(hubId);
 		if ((kind === "hub_disabled" || kind === "hub_removed") && hub) {
 			hub.enabled = false;
-			void this.applyStatus(hub, { hub_id: hubId, enabled: false, status: null });
+			this.detach(this.applyStatus(hub, { hub_id: hubId, enabled: false, status: null }));
 		}
 		if (
 			["hub_added", "hub_removed", "hub_enabled", "hub_disabled", "hub_rekeyed", "hub_host_changed"].includes(
@@ -320,7 +329,7 @@ class Sofabaton extends utils.Adapter {
 		}
 		this.reconcileTimer = this.setTimeout(() => {
 			this.reconcileTimer = null;
-			void this.reconcileAll();
+			this.detach(this.reconcileAll());
 		}, delayMs);
 	}
 
@@ -456,7 +465,7 @@ class Sofabaton extends utils.Adapter {
 		}
 		hub.reloadTimer = this.setTimeout(() => {
 			hub.reloadTimer = null;
-			void this.loadHub(hub);
+			this.detach(this.loadHub(hub));
 		}, delayMs);
 	}
 
@@ -753,13 +762,13 @@ class Sofabaton extends utils.Adapter {
 		}
 		hub.powerTimer = this.setTimeout(() => {
 			hub.powerTimer = null;
-			void this.refreshPower(hub);
+			this.detach(this.refreshPower(hub));
 		}, delayMs);
 	}
 
 	private pollAllPower(): void {
 		for (const hub of this.hubs.values()) {
-			void this.refreshPower(hub);
+			this.detach(this.refreshPower(hub));
 		}
 	}
 
@@ -954,7 +963,7 @@ class Sofabaton extends utils.Adapter {
 	 * @param hub - hub runtime
 	 */
 	private scheduleStatusCheck(hub: HubRuntime): void {
-		this.setTimeout(() => void this.refreshStatus(hub), 4000);
+		this.setTimeout(() => this.detach(this.refreshStatus(hub)), 4000);
 	}
 
 	private reportControlError(hub: HubRuntime, relative: string, error: unknown): void {
