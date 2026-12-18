@@ -23,6 +23,7 @@ import {
 } from "./lib/api";
 import { discoverServers } from "./lib/discovery";
 import { EventStream, type HubEventMessage, type PressMessage, type StreamMessage } from "./lib/events";
+import { INSTANCE_NAMES } from "./lib/instance-names";
 import { hubSegment } from "./lib/naming";
 import type { Timers } from "./lib/timers";
 import { KEY_REPEAT_MS, planVolume } from "./lib/volume";
@@ -86,6 +87,7 @@ class Sofabaton extends utils.Adapter {
 	private async onReady(): Promise<void> {
 		await this.setState("info.connection", false, true);
 		await this.removeLegacySmartNames();
+		await this.updateInstanceObjectNames();
 
 		let baseUrl = "";
 		try {
@@ -121,6 +123,17 @@ class Sofabaton extends utils.Adapter {
 		const poll = Number(this.config.powerPollInterval);
 		if (Number.isFinite(poll) && poll > 0) {
 			this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1000);
+		}
+	}
+
+	/** ioBroker never updates objects that already exist, so bring the translated names up to date. */
+	private async updateInstanceObjectNames(): Promise<void> {
+		for (const [id, name] of Object.entries(INSTANCE_NAMES)) {
+			try {
+				await this.extendObjectAsync(id, { common: { name } });
+			} catch (error) {
+				this.log.debug(`Could not update the name of ${id}: ${(error as Error).message}`);
+			}
 		}
 	}
 

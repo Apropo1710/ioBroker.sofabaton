@@ -25,6 +25,7 @@ var utils = __toESM(require("@iobroker/adapter-core"));
 var import_api = require("./lib/api");
 var import_discovery = require("./lib/discovery");
 var import_events = require("./lib/events");
+var import_instance_names = require("./lib/instance-names");
 var import_naming = require("./lib/naming");
 var import_volume = require("./lib/volume");
 var import_tree = require("./lib/tree");
@@ -57,6 +58,7 @@ class Sofabaton extends utils.Adapter {
   async onReady() {
     await this.setState("info.connection", false, true);
     await this.removeLegacySmartNames();
+    await this.updateInstanceObjectNames();
     let baseUrl = "";
     try {
       baseUrl = (0, import_api.normalizeBaseUrl)(this.config.serverUrl || "");
@@ -88,6 +90,16 @@ class Sofabaton extends utils.Adapter {
     const poll = Number(this.config.powerPollInterval);
     if (Number.isFinite(poll) && poll > 0) {
       this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1e3);
+    }
+  }
+  /** ioBroker never updates objects that already exist, so bring the translated names up to date. */
+  async updateInstanceObjectNames() {
+    for (const [id, name] of Object.entries(import_instance_names.INSTANCE_NAMES)) {
+      try {
+        await this.extendObjectAsync(id, { common: { name } });
+      } catch (error) {
+        this.log.debug(`Could not update the name of ${id}: ${error.message}`);
+      }
     }
   }
   /**
