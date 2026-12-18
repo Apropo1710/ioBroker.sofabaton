@@ -136,4 +136,15 @@ describe("tree", () => {
 			obsoleteIds(["e26a44861b45.activities.Fernsehen.active", "e26a44861b45.devices.Fernseher.power"], partial),
 		).to.deep.equal([]);
 	});
+
+	it("translates every fixed object name into all 11 languages", () => {
+		const languages = ["en", "de", "ru", "pt", "nl", "fr", "it", "es", "pl", "uk", "zh-cn"];
+		const tree = buildHubTree(catalog());
+		for (const { id, obj } of tree.objects) {
+			const name = obj.common?.name;
+			if (typeof name === "object") {
+				expect(Object.keys(name).sort(), id).to.deep.equal([...languages].sort());
+			}
+		}
+	});
 });
