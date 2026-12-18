@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.sofabaton
 
-Adapterversion **0.2.0** (auf npm veröffentlicht) · Branch **`main`**
+Adapterversion **0.2.2** (auf npm veröffentlicht) · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 
@@ -8,7 +8,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Steuert Sofabaton-Hubs über den „Sofabaton X Server“ (Docker `m3tac0de/sofabaton-x-server`, API 1, getestet gegen Server 0.3.0).
 - Installationsanleitung (README, `docs/de/README.md`): Server auf Raspberry Pi, Linux, Proxmox (VM/LXC) und Synology; nur die Synology-Variante ist am Gerät erprobt.
-- Installation in ioBroker: Admin → Adapter → „Aus eigener URL installieren“ → GitHub → `Apropo1710/ioBroker.sofabaton`.
+- Installation in ioBroker: Adapterliste in Admin (Repository „latest“), sobald die Aufnahme angenommen ist; bis dahin nur Admin → „Aus eigener URL installieren“ → GitHub.
 - Voraussetzungen: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20.
 - Testgerät: Sofabaton X1S. X1 und X2 laufen über dieselbe API, sind aber ungetestet.
 
@@ -46,7 +46,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 ## Offene Punkte
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
-- npm: Trusted Publisher ist eingetragen (Workflow `test-and-release.yml`) und wird erst durch den ersten Release per OIDC bestätigt; der Deploy-Job nutzt keinen Token mehr. Der nächste Release (0.2.1) muss bis zum 19.12. erfolgen, sonst verfällt der Eintrag.
-- Antrag auf Aufnahme ins ioBroker-Repository (Latest).
+- npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist als npm-Maintainer eingeladen (Voraussetzung für die Aufnahme), Annahme steht aus.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest) ist in Vorbereitung.
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
