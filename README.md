@@ -183,7 +183,7 @@ Useful states:
 - `<hub>.devices.<name>.power`: switches a device on or off (only devices with a power behaviour). If a device has the same name as an activity, give them different smart names, because the iot adapter merges states with the same smart name into one Alexa device.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` and `<hub>.remote.mute`: add them as scenes (type "scene"/button). Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so create an Alexa routine for each scene with your own phrase (for example "TV louder" → activate the scene). The buttons act on the running activity, so they work for every activity. `volumeUp` and `volumeDown` press the button several times per trigger (setting "Presses per volume step"). Alexa does not pick up scenes with "Alexa, discover devices"; run the scene search in the Alexa app instead (add a device and choose the type "Scene").
 
-Smart names are written by the iot adapter into the state itself and are never changed by this adapter. Names that older versions of this adapter (up to 0.2.3) set automatically stay as they are; you can change or remove them in the iot adapter.
+Smart names are written by the iot adapter into the state itself and are never changed by this adapter. Names that older versions of this adapter (up to 0.2.3) set automatically are removed once when you update; add the ones you want again in the iot adapter.
 
 ## Troubleshooting
 
@@ -198,6 +198,11 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Removes the smart names that versions up to 0.2.3 wrote into the adapter's states (ioBroker repository check E1002), once at the first start. Add Alexa names in the iot adapter yourself.
+- Translated the names of the `info` objects into all languages (ioBroker repository check E6001).
+
 ### 0.2.4 (2026-12-18)
 
 - Breaking: the adapter no longer sets Alexa smart names automatically (the ioBroker repository check does not allow unknown keys in `common`). Add the states you want in the iot adapter yourself, see "Alexa" in the README. Existing smart names are left untouched. The settings "Offer activities / device power / volume as scenes", "Scene name prefix" and "Exclude from Alexa" are removed.

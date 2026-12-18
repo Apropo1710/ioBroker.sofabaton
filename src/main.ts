@@ -85,6 +85,7 @@ class Sofabaton extends utils.Adapter {
 
 	private async onReady(): Promise<void> {
 		await this.setState("info.connection", false, true);
+		await this.removeLegacySmartNames();
 
 		let baseUrl = "";
 		try {
@@ -120,6 +121,37 @@ class Sofabaton extends utils.Adapter {
 		const poll = Number(this.config.powerPollInterval);
 		if (Number.isFinite(poll) && poll > 0) {
 			this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1000);
+		}
+	}
+
+	/**
+	 * Versions up to 0.2.3 wrote `common.smartName` on their own states. That key is not
+	 * allowed in adapter objects any more, so remove what those versions left behind.
+	 */
+	private async removeLegacySmartNames(): Promise<void> {
+		// One time only: later smart names belong to the user (set in the iot adapter).
+		if (this.config.smartNamesCleaned) {
+			return;
+		}
+		try {
+			const view = await this.getObjectViewAsync("system", "state", {
+				startkey: `${this.namespace}.`,
+				endkey: `${this.namespace}.\u9999`,
+			});
+			for (const row of view?.rows ?? []) {
+				const obj = row.value as ioBroker.StateObject | undefined;
+				if (obj?.common && "smartName" in obj.common) {
+					delete (obj.common as unknown as Record<string, unknown>).smartName;
+					await this.setObjectAsync(obj._id, obj);
+					this.log.debug(`Removed obsolete smart name from ${obj._id}`);
+				}
+			}
+			// Saving the instance settings restarts the adapter once; the cleanup is then skipped.
+			await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
+				native: { smartNamesCleaned: true },
+			});
+		} catch (error) {
+			this.log.debug(`Could not remove obsolete smart names: ${(error as Error).message}`);
 		}
 	}
 
