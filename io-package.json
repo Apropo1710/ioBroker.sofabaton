@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.7",
+		"version": "0.2.8",
 		"news": {
+			"0.2.8": {
+				"en": "Fixed: the translated names of the info objects are now updated on existing instances",
+				"de": "Behoben: Die übersetzten Namen der Info-Objekte werden jetzt auch bei bestehenden Instanzen aktualisiert",
+				"ru": "Исправлено: переведённые имена объектов info теперь обновляются и в существующих экземплярах",
+				"pt": "Corrigido: os nomes traduzidos dos objetos info agora também são atualizados em instâncias existentes",
+				"nl": "Opgelost: de vertaalde namen van de info-objecten worden nu ook bij bestaande instanties bijgewerkt",
+				"fr": "Corrigé : les noms traduits des objets info sont maintenant aussi mis à jour sur les instances existantes",
+				"it": "Corretto: i nomi tradotti degli oggetti info vengono ora aggiornati anche sulle istanze esistenti",
+				"es": "Corregido: los nombres traducidos de los objetos info ahora también se actualizan en instancias existentes",
+				"pl": "Naprawiono: przetłumaczone nazwy obiektów info są teraz aktualizowane także w istniejących instancjach",
+				"uk": "Виправлено: перекладені назви об'єктів info тепер оновлюються і в наявних екземплярах",
+				"zh-cn": "已修复:info 对象的翻译名称现在也会在现有实例上更新"
+			},
 			"0.2.7": {
 				"en": "Fixed: the smart name clean-up now also runs on instances that already ran 0.2.5",
 				"de": "Behoben: Die Bereinigung der Smart-Namen läuft jetzt auch bei Instanzen, die schon 0.2.5 hatten",
@@ -80,19 +93,6 @@
 				"pl": "Przepływ wydania: publikacja w npm nie jest już pomijana, gdy testy macOS zostaną anulowane",
 				"uk": "Процес випуску: публікація в npm більше не пропускається, коли тести macOS скасовано",
 				"zh-cn": "发布流程:macOS 测试被取消时不再跳过 npm 发布"
-			},
-			"0.2.0": {
-				"en": "Remote buttons and Alexa scenes for volume; device power writable; smart names follow renames; faster installation from GitHub; installation guide for Raspberry Pi, Proxmox and Linux",
-				"de": "Fernbedienungstasten und Alexa-Szenen für die Lautstärke; Geräte-Ein/Aus schaltbar; Smart-Namen folgen Umbenennungen; schnellere Installation von GitHub; Installationsanleitung für Raspberry Pi, Proxmox und Linux",
-				"ru": "Кнопки пульта и сцены Alexa для громкости; питание устройств управляемо; умные имена следуют переименованиям; более быстрая установка с GitHub; инструкция по установке для Raspberry Pi, Proxmox и Linux",
-				"pt": "Botões do controlo remoto e cenas Alexa para o volume; energia dos dispositivos controlável; nomes inteligentes acompanham renomeações; instalação mais rápida a partir do GitHub; guia de instalação para Raspberry Pi, Proxmox e Linux",
-				"nl": "Afstandsbedieningstoetsen en Alexa-scènes voor het volume; apparaatstroom schakelbaar; slimme namen volgen hernoemingen; snellere installatie vanaf GitHub; installatiehandleiding voor Raspberry Pi, Proxmox en Linux",
-				"fr": "Touches de télécommande et scènes Alexa pour le volume ; alimentation des appareils commutable ; les noms intelligents suivent les renommages ; installation plus rapide depuis GitHub ; guide d'installation pour Raspberry Pi, Proxmox et Linux",
-				"it": "Tasti del telecomando e scene Alexa per il volume; alimentazione dei dispositivi controllabile; i nomi smart seguono le rinominazioni; installazione più rapida da GitHub; guida all'installazione per Raspberry Pi, Proxmox e Linux",
-				"es": "Botones del mando y escenas de Alexa para el volumen; encendido de dispositivos controlable; los nombres inteligentes siguen los cambios de nombre; instalación más rápida desde GitHub; guía de instalación para Raspberry Pi, Proxmox y Linux",
-				"pl": "Przyciski pilota i sceny Alexa dla głośności; zasilanie urządzeń można przełączać; inteligentne nazwy podążają za zmianą nazw; szybsza instalacja z GitHuba; instrukcja instalacji dla Raspberry Pi, Proxmox i Linuksa",
-				"uk": "Кнопки пульта та сцени Alexa для гучності; живлення пристроїв керується; розумні імена слідують за перейменуваннями; швидше встановлення з GitHub; інструкція зі встановлення для Raspberry Pi, Proxmox і Linux",
-				"zh-cn": "音量的遥控按键和 Alexa 场景;设备电源可切换;智能名称随重命名更新;从 GitHub 安装更快;新增 Raspberry Pi、Proxmox 和 Linux 安装指南"
 			}
 		},
 		"titleLang": {
