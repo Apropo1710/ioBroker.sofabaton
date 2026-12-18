@@ -161,7 +161,7 @@
 		"serverUrl": "",
 		"token": "",
 		"reconnectInterval": 5,
-		"smartNamesCleaned": false,
+		"legacySmartNamesRemoved": false,
 		"powerPollInterval": 300,
 		"volumeSteps": 3
 	},

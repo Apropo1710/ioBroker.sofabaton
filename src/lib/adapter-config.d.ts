@@ -9,7 +9,7 @@ declare global {
 			token: string;
 			/** First reconnect delay in seconds */
 			reconnectInterval: number;
-			smartNamesCleaned: boolean;
+			legacySmartNamesRemoved: boolean;
 			/** Device power poll interval in seconds, 0 = off */
 			powerPollInterval: number;
 			/** Volume button presses per 10 % change */

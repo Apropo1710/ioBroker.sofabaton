@@ -130,7 +130,7 @@ class Sofabaton extends utils.Adapter {
 	 */
 	private async removeLegacySmartNames(): Promise<void> {
 		// One time only: later smart names belong to the user (set in the iot adapter).
-		if (this.config.smartNamesCleaned) {
+		if (this.config.legacySmartNamesRemoved) {
 			return;
 		}
 		try {
@@ -149,7 +149,7 @@ class Sofabaton extends utils.Adapter {
 			}
 			// Saving the instance settings restarts the adapter once; the cleanup is then skipped.
 			await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
-				native: { smartNamesCleaned: true },
+				native: { legacySmartNamesRemoved: true },
 			});
 		} catch (error) {
 			this.log.debug(`Could not remove obsolete smart names: ${(error as Error).message}`);
