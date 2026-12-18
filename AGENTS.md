@@ -10,7 +10,7 @@ ioBroker-Adapter für Sofabaton-Hubs (X1, X1S, X2), der ausschließlich die REST
 
 - **`STATUS.md` ist die einzige Statusdatei.** Keine weiteren Status-, Plan-, Übergabe-, TODO- oder Notizdateien anlegen, auch nicht „vorübergehend“. Die CI schlägt fehl, wenn eine solche Datei auftaucht.
 - `STATUS.md` beschreibt den aktuellen Stand, nicht den Weg dorthin. Bei jeder Änderung am Funktionsstand im **selben** Pull Request aktualisieren. Keine Commit-Hashes, Run-IDs oder Uhrzeiten eintragen.
-- Weitere Dokumentation nur hier: `README.md` (Englisch, Pflicht für das offizielle ioBroker-Repository) und `docs/de/README.md` (Anleitung auf Deutsch).
+- Weitere Dokumentation nur hier: `README.md` (Englisch, Pflicht für das offizielle ioBroker-Repository), `CHANGELOG_OLD.md` (ältere Changelog-Einträge, vom ioBroker-Check empfohlen) und `docs/de/README.md` (Anleitung auf Deutsch).
 - Was nicht mehr stimmt, wird korrigiert oder gelöscht – nicht ergänzt oder „als veraltet markiert“.
 
 ## Arbeitsablauf
