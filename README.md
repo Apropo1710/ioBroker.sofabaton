@@ -198,6 +198,10 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Fixed: the translated names of the `info` objects are now also updated on existing instances (ioBroker repository check E6001).
+
 ### 0.2.7 (2026-12-18)
 
 - Fixed: instances that had already run 0.2.5 skipped the smart name clean-up; it now runs once more.
