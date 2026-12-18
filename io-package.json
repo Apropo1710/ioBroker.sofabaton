@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.4",
+		"version": "0.2.5",
 		"news": {
+			"0.2.5": {
+				"en": "Removes obsolete smart names set by older versions; translated the info objects",
+				"de": "Entfernt veraltete Smart-Namen älterer Versionen; Info-Objekte übersetzt",
+				"ru": "Удаляет устаревшие smart names старых версий; переведены объекты info",
+				"pt": "Remove smart names obsoletos de versões antigas; objetos info traduzidos",
+				"nl": "Verwijdert verouderde smart names van oudere versies; info-objecten vertaald",
+				"fr": "Supprime les smart names obsolètes des anciennes versions ; objets info traduits",
+				"it": "Rimuove gli smart name obsoleti delle versioni precedenti; oggetti info tradotti",
+				"es": "Elimina smart names obsoletos de versiones antiguas; objetos info traducidos",
+				"pl": "Usuwa przestarzałe smart names ze starszych wersji; przetłumaczono obiekty info",
+				"uk": "Видаляє застарілі smart names старих версій; перекладено об'єкти info",
+				"zh-cn": "删除旧版本遗留的过时 smart name;已翻译 info 对象"
+			},
 			"0.2.4": {
 				"en": "The adapter no longer sets Alexa smart names automatically; add the states you want in the iot adapter (see README). Existing smart names stay untouched",
 				"de": "Der Adapter setzt keine Alexa-Smart-Namen mehr automatisch; die gewünschten Datenpunkte im iot-Adapter selbst anlegen (siehe README). Bestehende Smart-Namen bleiben unangetastet",
