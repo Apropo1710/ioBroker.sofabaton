@@ -39,7 +39,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 - Der Hub erlaubt nur eine Verbindung: Solange die Sofabaton-App über den Server verbunden ist (`info.mode` = `observe`), kann ioBroker nur lesen.
 - Normale IR-Tastendrücke meldet der Hub nicht; nur Tasten mit zugewiesenem Wifi Command erscheinen in `lastPress`.
 - Der Ein/Aus-Zustand eines Geräts wird nicht als Event gemeldet, sondern gelesen.
-- Alexa V3 im iot-Adapter hat keinen TV-Typ; Aktivitäten und Geräte-Ein/Aus erscheinen als Steckdose.
+- Alexa V3 im iot-Adapter hat keinen TV-Typ. Aktivitäten und „Alle aus“ legt der Nutzer im iot-Adapter als Szene (Knopf) an, Geräte-Ein/Aus erscheint als Steckdose.
 - Der Hub kennt keine absolute Lautstärke und keinen Stumm-Zustand; `remote.volume` und `remote.mute` drücken nur Tasten.
 - Alexa leitet „<Name> lauter“ auch bei einem Lautsprecher-Gerät nicht an iot weiter, sondern regelt das Echo (am Gerät geprüft). Deshalb Szenen plus Alexa-Routinen.
 

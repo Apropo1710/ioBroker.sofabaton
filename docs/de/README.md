@@ -135,7 +135,8 @@ Smart-Namen legst du im iot-Adapter an, damit in Alexa nichts auftaucht, was du 
 
 Sinnvolle Datenpunkte:
 
-- `<hub>.activities.<Name>.active`: startet oder beendet eine Aktivität („Alexa, schalte Fernsehen ein“). Alexa (iot-Adapter, V3) kennt für Ein/Aus keinen Typ „Fernseher“, die Aktivität erscheint deshalb als Steckdose; das ändert nur das Symbol in der Alexa-App.
+- `<hub>.activities.<Name>.active`: startet eine Aktivität. Als Szene hinzufügen (Typ „Szene (Knopf)“): Alexa bestätigt mit einem kurzen Ton, und „Alexa, Fernsehen an“ startet die Aktivität. Eine Sofabaton-Aktivität hat kein eigenes „Aus“: Man beendet sie durch Start einer anderen Aktivität oder mit `<hub>.allOff`.
+- `<hub>.allOff`: beendet die laufende Aktivität. Ebenfalls als Szene hinzufügen (z. B. „Alles aus“).
 - `<hub>.devices.<Name>.power`: schaltet ein Gerät ein oder aus (nur Geräte mit Ein/Aus-Verhalten). Heißt ein Gerät wie eine Aktivität, vergib verschiedene Smart-Namen, sonst fasst der iot-Adapter beide zu einem Alexa-Gerät zusammen.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Einstellung „Tastendrücke pro Lautstärkeschritt“). Alexa findet Szenen nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
 
