@@ -389,6 +389,19 @@ const T = {
     uk: "\u0410\u043A\u0442\u0438\u0432\u043D\u0456\u0441\u0442\u044C \u0437\u0430\u043F\u0443\u0449\u0435\u043D\u043E",
     "zh-cn": "\u6D3B\u52A8\u8FD0\u884C\u4E2D"
   },
+  startActivity: {
+    en: "Start activity",
+    de: "Aktivit\xE4t starten",
+    ru: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u0430\u043A\u0442\u0438\u0432\u043D\u043E\u0441\u0442\u044C",
+    pt: "Iniciar atividade",
+    nl: "Activiteit starten",
+    fr: "D\xE9marrer l'activit\xE9",
+    it: "Avvia attivit\xE0",
+    es: "Iniciar actividad",
+    pl: "Uruchom aktywno\u015B\u0107",
+    uk: "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0438 \u0430\u043A\u0442\u0438\u0432\u043D\u0456\u0441\u0442\u044C",
+    "zh-cn": "\u542F\u52A8\u6D3B\u52A8"
+  },
   macros: {
     en: "Macros",
     de: "Makros",
@@ -950,6 +963,14 @@ function buildHubTree(catalog) {
           { name: T.active, type: "boolean", role: "switch", write: true, def: false },
           { activityId: id },
           { kind: "activity", hubId, activityId: id }
+        )
+      );
+      objects.push(
+        button(
+          `${a}.start`,
+          T.startActivity,
+          { activityId: id },
+          { kind: "startActivity", hubId, activityId: id }
         )
       );
       const macros = catalog.macros.get(id);

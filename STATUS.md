@@ -27,6 +27,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Favoriten je Aktivität als Knöpfe | implementiert, nicht am Gerät bestätigt (am Testgerät sind keine Favoriten eingerichtet) |
 | Geräte mit allen Befehlen als Knöpfe | an der X1S bestätigt |
 | Geräte-Ein/Aus (`devices.*.power`) über die Power-Makros des Hubs (Tastencode 198/199); nur lesbar, wenn der Hub kein Ein/Aus-Verhalten meldet (der Server liefert es teils erst später, unbekannt gilt als schaltbar); Zustand nach Aktivitätswechsel, nach Befehl und zyklisch (Standard 300 s) gelesen | an der X1S bestätigt (Vu+ ein und aus, Zustand stimmt) |
+| Knopf `activities.*.start` je Aktivität, im iot-Adapter als Alexa-Szene anlegbar | implementiert, im Controller-Test geprüft, nicht am Gerät bestätigt |
 | Alexa-Szenen für Lauter, Leiser und Stumm (Datenpunkte `remote.*`, vom Nutzer im iot-Adapter als Szenen angelegt) über Alexa-Routinen; Lauter/Leiser drücken die Taste mehrmals mit 400 ms Abstand | an der X1S bestätigt (mit den früher automatisch gesetzten Namen) |
 | Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume` | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
@@ -39,7 +40,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 - Der Hub erlaubt nur eine Verbindung: Solange die Sofabaton-App über den Server verbunden ist (`info.mode` = `observe`), kann ioBroker nur lesen.
 - Normale IR-Tastendrücke meldet der Hub nicht; nur Tasten mit zugewiesenem Wifi Command erscheinen in `lastPress`.
 - Der Ein/Aus-Zustand eines Geräts wird nicht als Event gemeldet, sondern gelesen.
-- Alexa V3 im iot-Adapter hat keinen TV-Typ. Aktivitäten und „Alle aus“ legt der Nutzer im iot-Adapter als Szene (Knopf) an, Geräte-Ein/Aus erscheint als Steckdose.
+- Alexa V3 im iot-Adapter hat keinen TV-Typ. Aktivitäten (über `activities.*.start`) und „Alle aus“ legt der Nutzer im iot-Adapter als Szene (Knopf) an, Geräte-Ein/Aus erscheint als Steckdose.
 - Der Hub kennt keine absolute Lautstärke und keinen Stumm-Zustand; `remote.volume` und `remote.mute` drücken nur Tasten.
 - Alexa leitet „<Name> lauter“ auch bei einem Lautsprecher-Gerät nicht an iot weiter, sondern regelt das Echo (am Gerät geprüft). Deshalb Szenen plus Alexa-Routinen.
 

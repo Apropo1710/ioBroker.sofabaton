@@ -76,6 +76,12 @@ describe("tree", () => {
 		expect(byId.has("e26a44861b45.activities.Musik_hoeren.active")).to.equal(true);
 	});
 
+	it("creates a start button per activity for Alexa scenes", () => {
+		const start = byId.get("e26a44861b45.activities.Fernsehen.start");
+		expect(start?.obj.common).to.include({ role: "button", write: true, read: false, type: "boolean" });
+		expect(start?.action).to.deep.equal({ kind: "startActivity", hubId: "e26a44861b45", activityId: 101 });
+	});
+
 	it("sends macros to the activity and favorites to their device", () => {
 		expect(byId.get("e26a44861b45.activities.Fernsehen.macros.Netflix")?.action).to.deep.equal({
 			kind: "send",
