@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.8",
+		"version": "0.2.9",
 		"news": {
+			"0.2.9": {
+				"en": "New: every activity has a start button, so it can be added as an Alexa scene in the iot adapter",
+				"de": "Neu: Jede Aktivität hat einen Start-Knopf, den man im iot-Adapter als Alexa-Szene hinzufügen kann",
+				"ru": "Новое: у каждой активности есть кнопка запуска, её можно добавить как сцену Alexa в адаптере iot",
+				"pt": "Novo: cada atividade tem um botão de início, que pode ser adicionado como cena Alexa no adaptador iot",
+				"nl": "Nieuw: elke activiteit heeft een startknop die in de iot-adapter als Alexa-scène kan worden toegevoegd",
+				"fr": "Nouveau : chaque activité a un bouton de démarrage, utilisable comme scène Alexa dans l'adaptateur iot",
+				"it": "Novità: ogni attività ha un pulsante di avvio, aggiungibile come scena Alexa nell'adattatore iot",
+				"es": "Nuevo: cada actividad tiene un botón de inicio que se puede añadir como escena de Alexa en el adaptador iot",
+				"pl": "Nowość: każda aktywność ma przycisk startu, który można dodać jako scenę Alexa w adapterze iot",
+				"uk": "Нове: кожна активність має кнопку запуску, яку можна додати як сцену Alexa в адаптері iot",
+				"zh-cn": "新增:每个活动都有一个启动按钮,可在 iot 适配器中作为 Alexa 场景添加"
+			},
 			"0.2.8": {
 				"en": "Fixed: the translated names of the info objects are now updated on existing instances",
 				"de": "Behoben: Die übersetzten Namen der Info-Objekte werden jetzt auch bei bestehenden Instanzen aktualisiert",
@@ -80,19 +93,6 @@
 				"pl": "Nazwy obiektów są teraz przetłumaczone na wszystkie języki panelu admin",
 				"uk": "Назви об'єктів тепер перекладені всіма мовами адмінки",
 				"zh-cn": "对象名称现已翻译为所有管理界面语言"
-			},
-			"0.2.2": {
-				"en": "Release workflow: npm deployment no longer skipped when macOS test jobs are cancelled",
-				"de": "Release-Workflow: Die npm-Veröffentlichung entfällt nicht mehr, wenn macOS-Testläufe abgebrochen werden",
-				"ru": "Рабочий процесс релиза: публикация в npm больше не пропускается при отмене тестов macOS",
-				"pt": "Fluxo de lançamento: a publicação no npm já não é ignorada quando os testes macOS são cancelados",
-				"nl": "Release-workflow: npm-publicatie wordt niet meer overgeslagen als macOS-tests worden geannuleerd",
-				"fr": "Workflow de publication : le déploiement npm n'est plus ignoré lorsque les tests macOS sont annulés",
-				"it": "Workflow di rilascio: la pubblicazione su npm non viene più saltata quando i test macOS vengono annullati",
-				"es": "Flujo de publicación: el despliegue en npm ya no se omite cuando se cancelan las pruebas de macOS",
-				"pl": "Przepływ wydania: publikacja w npm nie jest już pomijana, gdy testy macOS zostaną anulowane",
-				"uk": "Процес випуску: публікація в npm більше не пропускається, коли тести macOS скасовано",
-				"zh-cn": "发布流程:macOS 测试被取消时不再跳过 npm 发布"
 			}
 		},
 		"titleLang": {
