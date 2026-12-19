@@ -185,7 +185,7 @@ Useful states:
 - `<hub>.devices.<name>.power`: switches a device on or off (only devices with a power behaviour). If a device has the same name as an activity, give them different smart names, because the iot adapter merges states with the same smart name into one Alexa device.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` and `<hub>.remote.mute`: add them as scenes (type "scene"/button). Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so create an Alexa routine for each scene with your own phrase (for example "TV louder" → activate the scene). The buttons act on the running activity, so they work for every activity. `volumeUp` and `volumeDown` press the button several times per trigger (setting "Presses per volume step"). Alexa does not pick up scenes with "Alexa, discover devices". In the Alexa app open the Devices tab, scroll to the bottom, tap "Show all scenes" and start the search there (the menus change now and then). If a scene exists twice, delete the old ones first. Alexa starts a scene with "Alexa, turn on <scene name>"; for a phrase of your own, use a routine as described above.
 
-Smart names are written by the iot adapter into the state itself and are never changed by this adapter. Names that older versions of this adapter (up to 0.2.3) set automatically are removed once when you update; add the ones you want again in the iot adapter. This includes activities and the volume scenes, and Alexa routines that used the old scenes have to be linked to the new ones.
+Smart names are written by the iot adapter into the state itself and are never changed by this adapter.
 
 ## Troubleshooting
 
