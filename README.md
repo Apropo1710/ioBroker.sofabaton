@@ -179,7 +179,8 @@ The adapter does not set smart names itself. You choose in the iot adapter which
 
 Useful states:
 
-- `<hub>.activities.<name>.active`: starts or stops an activity ("Alexa, turn on Watch TV"). Alexa (iot adapter, Alexa V3) has no TV type for on/off devices, so it appears as a socket. This only changes the icon in the Alexa app.
+- `<hub>.activities.<name>.active`: starts an activity. Add it as a scene (type "Scene (button)"): Alexa confirms with a short tone and "Alexa, turn on Watch TV" starts the activity. A Sofabaton activity has no "off" of its own: you end it by starting another activity or with `<hub>.allOff`.
+- `<hub>.allOff`: ends the running activity. Add it as a scene as well (for example "Everything off").
 - `<hub>.devices.<name>.power`: switches a device on or off (only devices with a power behaviour). If a device has the same name as an activity, give them different smart names, because the iot adapter merges states with the same smart name into one Alexa device.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` and `<hub>.remote.mute`: add them as scenes (type "scene"/button). Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so create an Alexa routine for each scene with your own phrase (for example "TV louder" → activate the scene). The buttons act on the running activity, so they work for every activity. `volumeUp` and `volumeDown` press the button several times per trigger (setting "Presses per volume step"). Alexa does not pick up scenes with "Alexa, discover devices"; run the scene search in the Alexa app instead (add a device and choose the type "Scene").
 
