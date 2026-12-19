@@ -11,6 +11,7 @@ import { hubSegment, uniqueSegments } from "./naming";
 /** What writing a state does. */
 export type Action =
 	| { kind: "activity"; hubId: string; activityId: number }
+	| { kind: "startActivity"; hubId: string; activityId: number }
 	| { kind: "send"; hubId: string; entityId: number; commandId: number }
 	| { kind: "power"; hubId: string; deviceId: number; controllable: boolean }
 	| { kind: "key"; hubId: string; code: number; volumeStep?: boolean }
@@ -418,6 +419,19 @@ const T = {
 		pl: "Aktywność uruchomiona",
 		uk: "Активність запущено",
 		"zh-cn": "活动运行中",
+	},
+	startActivity: {
+		en: "Start activity",
+		de: "Aktivität starten",
+		ru: "Запустить активность",
+		pt: "Iniciar atividade",
+		nl: "Activiteit starten",
+		fr: "Démarrer l'activité",
+		it: "Avvia attività",
+		es: "Iniciar actividad",
+		pl: "Uruchom aktywność",
+		uk: "Запустити активність",
+		"zh-cn": "启动活动",
 	},
 	macros: {
 		en: "Macros",
@@ -1015,6 +1029,15 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 					{ name: T.active, type: "boolean", role: "switch", write: true, def: false },
 					{ activityId: id },
 					{ kind: "activity", hubId, activityId: id },
+				),
+			);
+			// A button for Alexa scenes: the iot adapter only offers a scene for states with the role "button".
+			objects.push(
+				button(
+					`${a}.start`,
+					T.startActivity,
+					{ activityId: id },
+					{ kind: "startActivity", hubId, activityId: id },
 				),
 			);
 

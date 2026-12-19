@@ -732,6 +732,11 @@ class Sofabaton extends utils.Adapter {
           }
           this.scheduleStatusCheck(hub);
           return;
+        case "startActivity":
+          await api.startActivity(hub.hubId, action.activityId);
+          await this.setState(relative, true, true);
+          this.scheduleStatusCheck(hub);
+          return;
         case "currentActivityId": {
           const target = Number(state.val);
           if (!target) {

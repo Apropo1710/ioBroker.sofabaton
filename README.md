@@ -148,6 +148,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.findRemote` | button | Let the remote beep |
 | `<hub>.refresh` | button | Reload all hub data (after changes in the app) |
 | `<hub>.activities.<activity>.active` | switch | Activity running; write `true` to start, `false` to stop |
+| `<hub>.activities.<activity>.start` | button | Start the activity (for Alexa scenes, see "Alexa") |
 | `<hub>.activities.<activity>.macros.<macro>` | button | Run the macro |
 | `<hub>.activities.<activity>.favorites.<favorite>` | button | Send the favorite |
 | `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only when the hub reports that no power behaviour is set up for the device |
@@ -179,7 +180,7 @@ The adapter does not set smart names itself. You choose in the iot adapter which
 
 Useful states:
 
-- `<hub>.activities.<name>.active`: starts an activity. Add it as a scene (type "Scene (button)"): Alexa confirms with a short tone and "Alexa, turn on Watch TV" starts the activity. A Sofabaton activity has no "off" of its own: you end it by starting another activity or with `<hub>.allOff`.
+- `<hub>.activities.<name>.start`: starts an activity. Add it as a scene (type "Scene (button)"; the iot adapter only offers a scene for states with the role "button"): Alexa confirms with a short tone and "Alexa, turn on Watch TV" starts the activity. A Sofabaton activity has no "off" of its own: you end it by starting another activity or with `<hub>.allOff`.
 - `<hub>.allOff`: ends the running activity. Add it as a scene as well (for example "Everything off").
 - `<hub>.devices.<name>.power`: switches a device on or off (only devices with a power behaviour). If a device has the same name as an activity, give them different smart names, because the iot adapter merges states with the same smart name into one Alexa device.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` and `<hub>.remote.mute`: add them as scenes (type "scene"/button). Alexa keeps phrases like "volume up" for the Echo itself, even with a device name, so create an Alexa routine for each scene with your own phrase (for example "TV louder" → activate the scene). The buttons act on the running activity, so they work for every activity. `volumeUp` and `volumeDown` press the button several times per trigger (setting "Presses per volume step"). Alexa does not pick up scenes with "Alexa, discover devices"; run the scene search in the Alexa app instead (add a device and choose the type "Scene").
@@ -201,6 +202,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 -->
 ### **WORK IN PROGRESS**
 
+- New: every activity has a `start` button state, so it can be added as an Alexa scene in the iot adapter.
 - Background tasks no longer risk unhandled promise rejections.
 
 ### 0.2.8 (2026-12-18)

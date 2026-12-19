@@ -108,6 +108,7 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 `<hub>` ist die ID des Hubs im Server (MAC-Adresse ohne Trennzeichen).
 
 - `<hub>.activities.<Aktivität>.active` – Schalter: `true` startet, `false` beendet die Aktivität
+- `<hub>.activities.<Aktivität>.start` – Knopf: startet die Aktivität (für Alexa-Szenen)
 - `<hub>.activities.<Aktivität>.macros.*` / `.favorites.*` – Knöpfe
 - `<hub>.devices.<Gerät>.power` – Ein/Aus über die Ein/Aus-Makros des Hubs (nur lesbar, wenn der Hub meldet, dass für das Gerät kein Ein/Aus-Verhalten eingerichtet ist)
 - `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
@@ -135,7 +136,7 @@ Smart-Namen legst du im iot-Adapter an, damit in Alexa nichts auftaucht, was du 
 
 Sinnvolle Datenpunkte:
 
-- `<hub>.activities.<Name>.active`: startet eine Aktivität. Als Szene hinzufügen (Typ „Szene (Knopf)“): Alexa bestätigt mit einem kurzen Ton, und „Alexa, Fernsehen an“ startet die Aktivität. Eine Sofabaton-Aktivität hat kein eigenes „Aus“: Man beendet sie durch Start einer anderen Aktivität oder mit `<hub>.allOff`.
+- `<hub>.activities.<Name>.start`: startet eine Aktivität. Als Szene hinzufügen (Typ „Szene (Knopf)“; der iot-Adapter bietet Szenen nur für Datenpunkte mit der Rolle „button“ an): Alexa bestätigt mit einem kurzen Ton, und „Alexa, Fernsehen an“ startet die Aktivität. Eine Sofabaton-Aktivität hat kein eigenes „Aus“: Man beendet sie durch Start einer anderen Aktivität oder mit `<hub>.allOff`.
 - `<hub>.allOff`: beendet die laufende Aktivität. Ebenfalls als Szene hinzufügen (z. B. „Alles aus“).
 - `<hub>.devices.<Name>.power`: schaltet ein Gerät ein oder aus (nur Geräte mit Ein/Aus-Verhalten). Heißt ein Gerät wie eine Aktivität, vergib verschiedene Smart-Namen, sonst fasst der iot-Adapter beide zu einem Alexa-Gerät zusammen.
 - `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Einstellung „Tastendrücke pro Lautstärkeschritt“). Alexa findet Szenen nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
