@@ -132,16 +132,16 @@ Smart-Namen legst du im iot-Adapter an, damit in Alexa nichts auftaucht, was du 
 
 1. In den Einstellungen deiner iot-Instanz den Reiter für Smart-Namen (Alexa) öffnen und den gewünschten Datenpunkt hinzufügen.
 2. Den Namen eintragen, den Alexa verwenden soll, z. B. „Fernsehen“.
-3. In der Alexa-App „Alexa, suche Geräte“ sagen, bei Szenen die Szenen-Suche benutzen (siehe unten).
+3. Schalter und Steckdosen findet „Alexa, suche Geräte“. Szenen nicht: Dafür die Szenenliste in der Alexa-App öffnen (siehe unten).
 
 Sinnvolle Datenpunkte:
 
 - `<hub>.activities.<Name>.start`: startet eine Aktivität. Als Szene hinzufügen (Typ „Szene (Knopf)“; der iot-Adapter bietet Szenen nur für Datenpunkte mit der Rolle „button“ an): Alexa bestätigt mit einem kurzen Ton, und „Alexa, Fernsehen an“ startet die Aktivität. Eine Sofabaton-Aktivität hat kein eigenes „Aus“: Man beendet sie durch Start einer anderen Aktivität oder mit `<hub>.allOff`.
 - `<hub>.allOff`: beendet die laufende Aktivität. Ebenfalls als Szene hinzufügen (z. B. „Alles aus“).
 - `<hub>.devices.<Name>.power`: schaltet ein Gerät ein oder aus (nur Geräte mit Ein/Aus-Verhalten). Heißt ein Gerät wie eine Aktivität, vergib verschiedene Smart-Namen, sonst fasst der iot-Adapter beide zu einem Alexa-Gerät zusammen.
-- `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Einstellung „Tastendrücke pro Lautstärkeschritt“). Alexa findet Szenen nicht über „Alexa, suche Geräte“, sondern über die Szenen-Suche der Alexa-App (beim Hinzufügen eines Geräts den Typ „Szene“ wählen).
+- `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Einstellung „Tastendrücke pro Lautstärkeschritt“). Alexa findet Szenen nicht über „Alexa, suche Geräte“, Öffne in der Alexa-App den Reiter „Geräte“, scrolle ganz nach unten, tippe auf „Alle Szenen anzeigen“ und starte dort die Suche (die Menüs ändern sich gelegentlich). Gibt es eine Szene doppelt, zuerst die alten löschen. Alexa startet eine Szene mit „Alexa, <Szenenname> an“; für einen eigenen Satz nimmst du eine Routine wie oben beschrieben.
 
-Der iot-Adapter schreibt die Smart-Namen in den Datenpunkt, dieser Adapter ändert sie nie. Namen, die ältere Versionen (bis 0.2.3) automatisch gesetzt haben, werden beim Update einmalig entfernt. Lege die gewünschten im iot-Adapter neu an.
+Der iot-Adapter schreibt die Smart-Namen in den Datenpunkt, dieser Adapter ändert sie nie. Namen, die ältere Versionen (bis 0.2.3) automatisch gesetzt haben, werden beim Update einmalig entfernt. Lege die gewünschten im iot-Adapter neu an. Das betrifft auch Aktivitäten und Lautstärke-Szenen, und Alexa-Routinen, die die alten Szenen benutzten, musst du mit den neuen verbinden.
 
 ## Hilfe bei Problemen
 
