@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { boundedNumber, powerPollSeconds, writtenNumber } from "./settings";
+import { boundedNumber, powerPollSeconds, writtenBoolean, writtenNumber } from "./settings";
 
 describe("settings", () => {
 	it("keeps numbers inside the valid range", () => {
@@ -29,6 +29,15 @@ describe("settings", () => {
 		expect(writtenNumber("101")).to.equal(101);
 		for (const value of ["TV", "", " ", null, undefined, false, true]) {
 			expect(writtenNumber(value), String(value)).to.be.NaN;
+		}
+	});
+
+	it("understands texts and numbers as written booleans", () => {
+		for (const value of [true, 1, "true", "on", "1"]) {
+			expect(writtenBoolean(value), String(value)).to.equal(true);
+		}
+		for (const value of [false, 0, null, "", "false", "FALSE", "0", "off"]) {
+			expect(writtenBoolean(value), String(value)).to.equal(false);
 		}
 	});
 });

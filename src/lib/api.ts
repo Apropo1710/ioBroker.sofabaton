@@ -32,6 +32,11 @@ export class ApiError extends Error {
 		this.problem = problem;
 	}
 
+	/** The server gave no answer at all. */
+	public get unanswered(): boolean {
+		return this.status === 0;
+	}
+
 	/** The problem type, for example `send_refused` or `hub_not_connected`. */
 	public get type(): string {
 		return this.problem?.type ?? (this.status === 0 ? "network_error" : `http_${this.status}`);
@@ -233,7 +238,13 @@ export class SofabatonApi {
 			});
 			text = await response.text();
 		} catch (error) {
-			throw new ApiError(`${method} ${path} failed: ${(error as Error).message}`, 0, null);
+			// After a timeout it is unknown whether the server has executed the request.
+			const timeout = (error as Error).name === "TimeoutError";
+			throw new ApiError(
+				`${method} ${path} failed: ${(error as Error).message}`,
+				0,
+				timeout ? { type: "timeout", title: "No answer", status: 0 } : null,
+			);
 		}
 		let parsed: unknown = null;
 		if (text) {

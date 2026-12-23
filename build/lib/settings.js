@@ -20,6 +20,7 @@ var settings_exports = {};
 __export(settings_exports, {
   boundedNumber: () => boundedNumber,
   powerPollSeconds: () => powerPollSeconds,
+  writtenBoolean: () => writtenBoolean,
   writtenNumber: () => writtenNumber
 });
 module.exports = __toCommonJS(settings_exports);
@@ -33,6 +34,9 @@ function writtenNumber(value) {
   }
   return typeof value === "number" ? value : NaN;
 }
+function writtenBoolean(value) {
+  return typeof value === "string" ? !["", "0", "false", "off"].includes(value.trim().toLowerCase()) : !!value;
+}
 function powerPollSeconds(value) {
   const seconds = boundedNumber(value, 300, 0, 3600);
   return seconds > 0 ? Math.max(30, seconds) : 0;
@@ -41,6 +45,7 @@ function powerPollSeconds(value) {
 0 && (module.exports = {
   boundedNumber,
   powerPollSeconds,
+  writtenBoolean,
   writtenNumber
 });
 //# sourceMappingURL=settings.js.map

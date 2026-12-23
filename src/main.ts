@@ -24,7 +24,7 @@ import {
 import { discoverServers } from "./lib/discovery";
 import { EventStream, backoffDelay, type HubEventMessage, type PressMessage, type StreamMessage } from "./lib/events";
 import { hubSegment } from "./lib/naming";
-import { boundedNumber, powerPollSeconds, writtenNumber } from "./lib/settings";
+import { boundedNumber, powerPollSeconds, writtenBoolean, writtenNumber } from "./lib/settings";
 import type { Timers } from "./lib/timers";
 import { KEY_REPEAT_MS, planVolume } from "./lib/volume";
 import {
@@ -43,6 +43,8 @@ import {
 interface PendingActivity {
 	activityId: number;
 	on: boolean;
+	/** Activities that were running or being started before; the hub may still report them */
+	earlier: number[];
 	/** The hub reported the opposite state, so the next report of the wanted state is the confirmation */
 	opposite: boolean;
 	timer: ioBroker.Timeout | undefined;
@@ -93,6 +95,8 @@ interface HubRuntime {
 	failedLoads: number;
 	/** Increased whenever the power states become newer than a list that is still being read */
 	powerVersion: number;
+	/** Failed attempts in a row to read the power states */
+	failedPowerReads: number;
 	powerTimer: ioBroker.Timeout | undefined | null;
 	/** Time at which `powerTimer` fires */
 	powerDue: number;
@@ -116,6 +120,13 @@ const ACTIVITY_TIMEOUT_MS = 60000;
 
 /** Interval for checking that the server still answers. */
 const SERVER_CHECK_MS = 60000;
+
+/** Delay and number of further attempts when the power states could not be read. */
+const POWER_RETRY_MS = 10000;
+const POWER_RETRIES = 3;
+
+/** Actions of buttons: only `true` presses them, `false` is the release. */
+const BUTTON_KINDS: Action["kind"][] = ["startActivity", "allOff", "send", "key", "mute", "findRemote", "refresh"];
 
 /** A button press that had to wait longer than this (server does not answer) is dropped. */
 const PRESS_MAX_WAIT_MS = 10000;
@@ -150,6 +161,7 @@ class Sofabaton extends utils.Adapter {
 	private instanceId = "";
 	private lastPressSeq = -1;
 	private streamConnected = false;
+	private reportedUnreachable = false;
 	private warnedObserve = false;
 	private checkingServer = false;
 	private readonly stopping = new AbortController();
@@ -222,6 +234,7 @@ class Sofabaton extends utils.Adapter {
 
 	private onStreamOpen(): void {
 		this.streamConnected = true;
+		this.reportedUnreachable = false;
 		this.log.info("Connected to the Sofabaton X Server event stream");
 		this.detach(this.setState("info.connection", true, true));
 		this.scheduleReconcile(0);
@@ -232,9 +245,12 @@ class Sofabaton extends utils.Adapter {
 		this.streamConnected = false;
 		if (wasConnected) {
 			this.log.warn(`Lost connection to the Sofabaton X Server (${reason}); reconnecting`);
+		} else if (!this.reportedUnreachable) {
+			this.log.warn(`Sofabaton X Server not reachable (${reason}); trying again until it answers`);
 		} else {
 			this.log.debug(`Sofabaton X Server not reachable (${reason}); retrying`);
 		}
+		this.reportedUnreachable = true;
 		this.detach(this.setState("info.connection", false, true));
 		for (const hub of this.hubs.values()) {
 			hub.lastSeq = null;
@@ -303,7 +319,7 @@ class Sofabaton extends utils.Adapter {
 	 * @param error - error of the failed request
 	 */
 	private async checkServer(error: unknown): Promise<void> {
-		if (error instanceof ApiError && error.type === "network_error") {
+		if (error instanceof ApiError && error.unanswered) {
 			await this.probeServer();
 		}
 	}
@@ -317,7 +333,7 @@ class Sofabaton extends utils.Adapter {
 		try {
 			await this.api.getServer();
 		} catch (probeError) {
-			if (this.streamConnected && probeError instanceof ApiError && probeError.type === "network_error") {
+			if (this.streamConnected && probeError instanceof ApiError && probeError.unanswered) {
 				this.stream?.restart("server does not answer");
 			}
 		} finally {
@@ -556,6 +572,7 @@ class Sofabaton extends utils.Adapter {
 				reloadDue: 0,
 				failedLoads: 0,
 				powerVersion: 0,
+				failedPowerReads: 0,
 				powerTimer: null,
 				powerDue: 0,
 			};
@@ -987,7 +1004,8 @@ class Sofabaton extends utils.Adapter {
 	private async applyRunning(hub: HubRuntime, activityId: number | null, name: string | null): Promise<void> {
 		hub.runningActivityId = activityId;
 		hub.runningName = name;
-		if (hub.pending && !hub.pending.on && activityId && activityId !== hub.pending.activityId) {
+		const pending = hub.pending;
+		if (pending && activityId && ![pending.activityId, ...pending.earlier].includes(activityId)) {
 			// Another activity was started, for example on the remote.
 			this.endPending(hub);
 		}
@@ -1084,10 +1102,14 @@ class Sofabaton extends utils.Adapter {
 				return;
 			}
 			hub.powerVersion++;
+			hub.failedPowerReads = 0;
 			hub.devices = devices;
 			await this.applyPower(hub, devices);
 		} catch (error) {
 			this.log.debug(`Power states of ${hub.name} not readable: ${(error as Error).message}`);
+			if (hub.failedPowerReads++ < POWER_RETRIES) {
+				this.schedulePowerRefresh(hub, POWER_RETRY_MS);
+			}
 			this.detach(this.checkServer(error));
 		}
 	}
@@ -1108,10 +1130,14 @@ class Sofabaton extends utils.Adapter {
 			);
 			return;
 		}
+		const on = writtenBoolean(state.val);
+		if (!on && BUTTON_KINDS.includes(action.kind)) {
+			return;
+		}
 		try {
 			switch (action.kind) {
 				case "activity":
-					if (state.val) {
+					if (on) {
 						await this.switchActivity(hub, action.activityId, true);
 					} else if (this.activeActivity(hub) === action.activityId) {
 						await this.stopRunning(hub);
@@ -1159,12 +1185,12 @@ class Sofabaton extends utils.Adapter {
 					}
 					// Lists that are being read now may still contain the old state.
 					hub.powerVersion++;
-					await api.send(hub.hubId, action.deviceId, state.val ? POWER_ON_KEY : POWER_OFF_KEY);
+					await api.send(hub.hubId, action.deviceId, on ? POWER_ON_KEY : POWER_OFF_KEY);
 					hub.powerVersion++;
 					hub.devices
 						.filter(device => device.device_id === action.deviceId)
-						.forEach(device => (device.power_state = state.val ? 1 : 0));
-					await this.confirm(hub, relative, !!state.val);
+						.forEach(device => (device.power_state = on ? 1 : 0));
+					await this.confirm(hub, relative, on);
 					this.schedulePowerRefresh(hub, 5000);
 					return;
 				case "key": {
@@ -1178,7 +1204,7 @@ class Sofabaton extends utils.Adapter {
 				case "mute":
 					hub.muteAt = Date.now();
 					if (await this.press(hub, KEY.MUTE, 1, relative)) {
-						await this.confirm(hub, relative, !!state.val);
+						await this.confirm(hub, relative, true);
 					}
 					return;
 				case "volume":
@@ -1297,7 +1323,13 @@ class Sofabaton extends utils.Adapter {
 		const running = hub.runningActivityId === activityId;
 		this.endPending(hub);
 		if (!on || !running || previous) {
-			this.setPending(hub, { activityId, on, opposite: running !== on });
+			const earlier = [...(previous?.earlier ?? []), previous?.activityId, hub.runningActivityId];
+			this.setPending(hub, {
+				activityId,
+				on,
+				earlier: earlier.filter(id => id != null && id !== activityId) as number[],
+				opposite: running !== on,
+			});
 		}
 		const pending = hub.pending;
 		try {
@@ -1418,6 +1450,7 @@ class Sofabaton extends utils.Adapter {
 					this.log.warn(`Hub ${hub.name}: ${relative} not sent, hub or server unavailable (${error.type})`);
 					return;
 				case "hub_timeout":
+				case "timeout":
 					this.log.warn(`Hub ${hub.name}: ${relative} timed out; the command may still have been executed`);
 					return;
 				default:

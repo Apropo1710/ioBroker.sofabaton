@@ -26,6 +26,15 @@ export function writtenNumber(value: unknown): number {
 }
 
 /**
+ * Boolean written to a state by a user or script. Scripts also write texts and numbers.
+ *
+ * @param value - written value
+ */
+export function writtenBoolean(value: unknown): boolean {
+	return typeof value === "string" ? !["", "0", "false", "off"].includes(value.trim().toLowerCase()) : !!value;
+}
+
+/**
  * Interval for reading the device power states in seconds, 0 = off.
  *
  * @param value - configured value

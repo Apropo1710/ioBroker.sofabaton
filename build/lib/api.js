@@ -41,6 +41,10 @@ class ApiError extends Error {
     this.status = status;
     this.problem = problem;
   }
+  /** The server gave no answer at all. */
+  get unanswered() {
+    return this.status === 0;
+  }
   /** The problem type, for example `send_refused` or `hub_not_connected`. */
   get type() {
     var _a, _b;
@@ -117,7 +121,12 @@ class SofabatonApi {
       });
       text = await response.text();
     } catch (error) {
-      throw new ApiError(`${method} ${path} failed: ${error.message}`, 0, null);
+      const timeout = error.name === "TimeoutError";
+      throw new ApiError(
+        `${method} ${path} failed: ${error.message}`,
+        0,
+        timeout ? { type: "timeout", title: "No answer", status: 0 } : null
+      );
     }
     let parsed = null;
     if (text) {

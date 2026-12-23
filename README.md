@@ -128,7 +128,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 ## Objects
 
-`<hub>` is the hub's ID in the server (its MAC address without separators, for example `e26a44861b45`). Activity, device and command IDs are made from their names; the hub's numeric IDs are kept in each object's `native` part.
+`<hub>` is the hub's ID in the server (its MAC address without separators, for example `e26a44861b45`). Activity, device and command IDs are made from their names; the hub's numeric IDs are kept in each object's `native` part. Write `true` to press a button.
 
 | Object | Type | Description |
 |---|---|---|
@@ -216,6 +216,8 @@ Smart names are written by the iot adapter into the state itself and are never c
 - "Test connection" reports when another web server answers.
 - Fixed: port 80 can be used in the server URL.
 - Fixed: a name that only changes its upper and lower case keeps its object ID.
+- Buttons are pressed by `true` only; writing `false` does nothing.
+- After a start without a connection the log shows a warning that the server cannot be reached.
 - Buttons in `<hub>.remote` and `<hub>.allOff` are only confirmed (ack) when something was sent. Presses that had to wait longer than 10 s because the server did not answer are dropped.
 - When the instance stops, `info.connection` and the hubs are shown as not connected.
 - Fixed: the search for servers in the settings no longer stops the adapter when another program uses the mDNS port exclusively.

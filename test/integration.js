@@ -281,8 +281,35 @@ tests.integration(path.join(__dirname, ".."), {
 				await setValue(`${HUB}.allOff`, true, false);
 				await waitFor("stop", () => server.sent.length === 3);
 				assert.strictEqual(server.sent[2].path, `/hubs/${HUB}/activities/102/stop`);
+				runActivity({ activity_id: 102, name: "Radio" });
 				runActivity(null);
 				await waitForValue(`${HUB}.activities.TV.active`, false);
+			});
+
+			it("follows an activity that is chosen on the remote while another one is starting", async function () {
+				this.timeout(30000);
+				server.sent = [];
+				await setValue(`${HUB}.activities.TV.start`, true, false);
+				await waitFor("start", () => server.sent.length === 1);
+				runActivity({ activity_id: 102, name: "Radio" });
+				await waitForValue(`${HUB}.currentActivityId`, 102);
+				await setValue(`${HUB}.allOff`, true, false);
+				await waitFor("stop", () => server.sent.length === 2);
+				assert.strictEqual(server.sent[1].path, `/hubs/${HUB}/activities/102/stop`);
+				runActivity(null);
+				await waitForValue(`${HUB}.currentActivityId`, 0);
+			});
+
+			it("does not press a button when false is written", async () => {
+				server.sent = [];
+				for (const id of ["activities.TV.start", "allOff", "findRemote", "devices.Screen.commands.Power"]) {
+					await setValue(`${HUB}.${id}`, false, false);
+				}
+				await setValue(`${HUB}.devices.Screen.power`, "false", false);
+				await waitFor("power command", () => server.sent.length);
+				await pause(300);
+				assert.strictEqual(server.sent.length, 1);
+				assert.deepStrictEqual(server.sent[0].body, { entity_id: 1, command_id: 199 });
 			});
 
 			it("shows the last of two events that arrive together", async () => {

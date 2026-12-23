@@ -88,4 +88,21 @@ describe("api", () => {
 			expect((error as ApiError).message).to.equal("No Sofabaton X Server at http://nas:8480");
 		}
 	});
+
+	it("tells a timeout from a server that cannot be reached", async () => {
+		const failing = (name: string): typeof fetch => {
+			const error = new Error("x");
+			error.name = name;
+			return () => Promise.reject(error);
+		};
+		for (const [name, type] of [
+			["TimeoutError", "timeout"],
+			["TypeError", "network_error"],
+		]) {
+			const api = new SofabatonApi({ baseUrl: "http://nas:8480", fetchImpl: failing(name) });
+			const error = (await api.listHubs().catch((e: unknown) => e)) as ApiError;
+			expect(error.type).to.equal(type);
+			expect(error.unanswered).to.equal(true);
+		}
+	});
 });
