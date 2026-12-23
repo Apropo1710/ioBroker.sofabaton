@@ -6,7 +6,7 @@ This is the only status file of the project. It describes the current state, not
 
 ## Overview
 
-- Controls Sofabaton hubs through the "Sofabaton X Server" (Docker `m3tac0de/sofabaton-x-server`, API 1, tested with server 0.3.0).
+- Controls Sofabaton hubs through the "Sofabaton X Server" (Docker `m3tac0de/sofabaton-x-server`, API 1, tested with server 0.3.0 on the device and server 0.4.0 with a simulated hub).
 - Installation guide (README, `docs/de/README.md`): server on Raspberry Pi, Linux, Proxmox (VM/LXC) and Synology; only the Synology variant has been tried on real hardware.
 - Installation in ioBroker: adapter list in Admin (repository "latest") once the adapter has been accepted; until then only Admin → "Install from custom URL" → GitHub.
 - Requirements: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20.
@@ -31,11 +31,13 @@ This is the only status file of the project. It describes the current state, not
 | Macros of each activity as buttons | confirmed on the X1S |
 | Favorites of each activity as buttons | objects are created on the X1S; pressing them is not confirmed on the device |
 | Devices with all commands as buttons | confirmed on the X1S |
+| Commands of a hub are sent one after another in the order they were written | implemented, covered by the controller test, not confirmed on the device |
+| `refresh`: the server reads the hub again (`/snapshot/refresh`), then the lists are loaded; without the needed token only the stored lists | implemented, covered by the controller test, not confirmed on the device |
 | Buttons react to `true` only, `false` (release of a button in a visualization) is ignored | implemented, covered by the controller test, not confirmed on the device |
 | Device on/off (`devices.*.power`) through the power macros of the hub (key codes 198/199); read-only if the hub reports no on/off behaviour (the server sometimes delivers it later, unknown counts as switchable); the state is read after an activity change, after a command after loading, after closing the app and cyclically (default 300 s) | confirmed on the X1S (Vu+ on and off, state is correct) |
 | Button `activities.*.start` for each activity, can be added as an Alexa scene in the iot adapter | confirmed on the X1S (scene added and found) |
 | Alexa scenes for volume up, volume down and mute (states `remote.*`, added as scenes in the iot adapter by the user) through Alexa routines; volume up/down press the key several times, 400 ms apart | confirmed on the X1S (with the names that used to be set automatically) |
-| Other remote keys for the running activity (`remote.*`), relative volume `remote.volume`; presses of a hub run one after another, of several volume values only the newest counts | implemented, covered by the controller test, not confirmed on the device |
+| Other remote keys for the running activity (`remote.*`), relative volume `remote.volume`; of several volume values only the newest counts | implemented, covered by the controller test, not confirmed on the device |
 | `lastPress.*` from `press` events (Wifi Commands) | implemented, not confirmed on the device |
 | Smart names are only set by the user in the iot adapter; the adapter does not write or change them | confirmed on the X1S (names survive the update) |
 | Admin: server URL with mDNS search, token, connection test, volume steps | implemented, not confirmed on the device; the search with an occupied mDNS port is covered by a unit test |

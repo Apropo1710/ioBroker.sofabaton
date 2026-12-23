@@ -120,7 +120,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | Setting | Meaning |
 |---|---|
 | Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
-| API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it. |
+| API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it, `<hub>.refresh` needs it. |
 | Test connection | Shows the server version and the registered hubs. |
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
 | Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, otherwise 30 to 3600 s). |
@@ -142,7 +142,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.currentActivityId` | number | ID of the running activity (0 = off). Write an ID to start it, 0 to stop |
 | `<hub>.allOff` | button | Stop the running activity |
 | `<hub>.findRemote` | button | Let the remote beep |
-| `<hub>.refresh` | button | Reload all hub data (after changes in the app) |
+| `<hub>.refresh` | button | Let the server read all data from the hub again, then update the objects. Use it after changes in the Sofabaton app (close the app first); it can take some minutes. If access is set up in the server, this needs the API token |
 | `<hub>.activities.<activity>.active` | switch | Activity running; write `true` to start, `false` to stop |
 | `<hub>.activities.<activity>.start` | button | Start the activity (for Alexa scenes, see "Alexa") |
 | `<hub>.activities.<activity>.macros.<macro>` | button | Run the macro |
@@ -150,13 +150,15 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only (role `indicator`) when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
 | `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button. `volumeUp`/`volumeDown` press "Presses per volume step" times |
-| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 mutes |
+| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 presses mute, the next value presses it again |
 | `<hub>.remote.mute` | boolean | Presses the mute button (the hub knows no mute state) |
 | `<hub>.lastPress.*` | | Last press of a button assigned to a **Wifi Command** (label, slot, pressType, deviceKey, deviceId, commandId, time, json) |
 
 ### Synchronisation with the remote
 
 Activity changes made with the remote, the app or another client arrive as events and update `active`, `currentActivity` and `currentActivityId` right away. After a lost connection the adapter reconnects with increasing delays and reloads everything. Renamed activities, devices and commands are updated, deleted ones are removed automatically.
+
+The server keeps the lists it has read from the hub and is not told about every change made in the Sofabaton app. After such changes, close the app and write `true` to `<hub>.refresh` (or use "Refresh all" in the server's control panel).
 
 Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app (more than upper and lower case), it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID. If two activities, devices or commands have the same name, the numeric ID is appended to both.
 
@@ -214,11 +216,14 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: quick changes of `<hub>.remote.volume` (slider) and repeated button presses are sent one after another; of several volume values that arrive meanwhile only the newest one counts.
 - A lost connection is noticed within about a minute, also when no command is sent; a connection attempt that is not answered is given up after 15 s.
 - "Test connection" reports when another web server answers.
+- Fixed: commands written shortly after each other are sent in this order. If the server does not answer a command, the ones waiting for it are dropped.
+- Fixed: `<hub>.refresh` lets the server read the hub again, so changes made in the Sofabaton app arrive.
+- Fixed: `<hub>.remote.volume` no longer presses mute when the mute was ended in another way.
 - Fixed: port 80 can be used in the server URL.
 - Fixed: a name that only changes its upper and lower case keeps its object ID.
 - Buttons are pressed by `true` only; writing `false` does nothing.
 - After a start without a connection the log shows a warning that the server cannot be reached.
-- Buttons in `<hub>.remote` and `<hub>.allOff` are only confirmed (ack) when something was sent. Presses that had to wait longer than 10 s because the server did not answer are dropped.
+- Buttons in `<hub>.remote` and `<hub>.allOff` are only confirmed (ack) when something was sent.
 - When the instance stops, `info.connection` and the hubs are shown as not connected.
 - Fixed: the search for servers in the settings no longer stops the adapter when another program uses the mDNS port exclusively.
 - Fixed: activities deleted in the Sofabaton app also disappear from the list of `<hub>.currentActivityId`.

@@ -28,6 +28,13 @@ class MockServer {
 		this.hubPower = {};
 		/** Milliseconds until the hub confirms the start of an activity, null: never */
 		this.startTime = null;
+		/** Reading the hub again needs a token */
+		this.claimed = false;
+		/** Called when the hub is read again, can change `data` */
+		this.onRefresh = () => undefined;
+		/** Most POST requests that were open at the same time */
+		this.parallel = 0;
+		this.open = 0;
 		this.sent = [];
 		this.sockets = new Set();
 		this.streams = new Set();
@@ -128,7 +135,22 @@ class MockServer {
 				}));
 			}
 			const path = url.pathname.replace(/^\/api\/v1/, "");
-			if (req.method === "POST") {
+			const refresh = path.endsWith("/snapshot/refresh");
+			if (refresh && this.claimed) {
+				this.requests.push(path);
+				res.writeHead(401, { "content-type": "application/json" });
+				res.end(JSON.stringify({ type: "auth_required", title: "Sign in", status: 401 }));
+				return;
+			}
+			if (refresh) {
+				setTimeout(() => {
+					this.onRefresh();
+					const job = { job_id: "1", kind: "refresh", status: "done", error: null };
+					this.push({ type: "job_event", hub_id: path.split("/")[2], job });
+				}, 100);
+			} else if (req.method === "POST") {
+				this.parallel = Math.max(this.parallel, ++this.open);
+				res.on("close", () => this.open--);
 				this.sent.push({ path, body: body ? JSON.parse(body) : null, at: Date.now() });
 			}
 			const answer = this.reply(req.method, path);

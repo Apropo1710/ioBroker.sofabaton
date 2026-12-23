@@ -369,16 +369,78 @@ tests.integration(path.join(__dirname, ".."), {
 				});
 			});
 
-			it("drops button presses that had to wait too long", async function () {
-				this.timeout(30000);
-				server.delays = { "/send": 6000 };
+			it("drops commands that waited for a command without an answer", async function () {
+				this.timeout(40000);
+				server.delays = { "/send": 20000 };
 				server.sent = [];
-				for (const key of ["up", "down", "left"]) {
-					await setValue(`${HUB}.remote.${key}`, true, false);
+				for (const id of ["remote.up", "remote.down", "devices.Screen.commands.Power"]) {
+					await setValue(`${HUB}.${id}`, true, false);
 				}
-				await pause(14000);
+				await pause(16000);
 				server.delays = {};
-				assert.strictEqual(server.sent.length, 2);
+				assert.strictEqual(server.sent.length, 1);
+				await setValue(`${HUB}.remote.left`, true, false);
+				await waitFor("next command", () => server.sent.length === 2);
+			});
+
+			it("sends commands one after another in the order they were written", async () => {
+				server.delays = { "/send": 30, "/activities/101/start": 200 };
+				server.sent = [];
+				server.parallel = 0;
+				const values = [true, false, true, true, false];
+				for (const value of values) {
+					await setValue(`${HUB}.devices.Screen.power`, value, false);
+				}
+				await setValue(`${HUB}.activities.TV.start`, true, false);
+				await setValue(`${HUB}.allOff`, true, false);
+				await waitFor("commands", () => server.sent.length === 7);
+				server.delays = {};
+				assert.strictEqual(server.parallel, 1);
+				assert.deepStrictEqual(
+					server.sent.slice(0, 5).map(command => command.body.command_id),
+					values.map(value => (value ? 198 : 199)),
+				);
+				assert.ok(server.sent[5].path.endsWith("/activities/101/start"));
+				assert.ok(server.sent[6].path.endsWith("/activities/101/stop"));
+				runActivity(null);
+				runActivity(TV);
+				await waitForValue(`${HUB}.currentActivityId`, 101);
+			});
+
+			it("forgets that it muted when the mute button is pressed", async function () {
+				this.timeout(30000);
+				server.sent = [];
+				await setValue(`${HUB}.remote.volume`, 0, false);
+				await waitFor("mute", () => server.sent.length === 1);
+				await setValue(`${HUB}.remote.mute`, true, false);
+				await waitForValue(`${HUB}.remote.volume`, 50);
+				await pause(3100);
+				await setValue(`${HUB}.remote.volume`, 60, false);
+				await waitFor("volume up", () => server.sent.length === 5);
+				assert.deepStrictEqual(
+					server.sent.map(press => press.body.command_id),
+					[0xb8, 0xb8, 0xb6, 0xb6, 0xb6],
+				);
+			});
+
+			it("lets the server read the hub again with refresh", async function () {
+				this.timeout(30000);
+				server.onRefresh = () => {
+					server.data.devices = [
+						...server.data.devices,
+						{ ...server.data.devices[1], device_id: 9, name: "New" },
+					];
+				};
+				await setValue(`${HUB}.refresh`, true, false);
+				await waitFor("new device", () => getObject(`${HUB}.devices.New.commands.Power`));
+				server.onRefresh = () => undefined;
+				server.data.devices = server.data.devices.filter(device => device.device_id !== 9);
+
+				// Without the needed token only the stored data is loaded.
+				server.claimed = true;
+				await setValue(`${HUB}.refresh`, true, false);
+				await waitFor("removed device", async () => !(await getObject(`${HUB}.devices.New`)));
+				server.claimed = false;
 			});
 
 			it("removes a deleted activity from the list of currentActivityId", async function () {

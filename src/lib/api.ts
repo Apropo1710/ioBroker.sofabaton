@@ -354,6 +354,16 @@ export class SofabatonApi {
 		return this.request("POST", this.hub(hubId, "/send"), { entity_id: entityId, command_id: commandId });
 	}
 
+	/**
+	 * Let the server read the complete configuration from the hub again. Runs as a job that takes up to
+	 * some minutes. Needs a token when the access to the server is protected.
+	 *
+	 * @param hubId - hub
+	 */
+	public async refreshSnapshot(hubId: string): Promise<void> {
+		await this.request("POST", this.hub(hubId, "/snapshot/refresh"), {});
+	}
+
 	/** @param hubId - hub */
 	public findRemote(hubId: string): Promise<Accepted> {
 		return this.request("POST", this.hub(hubId, "/find-remote"));

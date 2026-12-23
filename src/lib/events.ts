@@ -48,7 +48,15 @@ export interface DroppedMessage {
 	count: number;
 }
 
-export type StreamMessage = HelloMessage | HubEventMessage | ServerEventMessage | PressMessage | DroppedMessage;
+/** Progress of a longer operation of the server, for example reading the hub again. */
+export interface JobMessage {
+	type: "job_event";
+	hub_id: string;
+	job: { kind: string; status: string; error?: { title?: string } | null };
+}
+
+export type StreamMessage =
+	HelloMessage | HubEventMessage | ServerEventMessage | PressMessage | DroppedMessage | JobMessage;
 
 export interface EventStreamHandlers {
 	onOpen: () => void;
