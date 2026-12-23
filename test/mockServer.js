@@ -1,0 +1,145 @@
+const crypto = require("node:crypto");
+const http = require("node:http");
+
+/**
+ * Small stand-in for the Sofabaton X Server: the REST endpoints the adapter reads
+ * and the event stream. `data` can be changed while the server is running.
+ */
+class MockServer {
+	constructor() {
+		this.data = {
+			hubs: ["aabbccddeeff"],
+			activities: [{ activity_id: 101, name: "TV", active: false }],
+			devices: [
+				{ device_id: 1, name: "Screen", brand: "LG", device_class: "tv", power_state: 1, idle_behavior: 1 },
+				{ device_id: 2, name: "Lamp", brand: null, device_class: null, power_state: null, idle_behavior: 0 },
+			],
+		};
+		/** true: requests fail, but open event streams stay open without a close, like after a lost network */
+		this.silent = false;
+		this.sent = [];
+		this.sockets = new Set();
+		this.streams = new Set();
+		this.streamCount = 0;
+		this.server = http.createServer((req, res) => this.onRequest(req, res));
+		this.server.on("connection", socket => {
+			this.sockets.add(socket);
+			socket.on("error", () => undefined);
+			socket.on("close", () => this.sockets.delete(socket));
+		});
+		this.server.on("upgrade", (req, socket) => this.onUpgrade(req, socket));
+	}
+
+	async start() {
+		await new Promise(resolve => this.server.listen(0, "127.0.0.1", resolve));
+		return `http://127.0.0.1:${this.server.address().port}`;
+	}
+
+	async stop() {
+		const closed = new Promise(resolve => this.server.close(resolve));
+		this.sockets.forEach(socket => socket.destroy());
+		await closed;
+	}
+
+	status(hubId) {
+		return {
+			hub_id: hubId,
+			enabled: true,
+			status: {
+				hub_connected: true,
+				app_connected: false,
+				controllable: true,
+				mode: "control",
+				hub_version: "X1S",
+				catalog_ready: true,
+				running_activity: null,
+			},
+		};
+	}
+
+	reply(method, path) {
+		const { hubs, activities, devices } = this.data;
+		if (path === "/server") {
+			return { name: "mock", version: "0.3.0", api_version: "1", api_path: "/api/v1", instance_id: "mock" };
+		}
+		if (path === "/hubs") {
+			return hubs.map(id => ({ ...this.status(id), hub_name: "Mock", config: { name: "Mock hub" } }));
+		}
+		const match = /^\/hubs\/([^/]+)(\/.*)$/.exec(path);
+		if (!match) {
+			return undefined;
+		}
+		const sub = match[2];
+		if (method === "POST") {
+			return { accepted: true, mode: "control" };
+		}
+		if (sub === "/status") {
+			return this.status(match[1]);
+		}
+		if (sub === "/info") {
+			return { known: true, model: "X1S", name: "Mock hub", mac: null, firmware_version: 1 };
+		}
+		if (sub === "/activities") {
+			return activities;
+		}
+		if (sub === "/devices") {
+			return devices;
+		}
+		if (/^\/devices\/\d+\/commands$/.test(sub)) {
+			return [{ command_id: 1, label: "Power" }];
+		}
+		if (/^\/activities\/\d+\/(macros|favorites)$/.test(sub)) {
+			return [];
+		}
+		return undefined;
+	}
+
+	onRequest(req, res) {
+		let body = "";
+		req.on("data", chunk => (body += chunk));
+		req.on("end", () => {
+			if (this.silent) {
+				req.socket.destroy();
+				return;
+			}
+			const path = new URL(req.url, "http://localhost").pathname.replace(/^\/api\/v1/, "");
+			if (req.method === "POST") {
+				this.sent.push({ path, body: body ? JSON.parse(body) : null });
+			}
+			const answer = this.reply(req.method, path);
+			res.writeHead(answer === undefined ? 404 : 200, { "content-type": "application/json" });
+			res.end(JSON.stringify(answer ?? { type: "not_found", title: "Not found", status: 404 }));
+		});
+	}
+
+	onUpgrade(req, socket) {
+		if (this.silent) {
+			socket.destroy();
+			return;
+		}
+		const accept = crypto
+			.createHash("sha1")
+			.update(`${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+			.digest("base64");
+		socket.write(
+			`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+		);
+		this.streamCount++;
+		this.streams.add(socket);
+		// The adapter only sends a close frame; answer it by closing, unless it plays dead.
+		socket.on("data", () => !this.silent && socket.end());
+		socket.on("close", () => this.streams.delete(socket));
+		this.push({ type: "hello", server_version: "0.3.0", api_version: "1", instance_id: "mock", hubs: [] });
+	}
+
+	push(message) {
+		const payload = Buffer.from(JSON.stringify(message));
+		const header =
+			payload.length < 126
+				? Buffer.from([0x81, payload.length])
+				: Buffer.from([0x81, 126, payload.length >> 8, payload.length & 0xff]);
+		this.streams.forEach(socket => socket.write(Buffer.concat([header, payload])));
+	}
+}
+
+module.exports = { MockServer };

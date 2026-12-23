@@ -25,8 +25,8 @@ var utils = __toESM(require("@iobroker/adapter-core"));
 var import_api = require("./lib/api");
 var import_discovery = require("./lib/discovery");
 var import_events = require("./lib/events");
-var import_instance_names = require("./lib/instance-names");
 var import_naming = require("./lib/naming");
+var import_settings = require("./lib/settings");
 var import_volume = require("./lib/volume");
 var import_tree = require("./lib/tree");
 const API_GENERATION = "1";
@@ -48,6 +48,9 @@ class Sofabaton extends utils.Adapter {
   lastPressSeq = -1;
   streamConnected = false;
   warnedObserve = false;
+  checkingServer = false;
+  /** Obsolete objects already reported as kept because of custom settings */
+  reportedKept = /* @__PURE__ */ new Set();
   constructor(options = {}) {
     super({ ...options, name: "sofabaton" });
     this.on("ready", this.onReady.bind(this));
@@ -57,8 +60,7 @@ class Sofabaton extends utils.Adapter {
   }
   async onReady() {
     await this.setState("info.connection", false, true);
-    await this.removeLegacySmartNames();
-    await this.updateInstanceObjectNames();
+    await this.markHubsUnreachable();
     let baseUrl = "";
     try {
       baseUrl = (0, import_api.normalizeBaseUrl)(this.config.serverUrl || "");
@@ -72,7 +74,7 @@ class Sofabaton extends utils.Adapter {
     this.api = new import_api.SofabatonApi({ baseUrl, token: this.config.token });
     this.log.info(`Using Sofabaton X Server at ${baseUrl}`);
     await this.subscribeStatesAsync("*");
-    const reconnect = Math.max(1, Number(this.config.reconnectInterval) || 5) * 1e3;
+    const reconnect = (0, import_settings.boundedNumber)(this.config.reconnectInterval, 5, 1, 300) * 1e3;
     this.stream = new import_events.EventStream(
       (0, import_api.eventsUrl)(baseUrl),
       this.api.headers,
@@ -87,9 +89,9 @@ class Sofabaton extends utils.Adapter {
       3e5
     );
     this.stream.start();
-    const poll = Number(this.config.powerPollInterval);
-    if (Number.isFinite(poll) && poll > 0) {
-      this.pollTimer = this.setInterval(() => this.pollAllPower(), Math.max(30, poll) * 1e3);
+    const poll = (0, import_settings.powerPollSeconds)(this.config.powerPollInterval);
+    if (poll > 0) {
+      this.pollTimer = this.setInterval(() => this.pollAllPower(), poll * 1e3);
     }
   }
   /**
@@ -99,46 +101,6 @@ class Sofabaton extends utils.Adapter {
    */
   detach(task) {
     task.catch((error) => this.log.debug(`Background task failed: ${error.message}`));
-  }
-  /** ioBroker never updates objects that already exist, so bring the translated names up to date. */
-  async updateInstanceObjectNames() {
-    for (const [id, name] of Object.entries(import_instance_names.INSTANCE_NAMES)) {
-      try {
-        await this.extendObjectAsync(id, { common: { name } });
-      } catch (error) {
-        this.log.debug(`Could not update the name of ${id}: ${error.message}`);
-      }
-    }
-  }
-  /**
-   * Versions up to 0.2.3 wrote `common.smartName` on their own states. That key is not
-   * allowed in adapter objects any more, so remove what those versions left behind.
-   */
-  async removeLegacySmartNames() {
-    var _a;
-    if (this.config.legacySmartNamesRemoved) {
-      return;
-    }
-    try {
-      const view = await this.getObjectViewAsync("system", "state", {
-        startkey: `${this.namespace}.`,
-        endkey: `${this.namespace}.\u9999`
-      });
-      for (const row of (_a = view == null ? void 0 : view.rows) != null ? _a : []) {
-        const obj = row.value;
-        if ((obj == null ? void 0 : obj.common) && "smartName" in obj.common) {
-          delete obj.common.smartName;
-          await this.delForeignObjectAsync(obj._id);
-          await this.setForeignObjectAsync(obj._id, obj);
-          this.log.debug(`Removed obsolete smart name from ${obj._id}`);
-        }
-      }
-      await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, {
-        native: { legacySmartNamesRemoved: true }
-      });
-    } catch (error) {
-      this.log.debug(`Could not remove obsolete smart names: ${error.message}`);
-    }
   }
   // ---------------------------------------------------------------- stream
   onStreamOpen() {
@@ -158,7 +120,56 @@ class Sofabaton extends utils.Adapter {
     this.detach(this.setState("info.connection", false, true));
     for (const hub of this.hubs.values()) {
       hub.lastSeq = null;
-      this.detach(this.setStateChangedAsync(`${hub.key}.info.connected`, false, true));
+      if (hub.objectsReady) {
+        this.detach(this.setReachable(hub.key, false));
+      }
+    }
+  }
+  /**
+   * Write both reachability states of a hub.
+   *
+   * @param hubKey - relative id of the hub device
+   * @param reachable - hub is connected to the server
+   */
+  async setReachable(hubKey, reachable) {
+    await this.setStateChangedAsync(`${hubKey}.info.connected`, reachable, true);
+    await this.setStateChangedAsync(`${hubKey}.info.unreachable`, !reachable, true);
+  }
+  /** Nothing is known about the hubs before the server answers, so no state of the last run may claim a connection. */
+  async markHubsUnreachable() {
+    for (const id of Object.keys(await this.getAdapterObjectsAsync())) {
+      const relative = id.substring(this.namespace.length + 1);
+      if (/^[^.]+\.info\.connected$/.test(relative)) {
+        await this.setStateChangedAsync(relative, false, true);
+      } else if (/^[^.]+\.info\.unreachable$/.test(relative)) {
+        await this.setStateChangedAsync(relative, true, true);
+      }
+    }
+  }
+  /**
+   * A connection that broke without a close (server host switched off, network lost) leaves the
+   * event stream seemingly open. When a request got no answer, ask the server once more and
+   * reconnect the stream if it does not answer either.
+   *
+   * @param error - error of the failed request
+   */
+  async checkServer(error) {
+    var _a;
+    if (!(error instanceof import_api.ApiError) || error.type !== "network_error") {
+      return;
+    }
+    if (!this.api || !this.streamConnected || this.checkingServer) {
+      return;
+    }
+    this.checkingServer = true;
+    try {
+      await this.api.getServer();
+    } catch (probeError) {
+      if (this.streamConnected && probeError instanceof import_api.ApiError && probeError.type === "network_error") {
+        (_a = this.stream) == null ? void 0 : _a.restart("server does not answer");
+      }
+    } finally {
+      this.checkingServer = false;
     }
   }
   onStreamMessage(message) {
@@ -351,6 +362,7 @@ class Sofabaton extends utils.Adapter {
         devices: [],
         activityStates: /* @__PURE__ */ new Map(),
         powerStates: /* @__PURE__ */ new Map(),
+        objectsReady: false,
         lastSeq: null,
         loading: null,
         reloadAgain: false,
@@ -369,27 +381,35 @@ class Sofabaton extends utils.Adapter {
    * @param registered - hub ids registered in the server
    */
   async removeUnregisteredHubs(registered) {
-    var _a, _b;
-    const devices = await this.getObjectViewAsync("system", "device", {
-      startkey: `${this.namespace}.`,
-      endkey: `${this.namespace}.\u9999`
-    });
-    for (const row of devices.rows) {
-      const hubId = (_b = (_a = row.value) == null ? void 0 : _a.native) == null ? void 0 : _b.hubId;
-      if (!hubId || registered.has(hubId)) {
-        continue;
-      }
-      const relative = row.id.substring(this.namespace.length + 1);
-      this.log.info(`Hub ${hubId} is no longer registered in the server; removing ${relative}`);
-      await this.delObjectAsync(relative, { recursive: true });
-      const hub = this.hubs.get(hubId);
-      if (hub) {
-        this.dropHub(hub);
-      }
-    }
+    var _a;
     for (const hub of [...this.hubs.values()]) {
       if (!registered.has(hub.hubId)) {
         this.dropHub(hub);
+      }
+    }
+    const objects = await this.getAdapterObjectsAsync();
+    const ids = Object.keys(objects).map((id) => id.substring(this.namespace.length + 1));
+    for (const root of ids) {
+      const obj = objects[`${this.namespace}.${root}`];
+      const hubId = obj.type === "device" ? (_a = obj.native) == null ? void 0 : _a.hubId : void 0;
+      if (!hubId || registered.has(hubId)) {
+        continue;
+      }
+      let kept = ids.filter((id) => id === root || id.startsWith(`${root}.`));
+      if (registered.size) {
+        const count = kept.length;
+        kept = await this.removeObsolete(kept, objects);
+        if (kept.length < count) {
+          this.log.info(`Hub ${hubId} is no longer registered in the server; removed its objects`);
+        }
+      }
+      for (const [id, value] of [
+        [`${root}.info.connected`, false],
+        [`${root}.info.unreachable`, true]
+      ]) {
+        if (kept.includes(id)) {
+          await this.setStateChangedAsync(id, value, true);
+        }
       }
     }
   }
@@ -537,12 +557,13 @@ class Sofabaton extends utils.Adapter {
       if (!current) {
         await this.setObjectAsync(spec.id, JSON.parse(JSON.stringify(spec.obj)));
       } else {
-        const update = this.objectUpdate(current, spec.obj);
+        const update = (0, import_tree.objectUpdate)(current, spec.obj);
         if (update.common || update.native) {
           await this.extendObjectAsync(spec.id, update);
         }
       }
     }
+    hub.objectsReady = true;
     for (const [id, action] of this.actions) {
       if (action.hubId === hub.hubId) {
         this.actions.delete(id);
@@ -564,35 +585,31 @@ class Sofabaton extends utils.Adapter {
     if (tree) {
       const relative = Object.keys(existing).map((id) => id.substring(this.namespace.length + 1));
       const obsolete = (0, import_tree.obsoleteIds)(relative, { hubKey: hub.key, objects: specs, ...tree });
-      obsolete.sort((a, b) => b.length - a.length);
-      for (const id of obsolete) {
-        this.log.debug(`Removing obsolete object ${id}`);
-        await this.delObjectAsync(id);
-      }
+      await this.removeObsolete(obsolete, existing);
     }
   }
   /**
-   * Fields of `wanted` that differ from `current` (name, role, type, write, states, native).
+   * Delete obsolete objects, except those with custom settings (history, sql, ...) and their parents.
    *
-   * @param current - existing object
-   * @param wanted - desired object
+   * @param obsolete - relative ids that are no longer wanted
+   * @param objects - existing objects by full id
+   * @returns relative ids that were kept
    */
-  objectUpdate(current, wanted) {
-    var _a, _b, _c, _d;
-    const update = {};
-    const cur = current.common;
-    const want = wanted.common;
-    for (const key of ["name", "role", "type", "read", "write", "states", "def", "min", "max", "unit"]) {
-      if (key in want && JSON.stringify(cur[key]) !== JSON.stringify(want[key])) {
-        update.common = { ...(_a = update.common) != null ? _a : {}, [key]: want[key] };
+  async removeObsolete(obsolete, objects) {
+    const { remove, keep, custom } = (0, import_tree.splitObsolete)(obsolete, (id) => objects[`${this.namespace}.${id}`]);
+    for (const id of remove) {
+      this.log.debug(`Removing obsolete object ${id}`);
+      await this.delObjectAsync(id);
+    }
+    for (const id of custom) {
+      if (!this.reportedKept.has(id)) {
+        this.reportedKept.add(id);
+        this.log.warn(
+          `${id} no longer exists in the hub, but is kept because it has custom settings (for example logging). Delete the object yourself if you no longer need it.`
+        );
       }
     }
-    for (const [key, value] of Object.entries((_b = wanted.native) != null ? _b : {})) {
-      if (JSON.stringify((_c = current.native) == null ? void 0 : _c[key]) !== JSON.stringify(value)) {
-        update.native = { ...(_d = update.native) != null ? _d : {}, [key]: value };
-      }
-    }
-    return update;
+    return keep;
   }
   // ----------------------------------------------------------------- state
   async refreshStatus(hub) {
@@ -611,6 +628,7 @@ class Sofabaton extends utils.Adapter {
       }
     } catch (error) {
       this.log.debug(`Status of ${hub.name} not readable: ${error.message}`);
+      await this.checkServer(error);
     }
   }
   async applyStatus(hub, view) {
@@ -622,7 +640,7 @@ class Sofabaton extends utils.Adapter {
     hub.mode = mode;
     hub.controllable = connected && !!(status == null ? void 0 : status.controllable);
     const k = hub.key;
-    await this.setStateChangedAsync(`${k}.info.connected`, connected, true);
+    await this.setReachable(k, connected);
     await this.setStateChangedAsync(`${k}.info.mode`, mode, true);
     await this.setStateChangedAsync(`${k}.info.controllable`, hub.controllable, true);
     await this.setStateChangedAsync(`${k}.info.appConnected`, !!(status == null ? void 0 : status.app_connected), true);
@@ -702,6 +720,7 @@ class Sofabaton extends utils.Adapter {
       await this.applyPower(hub, devices);
     } catch (error) {
       this.log.debug(`Power states of ${hub.name} not readable: ${error.message}`);
+      await this.checkServer(error);
     }
   }
   // --------------------------------------------------------------- control
@@ -773,7 +792,7 @@ class Sofabaton extends utils.Adapter {
           this.schedulePowerRefresh(hub, 5e3);
           return;
         case "key": {
-          const presses = action.volumeStep ? Math.max(1, Math.round(Number(this.config.volumeSteps) || 3)) : 1;
+          const presses = action.volumeStep ? this.volumeSteps : 1;
           await this.pressRepeated(hub, action.code, presses, relative);
           await this.setState(relative, true, true);
           return;
@@ -799,6 +818,7 @@ class Sofabaton extends utils.Adapter {
       }
     } catch (error) {
       this.reportControlError(hub, relative, error);
+      this.detach(this.checkServer(error));
       if (action.kind === "activity") {
         await this.setState(relative, hub.runningActivityId === action.activityId, true);
       } else if (action.kind === "currentActivityId") {
@@ -827,6 +847,10 @@ class Sofabaton extends utils.Adapter {
     await ((_a = this.api) == null ? void 0 : _a.send(hub.hubId, hub.runningActivityId, code));
     return true;
   }
+  /** Presses per volume step (setting, 1 to 10). */
+  get volumeSteps() {
+    return Math.round((0, import_settings.boundedNumber)(this.config.volumeSteps, 3, 1, 10));
+  }
   /**
    * Press volume up/down/mute for a write to the virtual `remote.volume`.
    *
@@ -835,7 +859,7 @@ class Sofabaton extends utils.Adapter {
    * @param relative - state id
    */
   async changeVolume(hub, value, relative) {
-    const plan = (0, import_volume.planVolume)(hub.volume, value, Date.now() - hub.muteAt, Number(this.config.volumeSteps));
+    const plan = (0, import_volume.planVolume)(hub.volume, value, Date.now() - hub.muteAt, this.volumeSteps);
     if (plan.code !== null) {
       await this.pressRepeated(hub, plan.code, plan.presses, relative);
     }

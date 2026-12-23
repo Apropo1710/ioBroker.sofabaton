@@ -108,6 +108,19 @@ const T = {
 		uk: "Хаб підключено до сервера",
 		"zh-cn": "集线器已连接到服务器",
 	},
+	unreachable: {
+		en: "Hub not reachable",
+		de: "Hub nicht erreichbar",
+		ru: "Хаб недоступен",
+		pt: "Hub inacessível",
+		nl: "Hub niet bereikbaar",
+		fr: "Hub injoignable",
+		it: "Hub non raggiungibile",
+		es: "Hub no accesible",
+		pl: "Hub nieosiągalny",
+		uk: "Хаб недоступний",
+		"zh-cn": "集线器无法访问",
+	},
 	mode: {
 		en: "Connection mode (control, observe, disconnected)",
 		de: "Verbindungsmodus (control, observe, disconnected)",
@@ -962,6 +975,11 @@ export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
 		{ id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
 		channel(`${h}.info`, T.info),
 		state(`${h}.info.connected`, { name: T.connected, type: "boolean", role: "indicator.reachable" }),
+		state(`${h}.info.unreachable`, {
+			name: T.unreachable,
+			type: "boolean",
+			role: "indicator.maintenance.unreach",
+		}),
 		state(`${h}.info.mode`, {
 			name: T.mode,
 			type: "string",
@@ -1113,7 +1131,12 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 			);
 			const power = state(
 				`${d}.power`,
-				{ name: T.power, type: "boolean", role: "switch.power", write: controllable },
+				{
+					name: T.power,
+					type: "boolean",
+					role: controllable ? "switch.power" : "indicator",
+					write: controllable,
+				},
 				{ deviceId: id, powerControl: controllable },
 				{ kind: "power", hubId, deviceId: id, controllable },
 			);
@@ -1164,4 +1187,67 @@ export function obsoleteIds(existing: string[], tree: HubTree): string[] {
 			tree.completePrefixes.some(prefix => id.startsWith(`${prefix}.`)) &&
 			!tree.unknownPrefixes.some(prefix => under(id, prefix)),
 	);
+}
+
+/**
+ * Whether the user attached settings of other adapters (history, sql, ...) to an object.
+ *
+ * @param obj - existing object
+ */
+function hasCustomSettings(obj: ioBroker.Object | undefined): boolean {
+	const custom = (obj?.common as { custom?: Record<string, unknown> | null } | undefined)?.custom;
+	return !!custom && Object.values(custom).some(settings => settings != null);
+}
+
+/**
+ * Split obsolete objects into those to delete and those to keep because they, or
+ * objects below them, have custom settings.
+ *
+ * @param obsolete - ids that are no longer wanted
+ * @param getObject - returns the existing object of an id
+ * @returns `remove` (children first), `keep`, and `custom`: the kept ids that have the settings
+ */
+export function splitObsolete(
+	obsolete: string[],
+	getObject: (id: string) => ioBroker.Object | undefined,
+): { remove: string[]; keep: string[]; custom: string[] } {
+	const custom = obsolete.filter(id => hasCustomSettings(getObject(id)));
+	const isKept = (id: string): boolean => custom.some(kept => kept === id || kept.startsWith(`${id}.`));
+	return {
+		remove: obsolete.filter(id => !isKept(id)).sort((a, b) => b.length - a.length),
+		keep: obsolete.filter(isKept),
+		custom,
+	};
+}
+
+/**
+ * Fields of `wanted` that differ from `current`.
+ *
+ * Names that come from the hub (plain strings) follow the hub. The fixed, translated names
+ * are only set when an object is created, so a name changed by the user stays.
+ *
+ * @param current - existing object
+ * @param wanted - desired object
+ */
+export function objectUpdate(
+	current: ioBroker.Object,
+	wanted: ioBroker.SettableObject,
+): { common?: Record<string, unknown>; native?: Record<string, unknown> } {
+	const update: { common?: Record<string, unknown>; native?: Record<string, unknown> } = {};
+	const cur = current.common as unknown as Record<string, unknown>;
+	const want = wanted.common as unknown as Record<string, unknown>;
+	for (const key of ["name", "role", "type", "read", "write", "states", "def", "min", "max", "unit"]) {
+		if (key === "name" && typeof want.name !== "string") {
+			continue;
+		}
+		if (key in want && JSON.stringify(cur[key]) !== JSON.stringify(want[key])) {
+			update.common = { ...(update.common ?? {}), [key]: want[key] };
+		}
+	}
+	for (const [key, value] of Object.entries(wanted.native ?? {})) {
+		if (JSON.stringify(current.native?.[key]) !== JSON.stringify(value)) {
+			update.native = { ...(update.native ?? {}), [key]: value };
+		}
+	}
+	return update;
 }

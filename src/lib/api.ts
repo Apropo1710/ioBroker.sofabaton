@@ -214,6 +214,7 @@ export class SofabatonApi {
 			headers["content-type"] = "application/json";
 		}
 		let response: Response;
+		let text: string;
 		try {
 			response = await this.fetchImpl(url, {
 				method,
@@ -221,10 +222,10 @@ export class SofabatonApi {
 				body: body !== undefined ? JSON.stringify(body) : undefined,
 				signal: AbortSignal.timeout(this.timeoutMs),
 			});
+			text = await response.text();
 		} catch (error) {
 			throw new ApiError(`${method} ${path} failed: ${(error as Error).message}`, 0, null);
 		}
-		const text = await response.text();
 		let parsed: unknown = null;
 		if (text) {
 			try {
@@ -300,11 +301,6 @@ export class SofabatonApi {
 	 */
 	public listFavorites(hubId: string, activityId: number): Promise<Favorite[]> {
 		return this.request("GET", this.hub(hubId, `/activities/${activityId}/favorites`));
-	}
-
-	/** @param hubId - hub */
-	public getRunningActivity(hubId: string): Promise<RunningActivity | null> {
-		return this.request("GET", this.hub(hubId, "/activity"));
 	}
 
 	/**

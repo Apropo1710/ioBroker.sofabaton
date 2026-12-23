@@ -11,7 +11,7 @@
 
 ## Sofabaton adapter for ioBroker
 
-Control Sofabaton X1, X1S and X2 universal remote hubs from ioBroker: start and stop activities, switch devices on and off, send every learned command, macro and favorite, and react to remote button presses. Changes made with the physical remote show up in ioBroker immediately, and activities, device power and the volume buttons can be offered to Alexa through the iot adapter (see Alexa below).
+Control [Sofabaton](https://www.sofabaton.com/) X1, X1S and X2 universal remote hubs from ioBroker: start and stop activities, switch devices on and off, send every learned command, macro and favorite, and react to remote button presses. Changes made with the physical remote show up in ioBroker immediately, and activities, device power and the volume buttons can be offered to Alexa through the iot adapter (see Alexa below).
 
 German guide: [docs/de/README.md](docs/de/README.md)
 
@@ -127,9 +127,9 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
 | API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it. |
 | Test connection | Shows the server version and the registered hubs. |
-| Reconnect delay | First wait after a lost connection; doubles up to 5 minutes. |
-| Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, minimum 30 s). |
-| Presses per volume step | How often `volumeUp`/`volumeDown` press the button per trigger (default 3), also per 10 % change of `remote.volume`. |
+| Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
+| Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, otherwise 30 to 3600 s). |
+| Presses per volume step | How often `volumeUp`/`volumeDown` press the button per trigger (1 to 10, default 3), also per 10 % change of `remote.volume`. |
 
 ## Objects
 
@@ -139,6 +139,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 |---|---|---|
 | `info.connection` | boolean | Event stream to the server is connected |
 | `<hub>.info.connected` | boolean | Hub is connected to the server |
+| `<hub>.info.unreachable` | boolean | The opposite: hub or server cannot be reached |
 | `<hub>.info.mode` | string | `control` (ioBroker can control), `observe` (Sofabaton app connected, read only), `disconnected` |
 | `<hub>.info.controllable`, `appConnected`, `catalogReady` | boolean | Hub status |
 | `<hub>.info.model`, `firmware`, `name` | string | Hub information |
@@ -151,7 +152,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.activities.<activity>.start` | button | Start the activity (for Alexa scenes, see "Alexa") |
 | `<hub>.activities.<activity>.macros.<macro>` | button | Run the macro |
 | `<hub>.activities.<activity>.favorites.<favorite>` | button | Send the favorite |
-| `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only when the hub reports that no power behaviour is set up for the device |
+| `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only (role `indicator`) when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
 | `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button. `volumeUp`/`volumeDown` press "Presses per volume step" times |
 | `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 mutes |
@@ -160,7 +161,9 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 ### Synchronisation with the remote
 
-Activity changes made with the remote, the app or another client arrive as events and update `active`, `currentActivity` and `currentActivityId` right away. After a lost connection the adapter reconnects with increasing delays and reloads everything. Renamed or deleted activities, devices and commands are updated or removed automatically.
+Activity changes made with the remote, the app or another client arrive as events and update `active`, `currentActivity` and `currentActivityId` right away. After a lost connection the adapter reconnects with increasing delays and reloads everything. Renamed activities, devices and commands are updated, deleted ones are removed automatically.
+
+Objects with custom settings of another adapter (for example logging with history or sql) are never deleted: the adapter writes a warning to the log and leaves the object to you. If the server reports no hub at all, nothing is deleted. Names you give to the fixed objects (for example "Power" or "Hub information") stay as they are; only names that come from the hub follow the hub.
 
 ### Remote buttons → ioBroker
 
@@ -200,6 +203,16 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- New: `<hub>.info.unreachable` shows that a hub or the server cannot be reached.
+- Objects with custom settings (for example history or sql logging) are no longer deleted when the device, activity or hub disappears; nothing is deleted when the server reports no hub.
+- Names changed by the user are kept; only names that come from the hub are updated.
+- A server that disappears without closing the connection is noticed at the next failed request, and the adapter reconnects.
+- The power state of devices without a power behaviour now has the role `indicator`.
+- The limits of all numeric settings are also checked by the adapter.
+- Removed the clean-up of smart names written by versions up to 0.2.3.
+
 ### 0.2.9 (2026-12-19)
 
 - New: every activity has a `start` button state, so it can be added as an Alexa scene in the iot adapter.

@@ -142,6 +142,10 @@
 		"enabled": true,
 		"extIcon": "https://raw.githubusercontent.com/Apropo1710/ioBroker.sofabaton/main/admin/sofabaton.png",
 		"readme": "https://github.com/Apropo1710/ioBroker.sofabaton/blob/main/README.md",
+		"docs": {
+			"en": "README.md",
+			"de": "docs/de/README.md"
+		},
 		"loglevel": "info",
 		"tier": 2,
 		"mode": "daemon",
@@ -174,7 +178,6 @@
 		"serverUrl": "",
 		"token": "",
 		"reconnectInterval": 5,
-		"legacySmartNamesRemoved": false,
 		"powerPollInterval": 300,
 		"volumeSteps": 3
 	},
