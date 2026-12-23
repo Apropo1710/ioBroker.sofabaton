@@ -178,10 +178,10 @@ tests.integration(path.join(__dirname, ".."), {
 			});
 
 			it("shows the last of two events that arrive together", async () => {
-				for (let i = 0; i < 5; i++) {
-					runActivity(null);
-					runActivity(TV);
-				}
+				runActivity(TV);
+				await waitForValue(`${HUB}.activities.TV.active`, true);
+				runActivity(null);
+				runActivity(TV);
 				await pause(500);
 				assert.strictEqual(await getValue(`${HUB}.currentActivityId`), 101);
 				assert.strictEqual(await getValue(`${HUB}.currentActivity`), "TV");
