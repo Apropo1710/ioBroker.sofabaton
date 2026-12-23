@@ -174,7 +174,7 @@ export function normalizeBaseUrl(input: string): string {
 		url = `http://${url}`;
 	}
 	// The control panel adds its current page: /ui/#/...
-	url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)(\/+(api\/v1|ui)?)+$/i, "$1");
+	url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)((\/+(api\/v1|ui))*\/*)$/i, "$1");
 	const parsed = new URL(url);
 	// URL drops the default port, so look for a port in the text.
 	const hasPort = /^https?:\/\/[^/]*:\d+(?=\/|$)/i.test(url);

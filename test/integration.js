@@ -853,24 +853,24 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.strictEqual(server.sent.length, 3);
 			});
 
-			it("switches off a start that follows a choice on the remote", async function () {
+			it("follows the remote at once when it interrupts a start", async function () {
 				this.timeout(30000);
-				const GAME = { activity_id: 103, name: "Game" };
-				await runActivity(null);
 				await setValue("activities.TV.start", true);
 				await waitForValue("activities.TV.start", true);
 				await runActivity(RADIO);
-				await setValue("activities.Game.start", true);
-				await waitForValue("activities.Game.start", true);
-				// The hub still finishes the first start.
+				await setValue("currentActivityId", 103);
+				await waitForValue("currentActivityId", 103);
 				await runActivity(TV);
+				await waitForValue("currentActivityId", 101);
+				await setValue("remote.ok", true);
+				await waitForValue("remote.ok", true);
+				await runActivity(RADIO);
 				await setValue("allOff", true);
-				await waitFor("stop", () => server.sent.length === 3);
-				assert.deepStrictEqual(sent(), ["101/start", "103/start", "103/stop"]);
-				await runActivity(GAME);
-				await runActivity(null);
-				await waitForValue("currentActivityId", 0);
+				await waitFor("stop", () => server.sent.length === 4);
+				// The start of TV was finished before, so this is a new choice.
 				await runActivity(TV);
+				await pause(500);
+				assert.deepStrictEqual(sent(), ["101/start", "103/start", 0xb0, "102/stop"]);
 				await waitForValue("activities.TV.active", true);
 			});
 

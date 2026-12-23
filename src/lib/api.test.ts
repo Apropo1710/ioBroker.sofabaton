@@ -36,6 +36,7 @@ describe("api", () => {
 		expect(normalizeBaseUrl(proxy)).to.equal(proxy);
 		expect(normalizeBaseUrl("http://ui:8480")).to.equal("http://ui:8480");
 		expect(normalizeBaseUrl("http://ui")).to.equal("http://ui:8480");
+		expect(normalizeBaseUrl(`http://nas:8480${"/".repeat(1000)}x`)).to.match(/x$/);
 	});
 
 	it("rejects a URL with a password without showing it", () => {

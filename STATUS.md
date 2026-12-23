@@ -48,6 +48,7 @@ This is the only status file of the project. It describes the current state, not
 
 - The hub allows only one connection: while the Sofabaton app is connected through the server (`info.mode` = `observe`), ioBroker can only read.
 - The hub does not report normal IR key presses; only keys with an assigned Wifi Command appear in `lastPress`.
+- If activities are started with ioBroker and with the remote within a few seconds, a late report of the hub cannot be told apart from a new choice on the remote. `allOff` then follows the last report, so an earlier start can still come on.
 - The on/off state of a device is not reported as an event but has to be read.
 - Object IDs are made from the names in the hub; renaming something in the app therefore creates a new object, unless only upper and lower case change.
 - Alexa V3 in the iot adapter has no TV type. The user adds activities (through `activities.*.start`) and "all off" as scenes (button) in the iot adapter; device on/off appears as a socket.

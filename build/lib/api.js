@@ -74,7 +74,7 @@ function normalizeBaseUrl(input) {
     }
     url = `http://${url}`;
   }
-  url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)(\/+(api\/v1|ui)?)+$/i, "$1");
+  url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)((\/+(api\/v1|ui))*\/*)$/i, "$1");
   const parsed = new URL(url);
   const hasPort = /^https?:\/\/[^/]*:\d+(?=\/|$)/i.test(url);
   if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {

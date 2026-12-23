@@ -460,7 +460,6 @@ class Sofabaton extends utils.Adapter {
         activityKnown: false,
         runningName: null,
         pending: null,
-        replaced: null,
         ready: false,
         volume: { muted: false, net: 0 },
         volumeTimer: null,
@@ -974,9 +973,6 @@ class Sofabaton extends utils.Adapter {
     hub.runningName = name;
     const pending = hub.pending;
     if (pending && activityId && ![pending.activityId, ...pending.earlier].includes(activityId)) {
-      if (pending.on) {
-        hub.replaced = { activityId: pending.activityId, until: Date.now() + ACTIVITY_TIMEOUT_MS };
-      }
       this.endPending(hub);
     }
     if ((pending == null ? void 0 : pending.stopNext) && activityId == null) {
@@ -1442,9 +1438,6 @@ class Sofabaton extends utils.Adapter {
     this.endPending(hub);
     if (!on || !running || previous) {
       const earlier = [...(_a = previous == null ? void 0 : previous.earlier) != null ? _a : [], previous == null ? void 0 : previous.activityId, hub.runningActivityId];
-      if (hub.replaced && hub.replaced.until > Date.now()) {
-        earlier.push(hub.replaced.activityId);
-      }
       this.setPending(hub, {
         activityId,
         on,
