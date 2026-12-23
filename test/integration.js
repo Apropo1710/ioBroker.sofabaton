@@ -36,6 +36,8 @@ tests.integration(path.join(__dirname, ".."), {
 			const getObject = id => promise(cb => harness.objects.getObject(`${NS}.${id}`, cb));
 			const setObject = (id, obj) => promise(cb => harness.objects.setObject(`${NS}.${id}`, obj, cb));
 			const getValue = async id => (await promise(cb => harness.states.getState(`${NS}.${id}`, cb)))?.val;
+			// States are written one after another, so give each of them time to arrive.
+			const waitForValue = (id, value) => waitFor(`${id} = ${value}`, async () => (await getValue(id)) === value);
 			const setValue = (id, val, ack = true) =>
 				promise(cb => harness.states.setState(`${NS}.${id}`, { val, ack }, cb));
 			const extend = async (id, common) => {
@@ -81,14 +83,14 @@ tests.integration(path.join(__dirname, ".."), {
 
 				await harness.startAdapterAndWait(true);
 				await waitFor("objects", () => getValue(`${HUB}.info.model`));
-				await waitFor("reachable", async () => (await getValue(`${HUB}.info.unreachable`)) === false);
+				await waitForValue(`${HUB}.info.unreachable`, false);
 			});
 
 			after(() => server.stop());
 
 			it("creates the objects and sets the reachability states", async () => {
-				assert.strictEqual(await getValue(`${HUB}.info.connected`), true);
-				assert.strictEqual(await getValue(`${HUB}.devices.Screen.power`), true);
+				await waitForValue(`${HUB}.info.connected`, true);
+				await waitForValue(`${HUB}.devices.Screen.power`, true);
 				const { common } = await getObject(`${HUB}.info.unreachable`);
 				assert.strictEqual(common.role, "indicator.maintenance.unreach");
 				assert.ok(await getObject(`${HUB}.activities.TV.start`));
@@ -128,12 +130,12 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.strictEqual(server.streamCount, 1);
 				server.silent = true;
 				await setValue(`${HUB}.devices.Screen.commands.Power`, true, false);
-				await waitFor("unreachable", async () => (await getValue(`${HUB}.info.unreachable`)) === true);
-				assert.strictEqual(await getValue("info.connection"), false);
-				assert.strictEqual(await getValue(`${HUB}.info.connected`), false);
+				await waitForValue(`${HUB}.info.unreachable`, true);
+				await waitForValue("info.connection", false);
+				await waitForValue(`${HUB}.info.connected`, false);
 				server.silent = false;
-				await waitFor("reconnect", async () => (await getValue(`${HUB}.info.unreachable`)) === false);
-				assert.strictEqual(await getValue("info.connection"), true);
+				await waitForValue(`${HUB}.info.unreachable`, false);
+				await waitForValue("info.connection", true);
 			});
 
 			it("keeps everything when the server reports no hubs, and only custom settings when the hub was replaced", async function () {
@@ -141,7 +143,7 @@ tests.integration(path.join(__dirname, ".."), {
 				await extend(`${HUB}.currentActivity`, { custom: { "history.0": { enabled: true } } });
 				server.data.hubs = [];
 				server.push({ type: "server_event", hub_id: HUB, kind: "hub_removed" });
-				await waitFor("unreachable", async () => (await getValue(`${HUB}.info.unreachable`)) === true);
+				await waitForValue(`${HUB}.info.unreachable`, true);
 				await new Promise(resolve => setTimeout(resolve, 3000));
 				assert.ok(await getObject(`${HUB}.devices.Screen.power`));
 
