@@ -32,7 +32,8 @@ var import_tree = require("./lib/tree");
 const API_GENERATION = "1";
 const RETRY_MIN_MS = 3e4;
 const RETRY_MAX_MS = 36e5;
-const START_TIMEOUT_MS = 6e4;
+const ACTIVITY_TIMEOUT_MS = 6e4;
+const SERVER_CHECK_MS = 6e4;
 const PRESS_MAX_WAIT_MS = 1e4;
 const OFFLINE_STATES = [
   ["connected", false],
@@ -52,6 +53,7 @@ class Sofabaton extends utils.Adapter {
     schedule: (callback, ms) => this.setTimeout(callback, ms),
     cancel: (handle) => this.clearTimeout(handle)
   };
+  serverTimer = null;
   pollTimer = null;
   reconcileTimer = null;
   reconcileDue = 0;
@@ -89,6 +91,9 @@ class Sofabaton extends utils.Adapter {
     this.api = new import_api.SofabatonApi({ baseUrl, token: this.config.token });
     this.log.info(`Using Sofabaton X Server at ${baseUrl}`);
     await this.subscribeStatesAsync("*");
+    if (this.stopping.signal.aborted) {
+      return;
+    }
     const reconnect = (0, import_settings.boundedNumber)(this.config.reconnectInterval, 5, 1, 300) * 1e3;
     this.stream = new import_events.EventStream(
       (0, import_api.eventsUrl)(baseUrl),
@@ -104,6 +109,7 @@ class Sofabaton extends utils.Adapter {
       3e5
     );
     this.stream.start();
+    this.serverTimer = this.setInterval(() => this.detach(this.probeServer()), SERVER_CHECK_MS);
     const poll = (0, import_settings.powerPollSeconds)(this.config.powerPollInterval);
     if (poll > 0) {
       this.pollTimer = this.setInterval(() => this.pollAllPower(), poll * 1e3);
@@ -191,16 +197,18 @@ class Sofabaton extends utils.Adapter {
   }
   /**
    * A connection that broke without a close (server host switched off, network lost) leaves the
-   * event stream seemingly open. When a request got no answer, ask the server once more and
-   * reconnect the stream if it does not answer either.
+   * event stream seemingly open. When a request got no answer, check the server.
    *
    * @param error - error of the failed request
    */
   async checkServer(error) {
-    var _a;
-    if (!(error instanceof import_api.ApiError) || error.type !== "network_error") {
-      return;
+    if (error instanceof import_api.ApiError && error.type === "network_error") {
+      await this.probeServer();
     }
+  }
+  /** Ask the server for its version and reconnect the event stream if it does not answer. */
+  async probeServer() {
+    var _a;
     if (!this.api || !this.streamConnected || this.checkingServer) {
       return;
     }
@@ -265,9 +273,6 @@ class Sofabaton extends utils.Adapter {
         const id = typeof raw === "number" ? raw : raw == null ? null : Number(raw);
         const name = typeof payload.name === "string" ? payload.name : null;
         hub.refreshAgain = true;
-        if (id) {
-          this.endStarting(hub);
-        }
         this.detach(this.applyRunning(hub, Number.isFinite(id) ? id : null, name));
         this.schedulePowerRefresh(hub, 1e4);
         return;
@@ -412,7 +417,7 @@ class Sofabaton extends utils.Adapter {
         controllable: !!((_d = view.status) == null ? void 0 : _d.controllable),
         runningActivityId: null,
         runningName: null,
-        starting: null,
+        pending: null,
         ready: false,
         volume: import_tree.VOLUME_REST,
         volumeTarget: null,
@@ -436,7 +441,8 @@ class Sofabaton extends utils.Adapter {
         reloadDue: 0,
         failedLoads: 0,
         powerVersion: 0,
-        powerTimer: null
+        powerTimer: null,
+        powerDue: 0
       };
       this.hubs.set(view.hub_id, hub);
     }
@@ -486,7 +492,7 @@ class Sofabaton extends utils.Adapter {
    */
   async dropHub(hub) {
     this.hubs.delete(hub.hubId);
-    this.endStarting(hub);
+    this.endPending(hub);
     if (hub.reloadTimer) {
       this.clearTimeout(hub.reloadTimer);
     }
@@ -577,7 +583,6 @@ class Sofabaton extends utils.Adapter {
     }
     const info = await this.tryRead(() => api.getInfo(hub.hubId), `hub info of ${hub.name}`);
     const activities = await this.tryRead(() => api.listActivities(hub.hubId), `activities of ${hub.name}`);
-    const powerVersion = hub.powerVersion;
     const devices = await this.tryRead(() => api.listDevices(hub.hubId), `devices of ${hub.name}`);
     const commands = /* @__PURE__ */ new Map();
     const macros = /* @__PURE__ */ new Map();
@@ -625,12 +630,11 @@ class Sofabaton extends utils.Adapter {
       });
     }
     await this.updateCurrentActivityStates(hub);
-    if (devices && hub.powerVersion === powerVersion) {
+    if (devices && !hub.powerVersion) {
       hub.devices = devices;
       await this.applyPower(hub, devices);
-    } else if (devices) {
-      this.schedulePowerRefresh(hub, 5e3);
     }
+    this.schedulePowerRefresh(hub, 1e3);
     const statusRead = await this.refreshStatus(hub);
     const lists = [info, activities, devices, ...commands.values(), ...macros.values(), ...favorites.values()];
     const missing = lists.filter((list) => !list).length;
@@ -651,6 +655,7 @@ class Sofabaton extends utils.Adapter {
       return await read();
     } catch (error) {
       this.log.debug(`Could not read ${what}: ${error.message}`);
+      this.detach(this.checkServer(error));
       return null;
     }
   }
@@ -780,15 +785,18 @@ class Sofabaton extends utils.Adapter {
     }
   }
   async applyStatus(hub, view) {
-    var _a, _b, _c;
+    var _a, _b;
     if (!this.isRegistered(hub)) {
       return;
     }
     const status = view.status;
     const connected = view.enabled && !!(status == null ? void 0 : status.hub_connected) && this.streamConnected;
     const mode = connected ? status.mode : "disconnected";
-    if (hub.mode === "observe" && mode === "control" && hub.failedLoads) {
-      this.scheduleHubReload(hub, 500);
+    if (hub.mode === "observe" && mode === "control") {
+      this.schedulePowerRefresh(hub, 1e3);
+      if (hub.failedLoads) {
+        this.scheduleHubReload(hub, 500);
+      }
     }
     hub.enabled = view.enabled;
     hub.mode = mode;
@@ -809,9 +817,7 @@ class Sofabaton extends utils.Adapter {
     if (connected) {
       hub.runningActivityId = (_a = running == null ? void 0 : running.activity_id) != null ? _a : null;
       hub.runningName = (_b = running == null ? void 0 : running.name) != null ? _b : null;
-      if (running && running.activity_id === ((_c = hub.starting) == null ? void 0 : _c.activityId)) {
-        this.endStarting(hub);
-      }
+      this.checkPending(hub);
     }
     const k = hub.key;
     await this.writeStates(hub, async () => {
@@ -831,19 +837,24 @@ class Sofabaton extends utils.Adapter {
   async applyRunning(hub, activityId, name) {
     hub.runningActivityId = activityId;
     hub.runningName = name;
+    if (hub.pending && !hub.pending.on && activityId && activityId !== hub.pending.activityId) {
+      this.endPending(hub);
+    }
+    this.checkPending(hub);
     await this.updateCurrentActivityStates(hub);
   }
   updateCurrentActivityStates(hub) {
     return this.writeStates(hub, async () => {
-      var _a, _b, _c, _d;
+      var _a, _b, _c;
       const id = hub.runningActivityId;
       const name = (_c = (_b = hub.runningName) != null ? _b : (_a = hub.activities.find((a) => a.activity_id === id)) == null ? void 0 : _a.name) != null ? _c : String(id);
       await this.setStateChangedAsync(`${hub.key}.currentActivity`, id == null ? "" : name, true);
-      if (!hub.starting) {
+      const pending = hub.pending;
+      if (!pending || !pending.on && pending.activityId !== id) {
         await this.setStateChangedAsync(`${hub.key}.currentActivityId`, id != null ? id : 0, true);
       }
       for (const [activityId, stateId] of [...hub.activityStates]) {
-        if (activityId === ((_d = hub.starting) == null ? void 0 : _d.activityId)) {
+        if (activityId === (pending == null ? void 0 : pending.activityId)) {
           continue;
         }
         await this.setStateChangedAsync(stateId, activityId === id, true);
@@ -878,9 +889,17 @@ class Sofabaton extends utils.Adapter {
     });
   }
   schedulePowerRefresh(hub, delayMs) {
+    if (this.stopping.signal.aborted || !this.isRegistered(hub)) {
+      return;
+    }
+    const due = Date.now() + delayMs;
     if (hub.powerTimer) {
+      if (hub.powerDue >= due) {
+        return;
+      }
       this.clearTimeout(hub.powerTimer);
     }
+    hub.powerDue = due;
     hub.powerTimer = this.setTimeout(() => {
       hub.powerTimer = null;
       this.detach(this.refreshPower(hub));
@@ -931,17 +950,17 @@ class Sofabaton extends utils.Adapter {
       switch (action.kind) {
         case "activity":
           if (state.val) {
-            await this.startActivity(hub, action.activityId);
+            await this.switchActivity(hub, action.activityId, true);
           } else if (this.activeActivity(hub) === action.activityId) {
             await this.stopRunning(hub);
           } else {
-            await this.setState(relative, false, true);
+            await this.confirm(hub, relative, false);
           }
           this.scheduleStatusCheck(hub);
           return;
         case "startActivity":
-          await this.startActivity(hub, action.activityId);
-          await this.setState(relative, true, true);
+          await this.switchActivity(hub, action.activityId, true);
+          await this.confirm(hub, relative, true);
           this.scheduleStatusCheck(hub);
           return;
         case "currentActivityId": {
@@ -949,10 +968,10 @@ class Sofabaton extends utils.Adapter {
           if (target === 0) {
             await this.stopRunning(hub);
           } else if (hub.activities.some((a) => a.activity_id === target)) {
-            await this.startActivity(hub, target);
+            await this.switchActivity(hub, target, true);
           } else {
             this.log.warn(`Hub ${hub.name}: there is no activity with the ID ${String(state.val)}`);
-            await this.setState(relative, (_a = hub.runningActivityId) != null ? _a : 0, true);
+            await this.confirm(hub, relative, (_a = hub.runningActivityId) != null ? _a : 0);
             return;
           }
           this.scheduleStatusCheck(hub);
@@ -960,13 +979,13 @@ class Sofabaton extends utils.Adapter {
         }
         case "allOff":
           if (await this.stopRunning(hub)) {
-            await this.setState(relative, true, true);
+            await this.confirm(hub, relative, true);
           }
           this.scheduleStatusCheck(hub);
           return;
         case "send":
           await api.send(hub.hubId, action.entityId, action.commandId);
-          await this.setState(relative, true, true);
+          await this.confirm(hub, relative, true);
           return;
         case "power":
           if (!action.controllable) {
@@ -979,20 +998,21 @@ class Sofabaton extends utils.Adapter {
           hub.powerVersion++;
           await api.send(hub.hubId, action.deviceId, state.val ? import_api.POWER_ON_KEY : import_api.POWER_OFF_KEY);
           hub.powerVersion++;
-          await this.setState(relative, !!state.val, true);
+          hub.devices.filter((device) => device.device_id === action.deviceId).forEach((device) => device.power_state = state.val ? 1 : 0);
+          await this.confirm(hub, relative, !!state.val);
           this.schedulePowerRefresh(hub, 5e3);
           return;
         case "key": {
           const presses = action.volumeStep ? this.volumeSteps : 1;
           if (await this.press(hub, action.code, presses, relative)) {
-            await this.setState(relative, true, true);
+            await this.confirm(hub, relative, true);
           }
           return;
         }
         case "mute":
           hub.muteAt = Date.now();
           if (await this.press(hub, import_tree.KEY.MUTE, 1, relative)) {
-            await this.setState(relative, !!state.val, true);
+            await this.confirm(hub, relative, !!state.val);
           }
           return;
         case "volume":
@@ -1000,10 +1020,10 @@ class Sofabaton extends utils.Adapter {
           return;
         case "findRemote":
           await api.findRemote(hub.hubId);
-          await this.setState(relative, true, true);
+          await this.confirm(hub, relative, true);
           return;
         case "refresh":
-          await this.setState(relative, true, true);
+          await this.confirm(hub, relative, true);
           await this.loadHub(hub);
           return;
         default:
@@ -1013,13 +1033,13 @@ class Sofabaton extends utils.Adapter {
       this.reportControlError(hub, relative, error);
       this.detach(this.checkServer(error));
       if (action.kind === "activity") {
-        await this.setState(relative, hub.runningActivityId === action.activityId, true);
+        await this.confirm(hub, relative, hub.runningActivityId === action.activityId);
       } else if (action.kind === "currentActivityId") {
-        await this.setState(relative, (_b = hub.runningActivityId) != null ? _b : 0, true);
+        await this.confirm(hub, relative, (_b = hub.runningActivityId) != null ? _b : 0);
       } else if (action.kind === "power") {
         await this.restorePower(hub, relative, action.deviceId);
       } else if (action.kind === "volume") {
-        await this.setState(relative, hub.volume, true);
+        await this.confirm(hub, relative, hub.volume);
       }
     }
   }
@@ -1093,49 +1113,77 @@ class Sofabaton extends utils.Adapter {
       hub.volumeTarget = null;
       hub.volumeBusy = false;
     }
-    await this.setState(relative, rest, true);
+    await this.confirm(hub, relative, rest);
   }
   /**
-   * Start an activity. The server accepts this at once, but the hub reports the activity as running
-   * only when it has finished starting. Until then `starting` remembers it.
+   * Start or stop an activity. The server accepts this at once, but the hub reports the change
+   * only when it is finished. Until then `pending` remembers it.
    *
    * @param hub - hub runtime
    * @param activityId - activity
+   * @param on - start or stop
    */
-  async startActivity(hub, activityId) {
-    var _a;
-    this.endStarting(hub);
-    if (activityId !== hub.runningActivityId) {
-      const timer = this.setTimeout(() => {
-        hub.starting = null;
-        this.detach(this.refreshStatus(hub));
-      }, START_TIMEOUT_MS);
-      hub.starting = { activityId, timer };
+  async switchActivity(hub, activityId, on) {
+    var _a, _b;
+    const previous = hub.pending;
+    const running = hub.runningActivityId === activityId;
+    this.endPending(hub);
+    if (!on || !running || previous) {
+      this.setPending(hub, { activityId, on, opposite: running !== on });
     }
-    const starting = hub.starting;
+    const pending = hub.pending;
     try {
-      await ((_a = this.api) == null ? void 0 : _a.startActivity(hub.hubId, activityId));
+      await (on ? (_a = this.api) == null ? void 0 : _a.startActivity(hub.hubId, activityId) : (_b = this.api) == null ? void 0 : _b.stopActivity(hub.hubId, activityId));
     } catch (error) {
-      if (hub.starting === starting) {
-        this.endStarting(hub);
+      if (hub.pending === pending) {
+        this.endPending(hub);
+        if (previous) {
+          this.setPending(hub, previous);
+        }
       }
       throw error;
     }
   }
-  endStarting(hub) {
-    if (hub.starting) {
-      this.clearTimeout(hub.starting.timer);
-      hub.starting = null;
+  setPending(hub, change) {
+    if (this.stopping.signal.aborted || !this.isRegistered(hub)) {
+      return;
+    }
+    const timer = this.setTimeout(() => {
+      hub.pending = null;
+      this.detach(this.refreshStatus(hub));
+    }, ACTIVITY_TIMEOUT_MS);
+    hub.pending = { ...change, timer };
+  }
+  endPending(hub) {
+    if (hub.pending) {
+      this.clearTimeout(hub.pending.timer);
+      hub.pending = null;
     }
   }
   /**
-   * The activity that "off" has to stop: the one being started or the running one.
+   * End the pending change if the running activity confirms it.
+   *
+   * @param hub - hub runtime
+   */
+  checkPending(hub) {
+    const pending = hub.pending;
+    if (!pending) {
+      return;
+    }
+    if (hub.runningActivityId === pending.activityId !== pending.on) {
+      pending.opposite = true;
+    } else if (pending.opposite) {
+      this.endPending(hub);
+    }
+  }
+  /**
+   * The activity that "off" has to stop: the one being switched or the running one.
    *
    * @param hub - hub runtime
    */
   activeActivity(hub) {
     var _a, _b;
-    return (_b = (_a = hub.starting) == null ? void 0 : _a.activityId) != null ? _b : hub.runningActivityId;
+    return (_b = (_a = hub.pending) == null ? void 0 : _a.activityId) != null ? _b : hub.runningActivityId;
   }
   /**
    * Stop the activity that is running or being started.
@@ -1144,21 +1192,29 @@ class Sofabaton extends utils.Adapter {
    * @returns whether anything was sent
    */
   async stopRunning(hub) {
-    var _a;
     const activityId = this.activeActivity(hub);
-    if (activityId == null || !this.api) {
+    if (activityId == null) {
       this.log.info(`Hub ${hub.name}: no activity running, nothing to stop`);
       return false;
     }
-    await this.api.stopActivity(hub.hubId, activityId);
-    if (((_a = hub.starting) == null ? void 0 : _a.activityId) === activityId) {
-      this.endStarting(hub);
-    }
+    await this.switchActivity(hub, activityId, false);
     return true;
+  }
+  /**
+   * Write a state with ack, after all earlier writes and only while the hub exists.
+   *
+   * @param hub - hub runtime
+   * @param relative - state id
+   * @param value - confirmed value
+   */
+  confirm(hub, relative, value) {
+    return this.writeStates(hub, async () => {
+      await this.setState(relative, value, true);
+    });
   }
   async restorePower(hub, relative, deviceId) {
     const device = hub.devices.find((d) => d.device_id === deviceId);
-    await this.setState(relative, (device == null ? void 0 : device.power_state) == null ? null : device.power_state === 1, true);
+    await this.confirm(hub, relative, (device == null ? void 0 : device.power_state) == null ? null : device.power_state === 1);
   }
   /**
    * Confirm the activity state shortly after a control call, in case no event arrives.
@@ -1166,6 +1222,9 @@ class Sofabaton extends utils.Adapter {
    * @param hub - hub runtime
    */
   scheduleStatusCheck(hub) {
+    if (this.stopping.signal.aborted) {
+      return;
+    }
     this.setTimeout(() => this.detach(this.refreshStatus(hub)), 4e3);
   }
   reportControlError(hub, relative, error) {
@@ -1246,6 +1305,9 @@ class Sofabaton extends utils.Adapter {
       this.stopping.abort();
       this.streamConnected = false;
       (_a = this.stream) == null ? void 0 : _a.stop();
+      if (this.serverTimer) {
+        this.clearInterval(this.serverTimer);
+      }
       if (this.pollTimer) {
         this.clearInterval(this.pollTimer);
       }
@@ -1260,7 +1322,7 @@ class Sofabaton extends utils.Adapter {
         if (hub.powerTimer) {
           this.clearTimeout(hub.powerTimer);
         }
-        this.endStarting(hub);
+        this.endPending(hub);
         writes.push(this.setOffline(hub));
       }
       Promise.allSettled(writes).then(() => {

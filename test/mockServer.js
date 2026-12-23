@@ -24,6 +24,8 @@ class MockServer {
 		/** Activity id and name, or null */
 		this.running = null;
 		this.requests = [];
+		/** Power states in the hub by device id; the device list shows them after a read with refresh=true */
+		this.hubPower = {};
 		/** Milliseconds until the hub confirms the start of an activity, null: never */
 		this.startTime = null;
 		this.sent = [];
@@ -118,7 +120,14 @@ class MockServer {
 				req.socket.destroy();
 				return;
 			}
-			const path = new URL(req.url, "http://localhost").pathname.replace(/^\/api\/v1/, "");
+			const url = new URL(req.url, "http://localhost");
+			if (url.searchParams.get("refresh") === "true") {
+				this.data.devices = this.data.devices.map(device => ({
+					...device,
+					power_state: this.hubPower[device.device_id] ?? device.power_state,
+				}));
+			}
+			const path = url.pathname.replace(/^\/api\/v1/, "");
 			if (req.method === "POST") {
 				this.sent.push({ path, body: body ? JSON.parse(body) : null, at: Date.now() });
 			}

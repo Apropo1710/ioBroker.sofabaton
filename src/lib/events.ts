@@ -89,10 +89,14 @@ const defaultFactory: WebSocketFactory = (url, headers) => {
 	return new Ctor(url, { headers });
 };
 
+/** A connection attempt that is not answered within this time has failed. */
+export const OPEN_TIMEOUT_MS = 15000;
+
 /** Keeps one event stream open until stopped. */
 export class EventStream {
 	private socket: WebSocketLike | null = null;
 	private timer: unknown = null;
+	private openTimer: unknown = null;
 	private attempt = 0;
 	private running = false;
 	private generation = 0;
@@ -105,6 +109,7 @@ export class EventStream {
 	 * @param baseDelayMs - first reconnect delay
 	 * @param maxDelayMs - longest reconnect delay
 	 * @param factory - WebSocket factory (tests)
+	 * @param openTimeoutMs - longest time for one connection attempt
 	 */
 	public constructor(
 		private readonly url: string,
@@ -114,6 +119,7 @@ export class EventStream {
 		private readonly baseDelayMs = 5000,
 		private readonly maxDelayMs = 300000,
 		private readonly factory: WebSocketFactory = defaultFactory,
+		private readonly openTimeoutMs = OPEN_TIMEOUT_MS,
 	) {}
 
 	/** Open the stream and keep it open. */
@@ -130,6 +136,7 @@ export class EventStream {
 			this.timers.cancel(this.timer);
 			this.timer = null;
 		}
+		this.cancelOpenTimer();
 		const socket = this.socket;
 		this.socket = null;
 		if (socket) {
@@ -153,6 +160,7 @@ export class EventStream {
 			return;
 		}
 		this.generation++;
+		this.cancelOpenTimer();
 		this.socket = null;
 		try {
 			socket.close();
@@ -184,14 +192,26 @@ export class EventStream {
 			}
 			// Ignore further events of this socket, so only one reconnect is scheduled.
 			this.generation++;
+			this.cancelOpenTimer();
 			this.socket = null;
 			this.handlers.onClose(reason);
 			this.scheduleReconnect();
 		};
+		// A host that accepts the connection but never answers would block the reconnect for minutes.
+		this.openTimer = this.timers.schedule(() => {
+			this.openTimer = null;
+			ended("no answer");
+			try {
+				socket.close();
+			} catch {
+				// ignore
+			}
+		}, this.openTimeoutMs);
 		socket.onopen = () => {
 			if (generation !== this.generation) {
 				return;
 			}
+			this.cancelOpenTimer();
 			opened = true;
 			this.attempt = 0;
 			this.handlers.onOpen();
@@ -231,6 +251,13 @@ export class EventStream {
 					: "connection failed",
 			);
 		};
+	}
+
+	private cancelOpenTimer(): void {
+		if (this.openTimer) {
+			this.timers.cancel(this.openTimer);
+			this.openTimer = null;
+		}
 	}
 
 	private scheduleReconnect(): void {

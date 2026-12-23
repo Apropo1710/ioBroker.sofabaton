@@ -209,6 +209,12 @@ tests.integration(path.join(__dirname, ".."), {
 					await setValue(`${HUB}.${id}`, off, false);
 					await waitFor("stop", () => server.sent.length === 2);
 					assert.strictEqual(server.sent[1].path, `/hubs/${HUB}/activities/101/stop`);
+					// The hub finishes the start before it stops the activity.
+					runActivity(TV);
+					await waitForValue(`${HUB}.currentActivity`, "TV");
+					runActivity(null);
+					await waitForValue(`${HUB}.currentActivity`, "");
+					assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), false);
 				});
 			}
 
@@ -218,16 +224,65 @@ tests.integration(path.join(__dirname, ".."), {
 				server.requests = [];
 				await setValue(`${HUB}.refresh`, true, false);
 				await waitFor("running load", () => server.requests.includes(`/hubs/${HUB}/devices/1/commands`));
-				server.data.devices[0] = { ...server.data.devices[0], power_state: 0 };
+				// The server's list still contains the old state until the hub is asked.
+				server.hubPower = { 1: 0 };
 				await setValue(`${HUB}.devices.Screen.power`, false, false);
-				const end = Date.now() + 4000;
+				const end = Date.now() + 7000;
 				while (Date.now() < end) {
 					assert.strictEqual(await getValue(`${HUB}.devices.Screen.power`), false);
 					await pause(100);
 				}
 				server.delays = {};
-				server.data.devices[0] = { ...server.data.devices[0], power_state: 1 };
+			});
+
+			it("asks the hub for the power states after loading", async function () {
+				this.timeout(30000);
+				server.hubPower = { 1: 1 };
+				await setValue(`${HUB}.refresh`, true, false);
 				await waitForValue(`${HUB}.devices.Screen.power`, true);
+			});
+
+			it("keeps an activity switched off until the hub confirms the stop", async function () {
+				this.timeout(30000);
+				runActivity(TV);
+				await waitForValue(`${HUB}.activities.TV.active`, true);
+				await waitForValue(`${HUB}.currentActivityId`, 101);
+				await setValue(`${HUB}.activities.TV.active`, false, false);
+				await setValue(`${HUB}.currentActivityId`, 0, false);
+				const end = Date.now() + 5500;
+				while (Date.now() < end) {
+					assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), false);
+					assert.strictEqual(await getValue(`${HUB}.currentActivityId`), 0);
+					await pause(100);
+				}
+				runActivity(null);
+				await waitForValue(`${HUB}.currentActivity`, "");
+				runActivity(TV);
+				await waitForValue(`${HUB}.currentActivityId`, 101);
+				runActivity(null);
+				await waitForValue(`${HUB}.currentActivityId`, 0);
+			});
+
+			it("keeps the last of two started activities", async function () {
+				this.timeout(30000);
+				server.data.activities.push({ activity_id: 102, name: "Radio", active: false });
+				server.push(hubEvent("activity_list_updated"));
+				await waitFor("new activity", () => getObject(`${HUB}.activities.Radio.start`));
+				await pause(1000);
+				server.sent = [];
+				await setValue(`${HUB}.activities.TV.active`, true, false);
+				await waitFor("first start", () => server.sent.length === 1);
+				await setValue(`${HUB}.activities.Radio.active`, true, false);
+				await waitFor("second start", () => server.sent.length === 2);
+				runActivity(TV);
+				await waitForValue(`${HUB}.currentActivity`, "TV");
+				await pause(300);
+				assert.strictEqual(await getValue(`${HUB}.activities.Radio.active`), true);
+				await setValue(`${HUB}.allOff`, true, false);
+				await waitFor("stop", () => server.sent.length === 3);
+				assert.strictEqual(server.sent[2].path, `/hubs/${HUB}/activities/102/stop`);
+				runActivity(null);
+				await waitForValue(`${HUB}.activities.TV.active`, false);
 			});
 
 			it("shows the last of two events that arrive together", async () => {
@@ -303,9 +358,7 @@ tests.integration(path.join(__dirname, ".."), {
 				this.timeout(60000);
 				const states = async () => (await getObject(`${HUB}.currentActivityId`)).common.states;
 				const reload = () => server.push(hubEvent("activity_list_updated"));
-				server.data.activities.push({ activity_id: 102, name: "Radio", active: false });
-				reload();
-				await waitFor("new activity", async () => (await states())["102"] === "Radio");
+				assert.strictEqual((await states())["102"], "Radio");
 				await extend(`${HUB}.currentActivityId`, { smartName: { de: "Aktivität" } });
 				server.data.activities.pop();
 				reload();
@@ -355,6 +408,10 @@ tests.integration(path.join(__dirname, ".."), {
 				server.requests = [];
 				await setValue(`${old}.refresh`, true, false);
 				await waitFor("running load", () => server.requests.includes(`/hubs/${old}/devices`));
+				// A command that is confirmed after the removal must not leave a state behind.
+				server.delays["/send"] = 3000;
+				await setValue(`${old}.devices.Screen.commands.Power`, true, false);
+				await pause(300);
 				server.data.hubs = ["001122334455"];
 				server.push({ type: "server_event", hub_id: old, kind: "hub_removed" });
 				await pause(100);
@@ -364,6 +421,10 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.ok(!(await getObject(old)));
 				assert.ok(!(await getObject(`${old}.devices.Screen.power`)));
 				assert.ok(!(await getObject(`${old}.info.connected`)));
+				const left = await promise(cb =>
+					harness.states.getState(`${NS}.${old}.devices.Screen.commands.Power`, cb),
+				);
+				assert.ok(!left);
 			});
 
 			it("shows no connection after the instance was stopped", async function () {

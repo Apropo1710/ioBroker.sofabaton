@@ -178,4 +178,33 @@ describe("events", () => {
 		expect(errors).to.deep.equal(["ignored an unexpected event: no kind"]);
 		stream.stop();
 	});
+
+	it("gives up an attempt that is accepted but never answered", async () => {
+		const server = createServer(socket => socket.on("error", () => undefined));
+		await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+		const { port } = server.address() as AddressInfo;
+		const reasons: string[] = [];
+		const stream = new EventStream(
+			`ws://127.0.0.1:${port}/api/v1/events`,
+			{},
+			{
+				onOpen: () => undefined,
+				onClose: reason => reasons.push(reason),
+				onMessage: () => undefined,
+				onError: () => undefined,
+			},
+			timers,
+			10,
+			20,
+			undefined,
+			50,
+		);
+		stream.start();
+		for (let i = 0; i < 100 && reasons.length < 2; i++) {
+			await delay(10);
+		}
+		stream.stop();
+		server.close();
+		expect(reasons.slice(0, 2)).to.deep.equal(["no answer", "no answer"]);
+	});
 });

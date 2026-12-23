@@ -206,12 +206,14 @@ Smart names are written by the iot adapter into the state itself and are never c
 
 - Fixed: with Node.js 22 the adapter did not reconnect after a failed connection attempt, for example when the server started later than ioBroker.
 - Fixed: activity changes that arrive while the hub data is loading are no longer overwritten with an older state.
-- Fixed: an activity can be switched off while it is still starting, and its state is no longer reset until the hub confirms the start.
-- Fixed: a device power state that changes while the hub data is loading is no longer overwritten with an older state.
+- Fixed: an activity can be switched off while it is still starting, and switched activities keep their state until the hub confirms the change (at most 60 s).
+- Fixed: the device power states are read from the hub after every load and when the Sofabaton app is closed, and no longer overwritten with an older state.
 - Fixed: all connection states below `<hub>.info` are reset when the server cannot be reached.
 - Fixed: objects of a hub that is removed while its data is loading are not created again.
 - Fixed: a value for `<hub>.currentActivityId` that is not a number no longer stops the running activity.
 - Fixed: quick changes of `<hub>.remote.volume` (slider) and repeated button presses are sent one after another; of several volume values that arrive meanwhile only the newest one counts.
+- A lost connection is noticed within about a minute, also when no command is sent; a connection attempt that is not answered is given up after 15 s.
+- "Test connection" reports when another web server answers.
 - Fixed: port 80 can be used in the server URL.
 - Fixed: a name that only changes its upper and lower case keeps its object ID.
 - Buttons in `<hub>.remote` and `<hub>.allOff` are only confirmed (ack) when something was sent. Presses that had to wait longer than 10 s because the server did not answer are dropped.

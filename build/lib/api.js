@@ -138,8 +138,12 @@ class SofabatonApi {
     return `/hubs/${encodeURIComponent(hubId)}${path}`;
   }
   /** GET /server */
-  getServer() {
-    return this.request("GET", "/server");
+  async getServer() {
+    const server = await this.request("GET", "/server");
+    if (typeof (server == null ? void 0 : server.api_version) !== "string") {
+      throw new ApiError(`No Sofabaton X Server at ${this.baseUrl}`, 200, null);
+    }
+    return server;
   }
   /** GET /hubs: registered hubs */
   listHubs() {

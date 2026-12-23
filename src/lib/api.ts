@@ -256,8 +256,12 @@ export class SofabatonApi {
 	}
 
 	/** GET /server */
-	public getServer(): Promise<ServerInfo> {
-		return this.request("GET", "/server");
+	public async getServer(): Promise<ServerInfo> {
+		const server = await this.request<ServerInfo | null>("GET", "/server");
+		if (typeof server?.api_version !== "string") {
+			throw new ApiError(`No Sofabaton X Server at ${this.baseUrl}`, 200, null);
+		}
+		return server;
 	}
 
 	/** GET /hubs: registered hubs */

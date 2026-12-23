@@ -80,4 +80,12 @@ describe("api", () => {
 			expect((error as ApiError).type).to.equal("network_error");
 		}
 	});
+
+	it("rejects an address where another web server answers", async () => {
+		for (const body of [undefined, null, {}, "text"]) {
+			const api = new SofabatonApi({ baseUrl: "http://nas:8480", fetchImpl: fakeFetch(200, body, []) });
+			const error = await api.getServer().catch((e: unknown) => e);
+			expect((error as ApiError).message).to.equal("No Sofabaton X Server at http://nas:8480");
+		}
+	});
 });
