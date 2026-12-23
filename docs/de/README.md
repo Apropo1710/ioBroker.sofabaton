@@ -92,7 +92,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 
 Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nach „Sofabaton“ suchen). Solange er nur im Beta-Repository („latest“) geführt wird, vorher in den Admin-Systemeinstellungen das Repository auf „latest“ umstellen. Voraussetzung: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20. Instanz anlegen, Server-URL eintragen und „Verbindung testen“.
 
-- **Server-URL:** z. B. `http://192.168.1.10:8480`. Per mDNS gefundene Server stehen in der Auswahlliste.
+- **Server-URL:** z. B. `http://192.168.1.10:8480`. Ohne Port und Pfad gilt 8480. Per mDNS gefundene Server stehen in der Auswahlliste.
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen, sonst 30 bis 3600 s).
@@ -119,7 +119,7 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 ## Wichtig
 
-- Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um, bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen.
+- Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um (mehr als Groß- und Kleinschreibung), bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen.
 - In der Sofabaton-App gelöschte Geräte, Aktivitäten und Befehle entfernt der Adapter auch in ioBroker. Datenpunkte mit benutzerdefinierten Einstellungen (z. B. Aufzeichnung mit history oder sql) löscht er nie: Er schreibt eine Warnung ins Log, und du entscheidest selbst. Meldet der Server gar keinen Hub, wird nichts gelöscht.
 - Namen, die du festen Datenpunkten gibst, bleiben erhalten. Nur Namen, die aus dem Hub kommen, folgen dem Hub.
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.

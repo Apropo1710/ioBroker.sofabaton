@@ -28,9 +28,19 @@ describe("discovery", () => {
 				schedule: (callback: () => void, ms: number) => setTimeout(callback, ms),
 				cancel: () => undefined,
 			};
-			expect(await discoverServers(timers, 500, blocker.address().port)).to.deep.equal([]);
+			expect(
+				await discoverServers(timers, new AbortController().signal, 500, blocker.address().port),
+			).to.deep.equal([]);
 		} finally {
 			blocker.close();
 		}
+	});
+
+	it("ends the search when the adapter stops", async () => {
+		const stopping = new AbortController();
+		const timers = { schedule: () => undefined, cancel: () => undefined };
+		const search = discoverServers(timers, stopping.signal, 60000, 0);
+		stopping.abort();
+		expect(await search).to.deep.equal([]);
 	});
 });

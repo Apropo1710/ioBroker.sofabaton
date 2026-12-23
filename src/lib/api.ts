@@ -142,9 +142,15 @@ export function hasPowerControl(device: Pick<Device, "idle_behavior">): boolean 
 	return mode === null || mode === undefined || mode === 1 || mode === 2 || mode === 3;
 }
 
+/** @param url - URL without an explicit port */
+function defaultPort(url: URL): number {
+	return url.protocol === "https:" ? 443 : 80;
+}
+
 /**
  * Normalise a user supplied server URL: add http://, drop a trailing slash
- * and a trailing /api/v1 so the stored value is the server base URL.
+ * and a trailing /api/v1 so the stored value is the server base URL. Without a port and
+ * path, http:// uses the server's default port 8480. The result can be passed in again.
  *
  * @param input - URL as typed by the user
  */
@@ -159,10 +165,13 @@ export function normalizeBaseUrl(input: string): string {
 	url = url.replace(/\/+$/, "");
 	url = url.replace(/\/api\/v1$/i, "");
 	const parsed = new URL(url);
-	if (!parsed.port && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
+	// URL drops the default port, so look for a port in the text.
+	const hasPort = /^https?:\/\/[^/?#]*:\d+(?=[/?#]|$)/i.test(url);
+	if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
 		parsed.port = "8480";
 	}
-	return parsed.toString().replace(/\/+$/, "");
+	const result = parsed.toString().replace(/\/+$/, "");
+	return hasPort && !parsed.port ? result.replace(/^(https?:\/\/[^/]+)/, `$1:${defaultPort(parsed)}`) : result;
 }
 
 /**

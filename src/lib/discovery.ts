@@ -44,14 +44,26 @@ export function urlFromRecord(record: {
  * Browse for servers for `timeoutMs` and return what answered.
  *
  * @param timers - timer functions
+ * @param signal - ends the search early and closes the socket (adapter stops)
  * @param timeoutMs - how long to listen
  * @param port - mDNS port (tests)
  */
-export function discoverServers(timers: Timers, timeoutMs = 4000, port = 5353): Promise<FoundServer[]> {
+export function discoverServers(
+	timers: Timers,
+	signal: AbortSignal,
+	timeoutMs = 4000,
+	port = 5353,
+): Promise<FoundServer[]> {
 	return new Promise(resolve => {
 		const found = new Map<string, FoundServer>();
 		let bonjour: Bonjour | null = null;
+		let done = false;
 		const finish = (): void => {
+			if (done) {
+				return;
+			}
+			done = true;
+			signal.removeEventListener("abort", finish);
 			try {
 				bonjour?.destroy();
 			} catch {
@@ -86,6 +98,7 @@ export function discoverServers(timers: Timers, timeoutMs = 4000, port = 5353): 
 			finish();
 			return;
 		}
+		signal.addEventListener("abort", finish);
 		timers.schedule(finish, timeoutMs);
 	});
 }

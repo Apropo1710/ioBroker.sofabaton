@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { boundedNumber, powerPollSeconds } from "./settings";
+import { boundedNumber, powerPollSeconds, writtenNumber } from "./settings";
 
 describe("settings", () => {
 	it("keeps numbers inside the valid range", () => {
@@ -22,5 +22,13 @@ describe("settings", () => {
 		expect(powerPollSeconds(300)).to.equal(300);
 		expect(powerPollSeconds(9999999)).to.equal(3600);
 		expect(powerPollSeconds(undefined)).to.equal(300);
+	});
+
+	it("accepts only numbers as written numbers", () => {
+		expect(writtenNumber(0)).to.equal(0);
+		expect(writtenNumber("101")).to.equal(101);
+		for (const value of ["TV", "", " ", null, undefined, false, true]) {
+			expect(writtenNumber(value), String(value)).to.be.NaN;
+		}
 	});
 });

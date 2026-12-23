@@ -119,7 +119,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 | Setting | Meaning |
 |---|---|
-| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
+| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
 | API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it. |
 | Test connection | Shows the server version and the registered hubs. |
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
@@ -158,7 +158,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 Activity changes made with the remote, the app or another client arrive as events and update `active`, `currentActivity` and `currentActivityId` right away. After a lost connection the adapter reconnects with increasing delays and reloads everything. Renamed activities, devices and commands are updated, deleted ones are removed automatically.
 
-Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app, it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID.
+Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app (more than upper and lower case), it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID.
 
 Objects with custom settings of another adapter (for example logging with history or sql) are never deleted: the adapter writes a warning to the log and leaves the object to you. If the server reports no hub at all, nothing is deleted. Names you give to the fixed objects (for example "Power" or "Hub information") stay as they are; only names that come from the hub follow the hub.
 
@@ -202,9 +202,18 @@ Smart names are written by the iot adapter into the state itself and are never c
 -->
 ### **WORK IN PROGRESS**
 
+- Fixed: with Node.js 22 the adapter did not reconnect after a failed connection attempt, for example when the server started later than ioBroker.
+- Fixed: activity changes that arrive while the hub data is loading are no longer overwritten with an older state.
+- Fixed: objects of a hub that is removed while its data is loading are not created again.
+- Fixed: a value for `<hub>.currentActivityId` that is not a number no longer stops the running activity.
+- Fixed: quick changes of `<hub>.remote.volume` (slider) and repeated button presses are sent one after another; of several volume values that arrive meanwhile only the newest one counts.
+- Fixed: port 80 can be used in the server URL.
+- Fixed: a name that only changes its upper and lower case keeps its object ID.
+- Buttons in `<hub>.remote` are only confirmed (ack) when they were sent.
+- When the instance stops, `info.connection` and the hubs are shown as not connected.
 - Fixed: the search for servers in the settings no longer stops the adapter when another program uses the mDNS port exclusively.
 - Fixed: activities deleted in the Sofabaton app also disappear from the list of `<hub>.currentActivityId`.
-- A failed synchronisation is repeated automatically.
+- A failed synchronisation is repeated automatically, also when only some lists (commands, macros, favorites) could not be read.
 - A command that cannot be executed because the hub has not been loaded or the object no longer exists is reported in the log.
 - Documentation: Docker is installed with the official instructions; renaming in the Sofabaton app is explained.
 

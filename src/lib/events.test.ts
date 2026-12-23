@@ -1,5 +1,7 @@
 import { expect } from "chai";
 import type { StreamMessage, WebSocketLike } from "./events";
+import { createServer } from "node:net";
+import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { EventStream, backoffDelay } from "./events";
 import type { Timers } from "./timers";
@@ -109,6 +111,71 @@ describe("events", () => {
 		// A socket that closes at once is still reported only once.
 		stream.restart("again");
 		expect(reasons).to.deep.equal(["server does not answer", "again"]);
+		stream.stop();
+	});
+
+	it("keeps trying with a real WebSocket when nothing listens on the port", async () => {
+		// Node.js 22 reports a failed attempt only as an error, without a close event.
+		const server = createServer();
+		await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+		const { port } = server.address() as AddressInfo;
+		await new Promise(resolve => server.close(resolve));
+
+		const reasons: string[] = [];
+		const stream = new EventStream(
+			`ws://127.0.0.1:${port}/api/v1/events`,
+			{},
+			{
+				onOpen: () => undefined,
+				onClose: reason => reasons.push(reason),
+				onMessage: () => undefined,
+				onError: () => undefined,
+			},
+			timers,
+			10,
+			20,
+		);
+		stream.start();
+		for (let i = 0; i < 100 && reasons.length < 3; i++) {
+			await delay(10);
+		}
+		stream.stop();
+		expect(reasons.slice(0, 3)).to.deep.equal(["connection failed", "connection failed", "connection failed"]);
+	});
+
+	it("schedules one reconnect when an attempt reports an error and a close", async () => {
+		const sockets: FakeSocket[] = [];
+		const reasons: string[] = [];
+		const errors: string[] = [];
+		const stream = new EventStream(
+			"ws://nas:8480/api/v1/events",
+			{},
+			{
+				onOpen: () => undefined,
+				onClose: reason => reasons.push(reason),
+				onMessage: () => {
+					throw new Error("no kind");
+				},
+				onError: message => errors.push(message),
+			},
+			timers,
+			5,
+			20,
+			() => {
+				const socket = new FakeSocket();
+				sockets.push(socket);
+				return socket;
+			},
+		);
+		stream.start();
+		sockets[0].onerror?.({});
+		sockets[0].onclose?.({ code: 1006 });
+		expect(reasons).to.deep.equal(["connection failed"]);
+		await delay(30);
+		expect(sockets).to.have.length(2);
+		sockets[1].onopen?.({});
+		sockets[1].onmessage?.({ data: JSON.stringify({ type: "server_event" }) });
+		expect(errors).to.deep.equal(["ignored an unexpected event: no kind"]);
 		stream.stop();
 	});
 });

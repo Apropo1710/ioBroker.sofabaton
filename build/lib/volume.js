@@ -31,20 +31,20 @@ const MAX_VOLUME_PRESSES = 20;
 function planVolume(previous, value, sinceMuteMs, stepsPerTen) {
   const target = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : previous;
   if (sinceMuteMs < MUTE_FOLLOW_MS) {
-    return { code: null, presses: 0, rest: import_tree.VOLUME_REST };
+    return { code: null, presses: 0, rest: import_tree.VOLUME_REST, level: import_tree.VOLUME_REST };
   }
   if (target === 0) {
-    return previous === 0 ? { code: null, presses: 0, rest: 0 } : { code: import_tree.KEY.MUTE, presses: 1, rest: 0 };
+    return previous === 0 ? { code: null, presses: 0, rest: 0, level: 0 } : { code: import_tree.KEY.MUTE, presses: 1, rest: 0, level: 0 };
   }
   if (previous === 0) {
-    return { code: import_tree.KEY.MUTE, presses: 1, rest: import_tree.VOLUME_REST };
+    return { code: import_tree.KEY.MUTE, presses: 1, rest: import_tree.VOLUME_REST, level: target };
   }
   const delta = target - previous;
   if (delta === 0) {
-    return { code: null, presses: 0, rest: import_tree.VOLUME_REST };
+    return { code: null, presses: 0, rest: import_tree.VOLUME_REST, level: target };
   }
   const presses = Math.min(MAX_VOLUME_PRESSES, Math.max(1, Math.round(Math.abs(delta) * stepsPerTen / 10)));
-  return { code: delta > 0 ? import_tree.KEY.VOL_UP : import_tree.KEY.VOL_DOWN, presses, rest: import_tree.VOLUME_REST };
+  return { code: delta > 0 ? import_tree.KEY.VOL_UP : import_tree.KEY.VOL_DOWN, presses, rest: import_tree.VOLUME_REST, level: target };
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

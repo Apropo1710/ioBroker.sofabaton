@@ -46,7 +46,17 @@ tests.integration(path.join(__dirname, ".."), {
 				await setObject(id, { ...obj, common: { ...obj.common, ...common } });
 			};
 			let seq = 0;
-			const hubEvent = kind => ({ type: "hub_event", hub_id: HUB, event: { seq: ++seq, kind } });
+			const hubEvent = (kind, payload) => ({
+				type: "hub_event",
+				hub_id: HUB,
+				event: { seq: ++seq, kind, payload },
+			});
+			const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+			const runActivity = activity => {
+				server.running = activity;
+				server.push(hubEvent("activity_changed", activity ?? { activity_id: null, name: null }));
+			};
+			const TV = { activity_id: 101, name: "TV" };
 			const state = (common, native = {}) => ({
 				type: "state",
 				common: { type: "boolean", role: "switch", read: true, write: true, ...common },
@@ -122,10 +132,8 @@ tests.integration(path.join(__dirname, ".."), {
 			it("sends commands", async () => {
 				await setValue(`${HUB}.devices.Screen.power`, false, false);
 				await waitFor("command", () => server.sent.length);
-				assert.deepStrictEqual(server.sent[0], {
-					path: `/hubs/${HUB}/send`,
-					body: { entity_id: 1, command_id: 199 },
-				});
+				assert.strictEqual(server.sent[0].path, `/hubs/${HUB}/send`);
+				assert.deepStrictEqual(server.sent[0].body, { entity_id: 1, command_id: 199 });
 			});
 
 			it("notices a server that is gone without closing the connection, and reconnects", async function () {
@@ -139,6 +147,91 @@ tests.integration(path.join(__dirname, ".."), {
 				server.silent = false;
 				await waitForValue(`${HUB}.info.unreachable`, false);
 				await waitForValue("info.connection", true);
+			});
+
+			it("reconnects after failed connection attempts", async function () {
+				this.timeout(60000);
+				const { port } = server.server.address();
+				await server.stop();
+				await waitForValue("info.connection", false);
+				// Longer than the reconnect delay of 1 s, so at least one attempt fails.
+				await pause(2500);
+				await server.start(port);
+				await waitForValue("info.connection", true);
+				await waitForValue(`${HUB}.info.unreachable`, false);
+			});
+
+			it("survives events in an unknown format", async () => {
+				server.push({ type: "server_event", hub_id: HUB });
+				server.push({ type: "hub_event", hub_id: HUB });
+				await pause(500);
+				assert.strictEqual(await getValue("info.connection"), true);
+			});
+
+			it("does not press or confirm a button while no activity is running", async () => {
+				const count = server.sent.length;
+				await setValue(`${HUB}.remote.ok`, true, false);
+				await pause(500);
+				assert.strictEqual(server.sent.length, count);
+				const { ack } = await promise(cb => harness.states.getState(`${NS}.${HUB}.remote.ok`, cb));
+				assert.strictEqual(ack, false);
+			});
+
+			it("shows the last of two events that arrive together", async () => {
+				for (let i = 0; i < 5; i++) {
+					runActivity(null);
+					runActivity(TV);
+				}
+				await pause(500);
+				assert.strictEqual(await getValue(`${HUB}.currentActivityId`), 101);
+				assert.strictEqual(await getValue(`${HUB}.currentActivity`), "TV");
+				assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), true);
+				runActivity(null);
+				await waitForValue(`${HUB}.activities.TV.active`, false);
+			});
+
+			it("keeps an activity change that arrives while the hub is loading", async function () {
+				this.timeout(30000);
+				server.delays = { "/devices": 2000 };
+				server.requests = [];
+				await setValue(`${HUB}.refresh`, true, false);
+				await waitFor("running load", () => server.requests.includes(`/hubs/${HUB}/devices`));
+				runActivity(TV);
+				await waitForValue(`${HUB}.activities.TV.active`, true);
+				server.delays = {};
+				await waitFor("end of the load", () =>
+					server.requests.includes(`/hubs/${HUB}/activities/101/favorites`),
+				);
+				await pause(1000);
+				assert.strictEqual(await getValue(`${HUB}.currentActivityId`), 101);
+				assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), true);
+			});
+
+			it("ignores a value for currentActivityId that is not a number", async () => {
+				const count = server.sent.length;
+				for (const value of ["foo", null, 999]) {
+					await setValue(`${HUB}.currentActivityId`, value, false);
+					await waitForValue(`${HUB}.currentActivityId`, 101);
+				}
+				assert.strictEqual(server.sent.length, count);
+			});
+
+			it("presses the volume buttons one after another when a slider is moved", async function () {
+				this.timeout(30000);
+				server.sent = [];
+				for (const value of [55, 60, 65, 70]) {
+					await setValue(`${HUB}.remote.volume`, value, false);
+				}
+				await setValue(`${HUB}.remote.volumeUp`, true, false);
+				await waitForValue(`${HUB}.remote.volume`, 50);
+				await waitFor("presses", () => server.sent.length >= 10);
+				await pause(1000);
+				// 50 -> 55 -> 70 with 3 presses per 10, and 3 presses for volumeUp
+				assert.strictEqual(server.sent.length, 2 + 5 + 3);
+				server.sent.forEach((press, i) => {
+					assert.deepStrictEqual(press.body, { entity_id: 101, command_id: 0xb6 });
+					assert.ok(!i || press.at - server.sent[i - 1].at >= 350, `press ${i} follows too closely`);
+				});
 			});
 
 			it("removes a deleted activity from the list of currentActivityId", async function () {
@@ -157,17 +250,19 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.deepStrictEqual(common.smartName, { de: "Aktivität" });
 			});
 
-			it("keeps commands working when a list cannot be read, and tries again", async function () {
+			it("keeps commands working when their list cannot be read, and tries again", async function () {
 				this.timeout(90000);
-				server.failing = "/devices";
+				server.failing = ["/devices/1/commands", "/devices/3/commands"];
 				server.data.devices.push({ ...server.data.devices[0], device_id: 3, name: "Player" });
 				server.push(hubEvent("snapshot_changed"));
-				await new Promise(resolve => setTimeout(resolve, 4000));
+				await waitFor("new device", () => getObject(`${HUB}.devices.Player.power`));
+				await pause(1000);
+				assert.ok(!(await getObject(`${HUB}.devices.Player.commands`)));
 				const count = server.sent.length;
 				await setValue(`${HUB}.devices.Screen.commands.Power`, true, false);
 				await waitFor("command", () => server.sent.length > count);
-				server.failing = null;
-				await waitFor("retry", () => getObject(`${HUB}.devices.Player.power`), 60000);
+				server.failing = [];
+				await waitFor("retry", () => getObject(`${HUB}.devices.Player.commands.Power`), 60000);
 			});
 
 			it("keeps everything when the server reports no hubs, and only custom settings when the hub was replaced", async function () {
@@ -176,7 +271,7 @@ tests.integration(path.join(__dirname, ".."), {
 				server.data.hubs = [];
 				server.push({ type: "server_event", hub_id: HUB, kind: "hub_removed" });
 				await waitForValue(`${HUB}.info.unreachable`, true);
-				await new Promise(resolve => setTimeout(resolve, 3000));
+				await pause(3000);
 				assert.ok(await getObject(`${HUB}.devices.Screen.power`));
 
 				server.data.hubs = ["ffeeddccbbaa"];
@@ -186,6 +281,33 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.ok(!(await getObject(`${HUB}.info.connected`)));
 				assert.ok(await getObject(HUB));
 				assert.ok(await getObject(`${HUB}.currentActivity`));
+			});
+
+			it("creates no objects for a hub that is removed while it is loading", async function () {
+				this.timeout(60000);
+				const old = "ffeeddccbbaa";
+				server.delays = { "/devices": 4000 };
+				server.requests = [];
+				await setValue(`${old}.refresh`, true, false);
+				await waitFor("running load", () => server.requests.includes(`/hubs/${old}/devices`));
+				server.data.hubs = ["001122334455"];
+				server.push({ type: "server_event", hub_id: old, kind: "hub_removed" });
+				await pause(100);
+				server.delays = {};
+				await waitFor("new hub", () => getObject("001122334455.devices.Screen.power"));
+				await pause(4000);
+				assert.ok(!(await getObject(old)));
+				assert.ok(!(await getObject(`${old}.devices.Screen.power`)));
+				assert.ok(!(await getObject(`${old}.info.connected`)));
+			});
+
+			it("shows no connection after the instance was stopped", async function () {
+				this.timeout(30000);
+				await waitForValue("001122334455.info.connected", true);
+				await harness.stopAdapter();
+				assert.strictEqual(await getValue("info.connection"), false);
+				assert.strictEqual(await getValue("001122334455.info.connected"), false);
+				assert.strictEqual(await getValue("001122334455.info.unreachable"), true);
 			});
 		});
 	},

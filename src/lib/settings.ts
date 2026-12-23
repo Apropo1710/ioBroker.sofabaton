@@ -13,6 +13,19 @@ export function boundedNumber(value: unknown, fallback: number, min: number, max
 }
 
 /**
+ * Number written to a state by a user or script.
+ *
+ * @param value - written value
+ * @returns the number, or NaN for anything that is not a number (text, empty, null, boolean)
+ */
+export function writtenNumber(value: unknown): number {
+	if (typeof value === "string" && value.trim()) {
+		return Number(value);
+	}
+	return typeof value === "number" ? value : NaN;
+}
+
+/**
  * Interval for reading the device power states in seconds, 0 = off.
  *
  * @param value - configured value

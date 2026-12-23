@@ -178,6 +178,16 @@ export class EventStream {
 		}
 		this.socket = socket;
 		let opened = false;
+		const ended = (reason: string): void => {
+			if (generation !== this.generation) {
+				return;
+			}
+			// Ignore further events of this socket, so only one reconnect is scheduled.
+			this.generation++;
+			this.socket = null;
+			this.handlers.onClose(reason);
+			this.scheduleReconnect();
+		};
 		socket.onopen = () => {
 			if (generation !== this.generation) {
 				return;
@@ -199,22 +209,27 @@ export class EventStream {
 				return;
 			}
 			if (message && typeof message === "object" && "type" in message) {
-				this.handlers.onMessage(message as StreamMessage);
+				try {
+					this.handlers.onMessage(message as StreamMessage);
+				} catch (error) {
+					// An event of another server version must not end the process.
+					this.handlers.onError(`ignored an unexpected event: ${(error as Error).message}`);
+				}
 			}
 		};
 		socket.onerror = () => {
-			// onclose follows; nothing to do here
+			// Node.js 22 fires no close event when the connection attempt fails, newer versions fire both.
+			// After the connection was open, onclose always follows and knows the reason.
+			if (!opened) {
+				ended("connection failed");
+			}
 		};
 		socket.onclose = event => {
-			if (generation !== this.generation) {
-				return;
-			}
-			this.socket = null;
-			const reason = opened
-				? `closed (${event?.code ?? "?"}${event?.reason ? ` ${event.reason}` : ""})`
-				: "connection failed";
-			this.handlers.onClose(reason);
-			this.scheduleReconnect();
+			ended(
+				opened
+					? `closed (${event?.code ?? "?"}${event?.reason ? ` ${event.reason}` : ""})`
+					: "connection failed",
+			);
 		};
 	}
 

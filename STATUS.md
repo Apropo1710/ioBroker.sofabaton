@@ -17,22 +17,23 @@ This is the only status file of the project. It describes the current state, not
 | Feature | State |
 |---|---|
 | Connection to the server and WebSocket events | confirmed on the X1S |
-| Reconnect with increasing delay (up to 5 min), followed by a complete synchronisation | confirmed on the X1S (server restart: connection is back after about 30 s, synchronisation works) |
+| Reconnect with increasing delay (up to 5 min), followed by a complete synchronisation | server restart confirmed on the X1S (connection is back after about 30 s, synchronisation works); failed connection attempts (Node.js 22 reports them only as an error) are covered by a unit test with a real WebSocket and by the controller test, not confirmed on the device |
 | Lost connection without the server closing it: noticed with the next failed request, then reconnect | implemented, covered by the controller test, not confirmed on the device |
-| Failed synchronisation while connected is repeated with increasing delay (30 s up to 1 h); commands of objects that could not be read stay usable | implemented, covered by the controller test, not confirmed on the device |
+| Failed synchronisation while connected is repeated with increasing delay (30 s up to 1 h); also if only single lists could not be read; commands of objects that could not be read stay usable | implemented, covered by the controller test, not confirmed on the device |
 | `info.unreachable` (hub or server not reachable) | "reachable" confirmed on the X1S; the failure is only covered by the controller test |
 | Hub information (`info.*`: connected, mode, controllable, app connected, model, firmware) | confirmed on the X1S |
 | Object tree: activities and devices are created from the hub; `currentActivity` and `currentActivityId` show the running activity | confirmed on the X1S |
 | Starting an activity with `activities.*.active`, `allOff` | confirmed on the X1S |
 | Synchronisation through `activity_changed` (activity changed on the remote) | confirmed on the X1S |
-| Switching the activity with `currentActivityId` | implemented, not confirmed on the device |
+| Events that arrive while the hub data is loading win over the older status; a hub removed meanwhile gets no objects again | implemented, covered by the controller test, not confirmed on the device |
+| Switching the activity with `currentActivityId` (values that are not numbers are rejected) | implemented, covered by the controller test, not confirmed on the device |
 | Macros of each activity as buttons | confirmed on the X1S |
 | Favorites of each activity as buttons | objects are created on the X1S; pressing them is not confirmed on the device |
 | Devices with all commands as buttons | confirmed on the X1S |
 | Device on/off (`devices.*.power`) through the power macros of the hub (key codes 198/199); read-only if the hub reports no on/off behaviour (the server sometimes delivers it later, unknown counts as switchable); the state is read after an activity change, after a command and cyclically (default 300 s) | confirmed on the X1S (Vu+ on and off, state is correct) |
 | Button `activities.*.start` for each activity, can be added as an Alexa scene in the iot adapter | confirmed on the X1S (scene added and found) |
 | Alexa scenes for volume up, volume down and mute (states `remote.*`, added as scenes in the iot adapter by the user) through Alexa routines; volume up/down press the key several times, 400 ms apart | confirmed on the X1S (with the names that used to be set automatically) |
-| Other remote keys for the running activity (`remote.*`), relative volume `remote.volume` | implemented, not confirmed on the device |
+| Other remote keys for the running activity (`remote.*`), relative volume `remote.volume`; presses of a hub run one after another, of several volume values only the newest counts | implemented, covered by the controller test, not confirmed on the device |
 | `lastPress.*` from `press` events (Wifi Commands) | implemented, not confirmed on the device |
 | Smart names are only set by the user in the iot adapter; the adapter does not write or change them | confirmed on the X1S (names survive the update) |
 | Admin: server URL with mDNS search, token, connection test, volume steps | implemented, not confirmed on the device; the search with an occupied mDNS port is covered by a unit test |
@@ -44,7 +45,7 @@ This is the only status file of the project. It describes the current state, not
 - The hub allows only one connection: while the Sofabaton app is connected through the server (`info.mode` = `observe`), ioBroker can only read.
 - The hub does not report normal IR key presses; only keys with an assigned Wifi Command appear in `lastPress`.
 - The on/off state of a device is not reported as an event but has to be read.
-- Object IDs are made from the names in the hub; renaming something in the app therefore creates a new object.
+- Object IDs are made from the names in the hub; renaming something in the app therefore creates a new object, unless only upper and lower case change.
 - Alexa V3 in the iot adapter has no TV type. The user adds activities (through `activities.*.start`) and "all off" as scenes (button) in the iot adapter; device on/off appears as a socket.
 - The hub knows neither an absolute volume nor a mute state; `remote.volume` and `remote.mute` only press keys.
 - Alexa does not forward "<name> louder" to iot, not even for a speaker device, but changes the volume of the Echo (checked on the device). Hence scenes plus Alexa routines.

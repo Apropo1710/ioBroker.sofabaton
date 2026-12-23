@@ -111,6 +111,15 @@ class EventStream {
     }
     this.socket = socket;
     let opened = false;
+    const ended = (reason) => {
+      if (generation !== this.generation) {
+        return;
+      }
+      this.generation++;
+      this.socket = null;
+      this.handlers.onClose(reason);
+      this.scheduleReconnect();
+    };
     socket.onopen = () => {
       if (generation !== this.generation) {
         return;
@@ -132,20 +141,23 @@ class EventStream {
         return;
       }
       if (message && typeof message === "object" && "type" in message) {
-        this.handlers.onMessage(message);
+        try {
+          this.handlers.onMessage(message);
+        } catch (error) {
+          this.handlers.onError(`ignored an unexpected event: ${error.message}`);
+        }
       }
     };
     socket.onerror = () => {
+      if (!opened) {
+        ended("connection failed");
+      }
     };
     socket.onclose = (event) => {
       var _a;
-      if (generation !== this.generation) {
-        return;
-      }
-      this.socket = null;
-      const reason = opened ? `closed (${(_a = event == null ? void 0 : event.code) != null ? _a : "?"}${(event == null ? void 0 : event.reason) ? ` ${event.reason}` : ""})` : "connection failed";
-      this.handlers.onClose(reason);
-      this.scheduleReconnect();
+      ended(
+        opened ? `closed (${(_a = event == null ? void 0 : event.code) != null ? _a : "?"}${(event == null ? void 0 : event.reason) ? ` ${event.reason}` : ""})` : "connection failed"
+      );
     };
   }
   scheduleReconnect() {

@@ -24,6 +24,8 @@ export interface VolumePlan {
 	presses: number;
 	/** New value of the virtual level */
 	rest: number;
+	/** Level reached by the presses; the next value of the same movement (slider) continues from here */
+	level: number;
 }
 
 /**
@@ -37,18 +39,20 @@ export interface VolumePlan {
 export function planVolume(previous: number, value: number, sinceMuteMs: number, stepsPerTen: number): VolumePlan {
 	const target = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : previous;
 	if (sinceMuteMs < MUTE_FOLLOW_MS) {
-		return { code: null, presses: 0, rest: VOLUME_REST };
+		return { code: null, presses: 0, rest: VOLUME_REST, level: VOLUME_REST };
 	}
 	if (target === 0) {
-		return previous === 0 ? { code: null, presses: 0, rest: 0 } : { code: KEY.MUTE, presses: 1, rest: 0 };
+		return previous === 0
+			? { code: null, presses: 0, rest: 0, level: 0 }
+			: { code: KEY.MUTE, presses: 1, rest: 0, level: 0 };
 	}
 	if (previous === 0) {
-		return { code: KEY.MUTE, presses: 1, rest: VOLUME_REST };
+		return { code: KEY.MUTE, presses: 1, rest: VOLUME_REST, level: target };
 	}
 	const delta = target - previous;
 	if (delta === 0) {
-		return { code: null, presses: 0, rest: VOLUME_REST };
+		return { code: null, presses: 0, rest: VOLUME_REST, level: target };
 	}
 	const presses = Math.min(MAX_VOLUME_PRESSES, Math.max(1, Math.round((Math.abs(delta) * stepsPerTen) / 10)));
-	return { code: delta > 0 ? KEY.VOL_UP : KEY.VOL_DOWN, presses, rest: VOLUME_REST };
+	return { code: delta > 0 ? KEY.VOL_UP : KEY.VOL_DOWN, presses, rest: VOLUME_REST, level: target };
 }

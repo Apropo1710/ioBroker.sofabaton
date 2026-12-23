@@ -53,6 +53,9 @@ function hasPowerControl(device) {
   const mode = device.idle_behavior;
   return mode === null || mode === void 0 || mode === 1 || mode === 2 || mode === 3;
 }
+function defaultPort(url) {
+  return url.protocol === "https:" ? 443 : 80;
+}
 function normalizeBaseUrl(input) {
   let url = (input || "").trim();
   if (!url) {
@@ -64,10 +67,12 @@ function normalizeBaseUrl(input) {
   url = url.replace(/\/+$/, "");
   url = url.replace(/\/api\/v1$/i, "");
   const parsed = new URL(url);
-  if (!parsed.port && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
+  const hasPort = /^https?:\/\/[^/?#]*:\d+(?=[/?#]|$)/i.test(url);
+  if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
     parsed.port = "8480";
   }
-  return parsed.toString().replace(/\/+$/, "");
+  const result = parsed.toString().replace(/\/+$/, "");
+  return hasPort && !parsed.port ? result.replace(/^(https?:\/\/[^/]+)/, `$1:${defaultPort(parsed)}`) : result;
 }
 function eventsUrl(baseUrl) {
   return `${baseUrl.replace(/^http/i, "ws")}/api/v1/events`;

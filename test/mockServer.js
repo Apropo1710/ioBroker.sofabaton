@@ -17,8 +17,13 @@ class MockServer {
 		};
 		/** true: requests fail, but open event streams stay open without a close, like after a lost network */
 		this.silent = false;
-		/** Path below the hub that answers with an error, e.g. "/devices" */
-		this.failing = null;
+		/** Paths below the hub that answer with an error, e.g. "/devices" */
+		this.failing = [];
+		/** Milliseconds until a path below the hub answers, e.g. { "/devices": 2000 } */
+		this.delays = {};
+		/** Activity id and name, or null */
+		this.running = null;
+		this.requests = [];
 		this.sent = [];
 		this.sockets = new Set();
 		this.streams = new Set();
@@ -32,8 +37,8 @@ class MockServer {
 		this.server.on("upgrade", (req, socket) => this.onUpgrade(req, socket));
 	}
 
-	async start() {
-		await new Promise(resolve => this.server.listen(0, "127.0.0.1", resolve));
+	async start(port = 0) {
+		await new Promise(resolve => this.server.listen(port, "127.0.0.1", resolve));
 		return `http://127.0.0.1:${this.server.address().port}`;
 	}
 
@@ -54,7 +59,7 @@ class MockServer {
 				mode: "control",
 				hub_version: "X1S",
 				catalog_ready: true,
-				running_activity: null,
+				running_activity: this.running,
 			},
 		};
 	}
@@ -75,7 +80,7 @@ class MockServer {
 		if (method === "POST") {
 			return { accepted: true, mode: "control" };
 		}
-		if (sub === this.failing) {
+		if (this.failing.includes(sub)) {
 			return undefined;
 		}
 		if (sub === "/status") {
@@ -109,11 +114,18 @@ class MockServer {
 			}
 			const path = new URL(req.url, "http://localhost").pathname.replace(/^\/api\/v1/, "");
 			if (req.method === "POST") {
-				this.sent.push({ path, body: body ? JSON.parse(body) : null });
+				this.sent.push({ path, body: body ? JSON.parse(body) : null, at: Date.now() });
 			}
 			const answer = this.reply(req.method, path);
-			res.writeHead(answer === undefined ? 404 : 200, { "content-type": "application/json" });
-			res.end(JSON.stringify(answer ?? { type: "not_found", title: "Not found", status: 404 }));
+			const text = JSON.stringify(answer ?? { type: "not_found", title: "Not found", status: 404 });
+			setTimeout(
+				() => {
+					res.writeHead(answer === undefined ? 404 : 200, { "content-type": "application/json" });
+					res.end(text);
+				},
+				this.delays[path.replace(/^\/hubs\/[^/]+/, "")] ?? 0,
+			);
+			this.requests.push(path);
 		});
 	}
 

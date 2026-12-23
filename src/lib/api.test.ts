@@ -15,6 +15,15 @@ describe("api", () => {
 		expect(normalizeBaseUrl("http://nas:8480/api/v1")).to.equal("http://nas:8480");
 		expect(normalizeBaseUrl("https://home.example/sofabaton/")).to.equal("https://home.example/sofabaton");
 		expect(normalizeBaseUrl("  ")).to.equal("");
+		expect(normalizeBaseUrl("[::1]")).to.equal("http://[::1]:8480");
+	});
+
+	it("keeps an explicit default port, also when normalised twice", () => {
+		for (const url of ["http://nas:80", "http://[::1]:80", "https://nas:443", "http://nas:80/sb"]) {
+			expect(normalizeBaseUrl(`${url}/`)).to.equal(url);
+			expect(normalizeBaseUrl(normalizeBaseUrl(url))).to.equal(url);
+		}
+		expect(normalizeBaseUrl("nas:80")).to.equal("http://nas:80");
 	});
 
 	it("derives the event stream URL", () => {

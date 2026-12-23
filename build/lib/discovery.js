@@ -36,11 +36,17 @@ function urlFromRecord(record) {
   }
   return `http://${host}:${record.port}`;
 }
-function discoverServers(timers, timeoutMs = 4e3, port = 5353) {
+function discoverServers(timers, signal, timeoutMs = 4e3, port = 5353) {
   return new Promise((resolve) => {
     const found = /* @__PURE__ */ new Map();
     let bonjour = null;
+    let done = false;
     const finish = () => {
+      if (done) {
+        return;
+      }
+      done = true;
+      signal.removeEventListener("abort", finish);
       try {
         bonjour == null ? void 0 : bonjour.destroy();
       } catch {
@@ -73,6 +79,7 @@ function discoverServers(timers, timeoutMs = 4e3, port = 5353) {
       finish();
       return;
     }
+    signal.addEventListener("abort", finish);
     timers.schedule(finish, timeoutMs);
   });
 }
