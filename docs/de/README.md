@@ -119,7 +119,8 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 ## Wichtig
 
-- Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um (mehr als Groß- und Kleinschreibung), bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen.
+- Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um (mehr als Groß- und Kleinschreibung), bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen. Haben zwei Aktivitäten, Geräte oder Befehle denselben Namen, bekommen beide ihre Nummer angehängt.
+- Der Hub meldet eine Aktivität erst als laufend, wenn sie fertig gestartet ist. Fernbedienungstasten (`remote.*`), die vorher gedrückt werden, ignoriert der Adapter.
 - In der Sofabaton-App gelöschte Geräte, Aktivitäten und Befehle entfernt der Adapter auch in ioBroker. Datenpunkte mit benutzerdefinierten Einstellungen (z. B. Aufzeichnung mit history oder sql) löscht er nie: Er schreibt eine Warnung ins Log, und du entscheidest selbst. Meldet der Server gar keinen Hub, wird nichts gelöscht.
 - Namen, die du festen Datenpunkten gibst, bleiben erhalten. Nur Namen, die aus dem Hub kommen, folgen dem Hub.
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.

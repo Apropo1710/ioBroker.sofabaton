@@ -24,6 +24,8 @@ class MockServer {
 		/** Activity id and name, or null */
 		this.running = null;
 		this.requests = [];
+		/** Milliseconds until the hub confirms the start of an activity, null: never */
+		this.startTime = null;
 		this.sent = [];
 		this.sockets = new Set();
 		this.streams = new Set();
@@ -78,6 +80,10 @@ class MockServer {
 		}
 		const sub = match[2];
 		if (method === "POST") {
+			const id = Number(/^\/activities\/(\d+)\/start$/.exec(sub)?.[1]);
+			if (id && this.startTime !== null) {
+				setTimeout(() => this.onStarted?.(id), this.startTime);
+			}
 			return { accepted: true, mode: "control" };
 		}
 		if (this.failing.includes(sub)) {

@@ -25,7 +25,8 @@ This is the only status file of the project. It describes the current state, not
 | Object tree: activities and devices are created from the hub; `currentActivity` and `currentActivityId` show the running activity | confirmed on the X1S |
 | Starting an activity with `activities.*.active`, `allOff` | confirmed on the X1S |
 | Synchronisation through `activity_changed` (activity changed on the remote) | confirmed on the X1S |
-| Events that arrive while the hub data is loading win over the older status; a hub removed meanwhile gets no objects again | implemented, covered by the controller test, not confirmed on the device |
+| Switching off an activity that is still starting; the state stays on until the hub confirms the start (at most 60 s) | implemented, covered by the controller test, not confirmed on the device |
+| Events and power changes that arrive while the hub data is loading win over the older values; a hub removed meanwhile gets no objects again | implemented, covered by the controller test, not confirmed on the device |
 | Switching the activity with `currentActivityId` (values that are not numbers are rejected) | implemented, covered by the controller test, not confirmed on the device |
 | Macros of each activity as buttons | confirmed on the X1S |
 | Favorites of each activity as buttons | objects are created on the X1S; pressing them is not confirmed on the device |

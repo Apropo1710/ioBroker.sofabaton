@@ -154,11 +154,15 @@ tests.integration(path.join(__dirname, ".."), {
 				const { port } = server.server.address();
 				await server.stop();
 				await waitForValue("info.connection", false);
+				await waitForValue(`${HUB}.info.mode`, "disconnected");
+				await waitForValue(`${HUB}.info.controllable`, false);
 				// Longer than the reconnect delay of 1 s, so at least one attempt fails.
 				await pause(2500);
 				await server.start(port);
 				await waitForValue("info.connection", true);
 				await waitForValue(`${HUB}.info.unreachable`, false);
+				await waitForValue(`${HUB}.info.mode`, "control");
+				await waitForValue(`${HUB}.info.controllable`, true);
 			});
 
 			it("survives events in an unknown format", async () => {
@@ -175,6 +179,55 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.strictEqual(server.sent.length, count);
 				const { ack } = await promise(cb => harness.states.getState(`${NS}.${HUB}.remote.ok`, cb));
 				assert.strictEqual(ack, false);
+			});
+
+			it("keeps an activity switched on until the hub confirms the start", async function () {
+				this.timeout(30000);
+				server.startTime = 6000;
+				server.onStarted = () => runActivity(TV);
+				await setValue(`${HUB}.activities.TV.active`, true, false);
+				const end = Date.now() + 5500;
+				while (Date.now() < end) {
+					assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), true);
+					await pause(100);
+				}
+				await waitForValue(`${HUB}.currentActivityId`, 101);
+				server.startTime = null;
+				runActivity(null);
+				await waitForValue(`${HUB}.activities.TV.active`, false);
+			});
+
+			for (const [id, off] of [
+				["activities.TV.active", false],
+				["allOff", true],
+				["currentActivityId", 0],
+			]) {
+				it(`stops an activity that is still starting with ${id}`, async () => {
+					server.sent = [];
+					await setValue(`${HUB}.activities.TV.start`, true, false);
+					await waitFor("start", () => server.sent.length);
+					await setValue(`${HUB}.${id}`, off, false);
+					await waitFor("stop", () => server.sent.length === 2);
+					assert.strictEqual(server.sent[1].path, `/hubs/${HUB}/activities/101/stop`);
+				});
+			}
+
+			it("keeps a power state that changes while the hub is loading", async function () {
+				this.timeout(30000);
+				server.delays = { "/devices/1/commands": 2000 };
+				server.requests = [];
+				await setValue(`${HUB}.refresh`, true, false);
+				await waitFor("running load", () => server.requests.includes(`/hubs/${HUB}/devices/1/commands`));
+				server.data.devices[0] = { ...server.data.devices[0], power_state: 0 };
+				await setValue(`${HUB}.devices.Screen.power`, false, false);
+				const end = Date.now() + 4000;
+				while (Date.now() < end) {
+					assert.strictEqual(await getValue(`${HUB}.devices.Screen.power`), false);
+					await pause(100);
+				}
+				server.delays = {};
+				server.data.devices[0] = { ...server.data.devices[0], power_state: 1 };
+				await waitForValue(`${HUB}.devices.Screen.power`, true);
 			});
 
 			it("shows the last of two events that arrive together", async () => {
@@ -232,6 +285,18 @@ tests.integration(path.join(__dirname, ".."), {
 					assert.deepStrictEqual(press.body, { entity_id: 101, command_id: 0xb6 });
 					assert.ok(!i || press.at - server.sent[i - 1].at >= 350, `press ${i} follows too closely`);
 				});
+			});
+
+			it("drops button presses that had to wait too long", async function () {
+				this.timeout(30000);
+				server.delays = { "/send": 6000 };
+				server.sent = [];
+				for (const key of ["up", "down", "left"]) {
+					await setValue(`${HUB}.remote.${key}`, true, false);
+				}
+				await pause(14000);
+				server.delays = {};
+				assert.strictEqual(server.sent.length, 2);
 			});
 
 			it("removes a deleted activity from the list of currentActivityId", async function () {
