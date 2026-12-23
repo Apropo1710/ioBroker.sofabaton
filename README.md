@@ -128,7 +128,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 ## Objects
 
-`<hub>` is the hub's ID in the server (its MAC address without separators, for example `e26a44861b45`). Activity, device and command IDs are made from their names; the hub's numeric IDs are kept in each object's `native` part. Write `true` to press a button.
+`<hub>` is the hub's ID in the server (its MAC address without separators, for example `e26a44861b45`; if a hub was added by its IP address, the ID can change once when the server has learned the MAC address). Activity, device and command IDs are made from their names; the hub's numeric IDs are kept in each object's `native` part. Write `true` to press a button.
 
 | Object | Type | Description |
 |---|---|---|
@@ -160,7 +160,7 @@ Activity changes made with the remote, the app or another client arrive as event
 
 The server keeps the lists it has read from the hub and is not told about every change made in the Sofabaton app. After such changes, close the app and write `true` to `<hub>.refresh` (or use "Refresh all" in the server's control panel).
 
-Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app (more than upper and lower case), it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID. If two activities, devices or commands have the same name, the numeric ID is appended to both.
+Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app (more than upper and lower case), it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID. If two activities, devices or commands have the same name, the numeric ID is appended to both; if only one of them is left later, it loses the number again.
 
 The hub reports an activity as running only when it has finished starting. Remote buttons (`<hub>.remote.*`) that are pressed before that are ignored, so scripts should wait until `<hub>.currentActivity` shows its name.
 

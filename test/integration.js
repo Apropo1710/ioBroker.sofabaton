@@ -407,6 +407,37 @@ tests.integration(path.join(__dirname, ".."), {
 				await waitForValue(`${HUB}.currentActivityId`, 101);
 			});
 
+			it("keeps the order when remote buttons and other commands are mixed", async () => {
+				server.sent = [];
+				for (const id of [
+					"remote.home",
+					"remote.down",
+					"remote.ok",
+					"devices.Screen.commands.Power",
+					"allOff",
+				]) {
+					await setValue(`${HUB}.${id}`, true, false);
+				}
+				await waitFor("commands", () => server.sent.length === 5);
+				assert.deepStrictEqual(
+					server.sent.map(command => command.body?.command_id ?? "stop"),
+					[0xb4, 0xb2, 0xb0, 1, "stop"],
+				);
+				runActivity(null);
+				await waitForValue(`${HUB}.currentActivityId`, 0);
+			});
+
+			it("does not confirm an older value when a state is written twice", async () => {
+				server.sent = [];
+				await setValue(`${HUB}.activities.TV.active`, false, false);
+				await setValue(`${HUB}.activities.TV.active`, true, false);
+				await waitFor("start", () => server.sent.length === 1);
+				await pause(500);
+				assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), true);
+				runActivity(TV);
+				await waitForValue(`${HUB}.currentActivityId`, 101);
+			});
+
 			it("forgets that it muted when the mute button is pressed", async function () {
 				this.timeout(30000);
 				server.sent = [];
@@ -503,7 +534,10 @@ tests.integration(path.join(__dirname, ".."), {
 				await pause(300);
 				server.data.hubs = ["001122334455"];
 				server.push({ type: "server_event", hub_id: old, kind: "hub_removed" });
-				await pause(100);
+				server.running = TV;
+				// The running activity is known before all lists have been read.
+				await waitForValue("001122334455.currentActivityId", 101);
+				assert.ok(!(await getObject("001122334455.devices.Screen.power")));
 				server.delays = {};
 				await waitFor("new hub", () => getObject("001122334455.devices.Screen.power"));
 				await pause(4000);
