@@ -30,7 +30,7 @@ const MUTE_FOLLOW_MS = 3e3;
 const MAX_VOLUME_PRESSES = 20;
 function planVolume(previous, value, sinceMuteMs, stepsPerTen) {
   const target = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : previous;
-  if (sinceMuteMs < MUTE_FOLLOW_MS) {
+  if (target === 0 && sinceMuteMs < MUTE_FOLLOW_MS) {
     return { code: null, presses: 0, rest: import_tree.VOLUME_REST, level: import_tree.VOLUME_REST };
   }
   if (target === 0) {

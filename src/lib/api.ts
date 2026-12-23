@@ -227,6 +227,14 @@ export class SofabatonApi {
 		if (body !== undefined) {
 			headers["content-type"] = "application/json";
 		}
+		if (/[^\x20-\x7e]/.test(this.token)) {
+			// fetch would fail with a message that contains the token.
+			throw new ApiError("The API token contains characters that are not allowed", 0, {
+				type: "invalid_token",
+				title: "Invalid token",
+				status: 0,
+			});
+		}
 		let response: Response;
 		let text: string;
 		try {

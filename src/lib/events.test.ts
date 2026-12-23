@@ -143,6 +143,28 @@ describe("events", () => {
 		expect(reasons.slice(0, 3)).to.deep.equal(["connection failed", "connection failed", "connection failed"]);
 	});
 
+	it("reports a token that cannot be sent without showing it", async () => {
+		const reasons: string[] = [];
+		const stream = new EventStream(
+			"ws://127.0.0.1:1/api/v1/events",
+			{ authorization: "Bearer sbx_a\nb" },
+			{
+				onOpen: () => undefined,
+				onClose: reason => reasons.push(reason),
+				onMessage: () => undefined,
+				onError: message => reasons.push(message),
+			},
+			timers,
+			5,
+			20,
+		);
+		stream.start();
+		await delay(30);
+		stream.stop();
+		expect(reasons.length).to.be.greaterThan(1);
+		expect(reasons.join()).to.contain("API token").and.not.contain("sbx_a");
+	});
+
 	it("schedules one reconnect when an attempt reports an error and a close", async () => {
 		const sockets: FakeSocket[] = [];
 		const reasons: string[] = [];

@@ -13,7 +13,7 @@ import { KEY, VOLUME_REST } from "./tree";
 /** Pause between repeated presses of the same button. */
 export const KEY_REPEAT_MS = 400;
 
-/** Volume writes this soon after a mute write belong to it (the iot adapter sets volume 0 on mute). */
+/** Volume 0 this soon after a mute write belongs to it (the iot adapter sets volume 0 on mute). */
 export const MUTE_FOLLOW_MS = 3000;
 /** Upper limit of button presses for one volume change. */
 export const MAX_VOLUME_PRESSES = 20;
@@ -38,7 +38,7 @@ export interface VolumePlan {
  */
 export function planVolume(previous: number, value: number, sinceMuteMs: number, stepsPerTen: number): VolumePlan {
 	const target = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : previous;
-	if (sinceMuteMs < MUTE_FOLLOW_MS) {
+	if (target === 0 && sinceMuteMs < MUTE_FOLLOW_MS) {
 		return { code: null, presses: 0, rest: VOLUME_REST, level: VOLUME_REST };
 	}
 	if (target === 0) {

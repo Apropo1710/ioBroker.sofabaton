@@ -25,6 +25,8 @@ class MockServer {
 		this.timeouts = [];
 		/** Activity id and name, or null */
 		this.running = null;
+		/** Overrides fields of the hub status */
+		this.view = {};
 		this.requests = [];
 		/** Power states in the hub by device id; the device list shows them after a read with refresh=true */
 		this.hubPower = {};
@@ -73,6 +75,7 @@ class MockServer {
 				hub_version: "X1S",
 				catalog_ready: true,
 				running_activity: this.running,
+				...this.view,
 			},
 		};
 	}

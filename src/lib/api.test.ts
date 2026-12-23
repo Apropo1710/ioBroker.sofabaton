@@ -68,6 +68,19 @@ describe("api", () => {
 		}
 	});
 
+	it("does not show a token that cannot be sent", async () => {
+		for (const token of ["sbx_ab\u2026c", "sbx_a\nb"]) {
+			const calls: { url: string }[] = [];
+			const api = new SofabatonApi({ baseUrl: "nas", token, fetchImpl: fakeFetch(200, {}, calls) });
+			const error = await api.getServer().catch((e: unknown) => e as Error);
+			expect(error).to.be.instanceOf(ApiError);
+			expect((error as Error).message)
+				.to.contain("token")
+				.and.not.contain("sbx_a");
+			expect(calls).to.have.length(0);
+		}
+	});
+
 	it("reports network errors as status 0", async () => {
 		const api = new SofabatonApi({
 			baseUrl: "http://nas:8480",

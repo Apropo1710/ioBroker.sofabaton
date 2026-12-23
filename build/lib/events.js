@@ -111,8 +111,8 @@ class EventStream {
     let socket;
     try {
       socket = this.factory(this.url, this.headers);
-    } catch (error) {
-      this.handlers.onError(`cannot open ${this.url}: ${error.message}`);
+    } catch {
+      this.handlers.onClose("the connection cannot be opened, check the server URL and the API token");
       this.scheduleReconnect();
       return;
     }

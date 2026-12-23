@@ -995,7 +995,7 @@ export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
 		state(`${h}.currentActivity`, { name: T.currentActivity, type: "string", role: "text" }),
 		state(
 			`${h}.currentActivityId`,
-			{ name: T.currentActivityId, type: "number", role: "level", write: true, def: 0 },
+			{ name: T.currentActivityId, type: "number", role: "level", write: true },
 			{},
 			{ kind: "currentActivityId", hubId },
 		),
@@ -1054,7 +1054,7 @@ export function buildHubTree(catalog: HubCatalog, existing: string[] = []): HubT
 			objects.push(
 				state(
 					`${a}.active`,
-					{ name: T.active, type: "boolean", role: "switch", write: true, def: false },
+					{ name: T.active, type: "boolean", role: "switch", write: true },
 					{ activityId: id },
 					{ kind: "activity", hubId, activityId: id },
 				),

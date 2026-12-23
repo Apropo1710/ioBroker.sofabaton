@@ -92,7 +92,7 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 
 Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nach „Sofabaton“ suchen). Solange er nur im Beta-Repository („latest“) geführt wird, vorher in den Admin-Systemeinstellungen das Repository auf „latest“ umstellen. Voraussetzung: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20. Instanz anlegen, Server-URL eintragen und „Verbindung testen“.
 
-- **Server-URL:** z. B. `http://192.168.1.10:8480`. Ohne Port und Pfad gilt 8480. Per mDNS gefundene Server stehen in der Auswahlliste.
+- **Server-URL:** z. B. `http://192.168.1.10:8480`. Ohne Port und Pfad gilt bei `http://` 8480, bei `https://` 443. Per mDNS gefundene Server stehen in der Auswahlliste.
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token, `<hub>.refresh` schon.
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen, sonst 30 bis 3600 s).
@@ -109,9 +109,9 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
 - `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
 - `<hub>.remote.*` – Fernbedienungstasten für die laufende Aktivität (Lauter, Leiser, Kanal, Steuerkreuz, OK, Zurück, Home, Menü, Wiedergabe, Farbtasten); der Hub schickt sie an das Gerät, das die Aktivität dafür vorsieht
-- `<hub>.remote.volume` – relative Lautstärke: höherer Wert = lauter, niedrigerer = leiser, danach wieder 50; 0 = stumm
+- `<hub>.remote.volume` – relative Lautstärke: höherer Wert = lauter, niedrigerer = leiser, danach wieder 50; 0 = stumm (eine 0 innerhalb von 3 s nach `remote.mute` wird ignoriert, weil der iot-Adapter beides schreibt)
 - `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
-- `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten)
+- `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten und nach jeder Änderung neu mit dem Hub synchronisieren)
 - `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`
 - `<hub>.info.connected` / `<hub>.info.unreachable` – Hub erreichbar bzw. nicht erreichbar
 
@@ -121,6 +121,8 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 - Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um (mehr als Groß- und Kleinschreibung), bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen. Haben zwei Aktivitäten, Geräte oder Befehle denselben Namen, bekommen beide ihre Nummer angehängt. Bleibt später nur einer davon übrig, fällt die Nummer wieder weg.
 - Der Hub meldet eine Aktivität erst als laufend, wenn sie fertig gestartet ist. Fernbedienungstasten (`remote.*`), die vorher gedrückt werden, ignoriert der Adapter.
+- Solange der Hub nicht erreichbar ist oder noch eingelesen wird, behalten die Aktivitäts-Datenpunkte ihren letzten Wert.
+- Befehle werden nacheinander gesendet. Muss einer länger als 30 s warten oder bleibt der Befehl davor ohne Antwort, wird er mit einer Warnung im Log verworfen.
 - Der Server merkt sich die Listen aus dem Hub und erfährt nicht von jeder Änderung in der Sofabaton-App. Nach Änderungen die App schließen und `<hub>.refresh` auf `true` setzen (oder „Refresh all“ in der Weboberfläche des Servers). Der Server liest dann den ganzen Hub neu, das kann einige Minuten dauern.
 - In der Sofabaton-App gelöschte Geräte, Aktivitäten und Befehle entfernt der Adapter auch in ioBroker. Datenpunkte mit benutzerdefinierten Einstellungen (z. B. Aufzeichnung mit history oder sql) löscht er nie: Er schreibt eine Warnung ins Log, und du entscheidest selbst. Meldet der Server gar keinen Hub, wird nichts gelöscht.
 - Namen, die du festen Datenpunkten gibst, bleiben erhalten. Nur Namen, die aus dem Hub kommen, folgen dem Hub.

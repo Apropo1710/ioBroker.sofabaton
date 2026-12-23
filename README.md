@@ -119,7 +119,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 | Setting | Meaning |
 |---|---|
-| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
+| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used for `http://`; `https://` uses 443 unless you enter a port. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
 | API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it, `<hub>.refresh` needs it. |
 | Test connection | Shows the server version and the registered hubs. |
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
@@ -138,7 +138,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.info.mode` | string | `control` (ioBroker can control), `observe` (Sofabaton app connected, read only), `disconnected` |
 | `<hub>.info.controllable`, `appConnected`, `catalogReady` | boolean | Hub status |
 | `<hub>.info.model`, `firmware`, `name` | string | Hub information |
-| `<hub>.currentActivity` | string | Name of the running activity, empty when everything is off |
+| `<hub>.currentActivity` | string | Name of the running activity, empty when everything is off. While the hub cannot be reached or is still being read, the activity states keep their last value |
 | `<hub>.currentActivityId` | number | ID of the running activity (0 = off). Write an ID to start it, 0 to stop |
 | `<hub>.allOff` | button | Stop the running activity |
 | `<hub>.findRemote` | button | Let the remote beep |
@@ -150,7 +150,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only (role `indicator`) when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
 | `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button. `volumeUp`/`volumeDown` press "Presses per volume step" times |
-| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 presses mute, the next value presses it again |
+| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 presses mute, the next value presses it again. A 0 within 3 s after `remote.mute` is ignored, because the iot adapter writes both |
 | `<hub>.remote.mute` | boolean | Presses the mute button (the hub knows no mute state) |
 | `<hub>.lastPress.*` | | Last press of a button assigned to a **Wifi Command** (label, slot, pressType, deviceKey, deviceId, commandId, time, json) |
 
@@ -164,11 +164,13 @@ Activity, device and command IDs are made from their names. If you rename someth
 
 The hub reports an activity as running only when it has finished starting. Remote buttons (`<hub>.remote.*`) that are pressed before that are ignored, so scripts should wait until `<hub>.currentActivity` shows its name.
 
+Commands are sent one after another. A command that has to wait longer than 30 s, or that was waiting for a command the server did not answer, is dropped with a warning in the log.
+
 Objects with custom settings of another adapter (for example logging with history or sql) are never deleted: the adapter writes a warning to the log and leaves the object to you. If the server reports no hub at all, nothing is deleted. Names you give to the fixed objects (for example "Power" or "Hub information") stay as they are; only names that come from the hub follow the hub.
 
 ### Remote buttons → ioBroker
 
-The hub does not report ordinary IR button presses. To trigger ioBroker from a remote button, create a **Wifi Command** in the server's control panel (tab "Wifi Commands"), assign it to a button and sync it to the hub. Every press then updates `<hub>.lastPress.*`.
+The hub does not report ordinary IR button presses. To trigger ioBroker from a remote button, create a **Wifi Command** in the server's control panel (tab "Wifi Commands"), assign it to a button and sync it to the hub. Every press then updates `<hub>.lastPress.*`. If you change the Wifi Commands, sync them again: the adapter ignores presses that do not match the synced state.
 
 ### Limitation: one connection
 
@@ -211,6 +213,12 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: an activity can be switched off while it is still starting, and switched activities keep their state until the hub confirms the change (at most 60 s).
 - Fixed: the device power states are read from the hub after every load and when the Sofabaton app is closed, and no longer overwritten with an older state.
 - Fixed: the device power states are also read again after a power command that timed out.
+- Fixed: after a restart of the server the running activity is kept until the server has read the hub, instead of being shown as off.
+- Fixed: new activity states are no longer shown as off before the running activity is known.
+- Fixed: an activity whose start was not answered in time can be switched off.
+- Fixed: the cyclic power refresh no longer resets a device that was just switched.
+- Fixed: a volume change within 3 s after `<hub>.remote.mute` is no longer ignored.
+- Fixed: an API token with characters that are not allowed is reported in the log, without showing it.
 - Fixed: all connection states below `<hub>.info` are reset when the server cannot be reached.
 - Fixed: objects of a hub that is removed while its data is loading are not created again.
 - Fixed: a value for `<hub>.currentActivityId` that is not a number no longer stops the running activity.

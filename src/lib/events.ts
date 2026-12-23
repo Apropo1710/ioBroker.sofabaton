@@ -187,8 +187,9 @@ export class EventStream {
 		let socket: WebSocketLike;
 		try {
 			socket = this.factory(this.url, this.headers);
-		} catch (error) {
-			this.handlers.onError(`cannot open ${this.url}: ${(error as Error).message}`);
+		} catch {
+			// The message of the error may contain the token, so it is not passed on.
+			this.handlers.onClose("the connection cannot be opened, check the server URL and the API token");
 			this.scheduleReconnect();
 			return;
 		}

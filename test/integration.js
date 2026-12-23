@@ -62,6 +62,7 @@ tests.integration(path.join(__dirname, ".."), {
 				server.push(hubEvent("activity_changed", activity ?? { activity_id: null, name: null }));
 			};
 			const TV = { activity_id: 101, name: "TV" };
+			const RADIO = { activity_id: 102, name: "Radio" };
 			const state = (common, native = {}) => ({
 				type: "state",
 				common: { type: "boolean", role: "switch", read: true, write: true, ...common },
@@ -222,6 +223,69 @@ tests.integration(path.join(__dirname, ".."), {
 					assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), false);
 				});
 			}
+
+			it("keeps the running activity until the server has read the hub", async function () {
+				this.timeout(40000);
+				runActivity(TV);
+				await waitForValue(`${HUB}.activities.TV.active`, true);
+				await waitForValue(`${HUB}.currentActivityId`, 101);
+				server.view = { catalog_ready: false, running_activity: null };
+				server.push(hubEvent("catalog_ready", { ready: false }));
+				await waitForValue(`${HUB}.info.catalogReady`, false);
+				await pause(1000);
+				assert.strictEqual(await getValue(`${HUB}.currentActivity`), "TV");
+				assert.strictEqual(await getValue(`${HUB}.currentActivityId`), 101);
+				assert.strictEqual(await getValue(`${HUB}.activities.TV.active`), true);
+				server.view = {};
+				server.running = null;
+				server.push(hubEvent("catalog_ready", { ready: true }));
+				await waitForValue(`${HUB}.activities.TV.active`, false);
+				await waitForValue(`${HUB}.currentActivityId`, 0);
+			});
+
+			it("can switch off an activity whose start timed out", async function () {
+				this.timeout(40000);
+				server.sent = [];
+				server.timeouts = ["/activities/101/start"];
+				await setValue(`${HUB}.activities.TV.active`, true, false);
+				await waitForAck(`${HUB}.activities.TV.active`, false);
+				await setValue(`${HUB}.allOff`, true, false);
+				await waitForAck(`${HUB}.allOff`, true);
+				const paths = () => server.sent.map(command => command.path.split("/activities/")[1]);
+				assert.deepStrictEqual(paths(), ["101/start", "101/stop"]);
+
+				// It is unknown which of the two activities is running, so both are stopped.
+				runActivity(RADIO);
+				await waitForValue(`${HUB}.currentActivityId`, 102);
+				server.sent = [];
+				await setValue(`${HUB}.activities.TV.active`, true, false);
+				await setValue(`${HUB}.currentActivityId`, 0, false);
+				await waitFor("commands", () => server.sent.length >= 3);
+				assert.deepStrictEqual(paths(), ["101/start", "101/stop", "102/stop"]);
+				server.timeouts = [];
+				runActivity(null);
+				await waitForAck(`${HUB}.activities.TV.active`, false);
+				await waitForAck(`${HUB}.currentActivityId`, 0);
+			});
+
+			it("shows no state of the hub after the connection was lost", async function () {
+				this.timeout(40000);
+				server.view = { app_connected: true };
+				server.delays = { "/status": 1500 };
+				server.requests = [];
+				server.push(hubEvent("catalog_ready", { ready: true }));
+				await waitFor("status", () => server.requests.includes(`/hubs/${HUB}/status`));
+				server.silent = true;
+				server.streams.forEach(socket => socket.destroy());
+				await waitForValue(`${HUB}.info.catalogReady`, false);
+				await pause(2000);
+				assert.strictEqual(await getValue(`${HUB}.info.catalogReady`), false);
+				assert.strictEqual(await getValue(`${HUB}.info.appConnected`), false);
+				server.view = {};
+				server.delays = {};
+				server.silent = false;
+				await waitForValue(`${HUB}.info.catalogReady`, true);
+			});
 
 			it("keeps a power state that changes while the hub is loading", async function () {
 				this.timeout(30000);
@@ -582,6 +646,32 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.strictEqual(await getValue("info.connection"), false);
 				assert.strictEqual(await getValue("001122334455.info.connected"), false);
 				assert.strictEqual(await getValue("001122334455.info.unreachable"), true);
+			});
+		});
+
+		suite("With a cyclic power refresh", getHarness => {
+			it("does not reset a device that was just switched", async function () {
+				this.timeout(70000);
+				const harness = getHarness();
+				const server = new MockServer();
+				const serverUrl = await server.start();
+				const id = `${NS}.${HUB}.devices.Screen.power`;
+				const power = () => promise(cb => harness.states.getState(id, cb));
+				const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+				await harness.changeAdapterConfig("sofabaton", { native: { serverUrl, powerPollInterval: 30 } });
+				await harness.startAdapterAndWait();
+				await waitFor("connection", () => server.requests.length);
+				const start = Date.now();
+				await pause(28000);
+				await promise(cb => harness.states.setState(id, { val: false, ack: false }, cb));
+				await waitFor("command", () => server.sent.length);
+				// The hub needs some seconds until it reports the new state.
+				setTimeout(() => (server.hubPower = { 1: 0 }), 3500);
+				while (Date.now() < start + 36000) {
+					assert.strictEqual((await power()).val, false);
+					await pause(100);
+				}
+				await server.stop();
 			});
 		});
 	},

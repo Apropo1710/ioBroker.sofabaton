@@ -20,4 +20,8 @@ describe("volume", () => {
 	it("ignores the volume write that follows a mute write", () => {
 		expect(planVolume(50, 0, 500, 3)).to.deep.equal({ code: null, presses: 0, rest: 50, level: 50 });
 	});
+
+	it("does not ignore another volume after a mute write", () => {
+		expect(planVolume(50, 60, 500, 3)).to.deep.equal({ code: KEY.VOL_UP, presses: 3, rest: 50, level: 60 });
+	});
 });
