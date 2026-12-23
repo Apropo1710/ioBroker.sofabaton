@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.9",
+		"version": "0.2.10",
 		"news": {
+			"0.2.10": {
+				"en": "New state info.unreachable. Objects with custom settings (e.g. history) and names changed by the user are kept. A lost server connection is noticed more reliably",
+				"de": "Neuer Datenpunkt info.unreachable. Objekte mit eigenen Einstellungen (z. B. history) und vom Nutzer geänderte Namen bleiben erhalten. Eine verlorene Serververbindung wird zuverlässiger erkannt",
+				"ru": "Новое состояние info.unreachable. Объекты с пользовательскими настройками (например, history) и изменённые пользователем имена сохраняются. Потеря связи с сервером определяется надёжнее",
+				"pt": "Novo estado info.unreachable. Objetos com definições personalizadas (p. ex. history) e nomes alterados pelo utilizador são mantidos. A perda de ligação ao servidor é detetada com mais fiabilidade",
+				"nl": "Nieuw datapunt info.unreachable. Objecten met eigen instellingen (bijv. history) en door de gebruiker gewijzigde namen blijven behouden. Een verbroken serververbinding wordt betrouwbaarder herkend",
+				"fr": "Nouvel état info.unreachable. Les objets avec des réglages personnalisés (p. ex. history) et les noms modifiés par l'utilisateur sont conservés. Une perte de connexion au serveur est détectée plus fiablement",
+				"it": "Nuovo stato info.unreachable. Gli oggetti con impostazioni personalizzate (ad es. history) e i nomi modificati dall'utente vengono mantenuti. La perdita di connessione al server viene rilevata in modo più affidabile",
+				"es": "Nuevo estado info.unreachable. Se conservan los objetos con ajustes personalizados (p. ej. history) y los nombres cambiados por el usuario. La pérdida de conexión con el servidor se detecta de forma más fiable",
+				"pl": "Nowy stan info.unreachable. Obiekty z własnymi ustawieniami (np. history) i nazwy zmienione przez użytkownika są zachowywane. Utrata połączenia z serwerem jest wykrywana pewniej",
+				"uk": "Новий стан info.unreachable. Об'єкти з власними налаштуваннями (наприклад, history) та змінені користувачем імена зберігаються. Втрата зв'язку із сервером виявляється надійніше",
+				"zh-cn": "新增状态 info.unreachable。带有自定义设置(例如 history)的对象和用户修改的名称会被保留。能更可靠地发现与服务器的连接中断"
+			},
 			"0.2.9": {
 				"en": "New: every activity has a start button, so it can be added as an Alexa scene in the iot adapter",
 				"de": "Neu: Jede Aktivität hat einen Start-Knopf, den man im iot-Adapter als Alexa-Szene hinzufügen kann",
@@ -80,19 +93,6 @@
 				"pl": "Adapter nie ustawia już automatycznie nazw inteligentnych Alexa; dodaj potrzebne stany w adapterze iot (zob. README). Istniejące nazwy inteligentne pozostają bez zmian",
 				"uk": "Адаптер більше не задає розумні імена Alexa автоматично; додайте потрібні стани в адаптері iot (див. README). Наявні розумні імена не змінюються",
 				"zh-cn": "适配器不再自动设置 Alexa 智能名称;请在 iot 适配器中自行添加所需状态(见 README)。现有智能名称保持不变"
-			},
-			"0.2.3": {
-				"en": "Object names are now translated into all admin languages",
-				"de": "Objektnamen sind jetzt in allen Admin-Sprachen übersetzt",
-				"ru": "Названия объектов теперь переведены на все языки админки",
-				"pt": "Os nomes dos objetos estão agora traduzidos para todos os idiomas do admin",
-				"nl": "Objectnamen zijn nu vertaald in alle adminstalen",
-				"fr": "Les noms d'objets sont désormais traduits dans toutes les langues de l'admin",
-				"it": "I nomi degli oggetti sono ora tradotti in tutte le lingue dell'admin",
-				"es": "Los nombres de los objetos ahora están traducidos a todos los idiomas del admin",
-				"pl": "Nazwy obiektów są teraz przetłumaczone na wszystkie języki panelu admin",
-				"uk": "Назви об'єктів тепер перекладені всіма мовами адмінки",
-				"zh-cn": "对象名称现已翻译为所有管理界面语言"
 			}
 		},
 		"titleLang": {

@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.sofabaton
 
-Adapterversion **0.2.9** (auf npm veröffentlicht) · Branch **`main`**
+Adapterversion **0.2.10** (auf npm veröffentlicht) · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 
@@ -19,7 +19,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Verbindung zum Server und WebSocket-Events | an der X1S bestätigt |
 | Neuverbindung mit wachsender Wartezeit (bis 5 min) und vollständigem Abgleich danach | an der X1S bestätigt (Server-Neustart: Verbindung nach etwa 30 s von selbst zurück, Abgleich danach funktioniert) |
 | Abgerissene Verbindung ohne Abmeldung des Servers: fällt beim nächsten fehlgeschlagenen Aufruf auf, danach Neuverbindung | implementiert, im Controller-Test geprüft, nicht am Gerät bestätigt |
-| `info.unreachable` (Hub oder Server nicht erreichbar) | implementiert, im Controller-Test geprüft, nicht am Gerät bestätigt |
+| `info.unreachable` (Hub oder Server nicht erreichbar) | an der X1S bestätigt für „erreichbar“; der Ausfall ist nur im Controller-Test geprüft |
 | Hub-Infos (`info.*`: verbunden, Modus, steuerbar, App verbunden, Modell, Firmware) | an der X1S bestätigt |
 | Objektbaum: Aktivitäten und Geräte werden aus dem Hub angelegt; `currentActivity` und `currentActivityId` zeigen die laufende Aktivität | an der X1S bestätigt |
 | Aktivität über `activities.*.active` starten, `allOff` | an der X1S bestätigt |
@@ -33,7 +33,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 | Alexa-Szenen für Lauter, Leiser und Stumm (Datenpunkte `remote.*`, vom Nutzer im iot-Adapter als Szenen angelegt) über Alexa-Routinen; Lauter/Leiser drücken die Taste mehrmals mit 400 ms Abstand | an der X1S bestätigt (mit den früher automatisch gesetzten Namen) |
 | Weitere Fernbedienungstasten für die laufende Aktivität (`remote.*`), relative Lautstärke `remote.volume` | implementiert, nicht am Gerät bestätigt |
 | `lastPress.*` aus `press`-Events (Wifi Commands) | implementiert, nicht am Gerät bestätigt |
-| Smart-Namen legt nur der Nutzer im iot-Adapter an; der Adapter schreibt und ändert keine | im Controller-Test geprüft |
+| Smart-Namen legt nur der Nutzer im iot-Adapter an; der Adapter schreibt und ändert keine | an der X1S bestätigt (Namen bleiben beim Update erhalten) |
 | Admin: Server-URL mit mDNS-Suche, Token, Verbindungstest, Lautstärkeschritte | implementiert, nicht am Gerät bestätigt |
 | Umbenannte/gelöschte Aktivitäten, Geräte und Befehle werden nachgezogen bzw. entfernt; Hubs, die im Server nicht mehr registriert sind, werden entfernt. Objekte mit benutzerdefinierten Einstellungen (`common.custom`) bleiben mit Warnung im Log erhalten; meldet der Server keinen Hub, wird nichts gelöscht | implementiert, im Controller-Test geprüft, nicht am Gerät bestätigt |
 | Vom Nutzer geänderte Namen bleiben erhalten; nur Namen aus dem Hub werden nachgezogen | implementiert, im Controller-Test geprüft |
@@ -51,7 +51,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 
 - Bewusst nicht getestet (Eigentümer verzichtet): Favoriten, Aktivität über `currentActivityId` schalten, `remote.*` (außer Lauter, Leiser und Stumm), `lastPress`, Verhalten bei geöffneter App (laut README muss die App geschlossen sein).
 - npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist npm-Maintainer (Voraussetzung für die Aufnahme).
-- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories). Die Befunde aus dem Review von Version 0.2.9 sind im Code behoben und noch nicht veröffentlicht. Offen: Release, neuer Objektexport, erneutes Review anfordern. Vor jeder Review-Anfrage den Review-Skill des ioBroker-Teams (`iobroker-bot-orga/myClaude`) und den Repochecker laufen lassen.
+- Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories). Die Befunde aus dem Review von Version 0.2.9 sind in 0.2.10 behoben. Offen: neuer Objektexport, erneutes Review anfordern. Vor jeder Review-Anfrage den Review-Skill des ioBroker-Teams (`iobroker-bot-orga/myClaude`) und den Repochecker laufen lassen.
 - Der Objektexport darf keine vom Nutzer gesetzten `smartName` enthalten (Objekt-Check E1002), deshalb aus einer frischen zweiten Instanz erstellen.
 - Die Mac-Tests laufen im Job `adapter-tests` (Matrix mit macOS, `continue-on-error`), weil der ioBroker-Check das verlangt; bricht GitHub einen Mac-Job mangels Rechner ab, müssen die abgebrochenen Jobs neu gestartet werden, damit die Veröffentlichung läuft.
 - Nach der Aufnahme: Erkennung des Servers im Discovery-Adapter von ioBroker beitragen.

@@ -20,6 +20,11 @@ The current changelog is in [README.md](README.md#changelog).
 ### 0.1.0 (2026-12-09)
 
 - First version: activities with live sync, devices with power and all commands, macros, favorites, last Wifi Command press, automatic Alexa names
+## 0.2.5 (2026-12-18)
+
+- Removes the smart names that versions up to 0.2.3 wrote into the adapter's states (ioBroker repository check E1002), once at the first start. Add Alexa names in the iot adapter yourself.
+- Translated the names of the `info` objects into all languages (ioBroker repository check E6001).
+
 ## 0.2.4 (2026-12-18)
 
 - Breaking: the adapter no longer sets Alexa smart names automatically (the ioBroker repository check does not allow unknown keys in `common`). Add the states you want in the iot adapter yourself, see "Alexa" in the README. Existing smart names are left untouched. The settings "Offer activities / device power / volume as scenes", "Scene name prefix" and "Exclude from Alexa" are removed.
