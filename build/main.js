@@ -30,6 +30,8 @@ var import_settings = require("./lib/settings");
 var import_volume = require("./lib/volume");
 var import_tree = require("./lib/tree");
 const API_GENERATION = "1";
+const RETRY_MIN_MS = 3e4;
+const RETRY_MAX_MS = 36e5;
 class Sofabaton extends utils.Adapter {
   api = null;
   stream = null;
@@ -42,6 +44,8 @@ class Sofabaton extends utils.Adapter {
   };
   pollTimer = null;
   reconcileTimer = null;
+  reconcileDue = 0;
+  failedReconciles = 0;
   reconciling = null;
   reconcileAgain = false;
   instanceId = "";
@@ -288,9 +292,14 @@ class Sofabaton extends utils.Adapter {
   }
   // ------------------------------------------------------------- reconcile
   scheduleReconcile(delayMs) {
+    const due = Date.now() + delayMs;
     if (this.reconcileTimer) {
-      return;
+      if (this.reconcileDue <= due) {
+        return;
+      }
+      this.clearTimeout(this.reconcileTimer);
     }
+    this.reconcileDue = due;
     this.reconcileTimer = this.setTimeout(() => {
       this.reconcileTimer = null;
       this.detach(this.reconcileAll());
@@ -306,8 +315,12 @@ class Sofabaton extends utils.Adapter {
         this.reconcileAgain = false;
         try {
           await this.reconcileOnce();
+          this.failedReconciles = 0;
         } catch (error) {
           this.log.warn(`Synchronisation with the server failed: ${error.message}`);
+          if (this.streamConnected) {
+            this.scheduleReconcile((0, import_events.backoffDelay)(this.failedReconciles++, RETRY_MIN_MS, RETRY_MAX_MS));
+          }
         }
       } while (this.reconcileAgain && this.streamConnected);
     })().finally(() => {
@@ -363,10 +376,13 @@ class Sofabaton extends utils.Adapter {
         activityStates: /* @__PURE__ */ new Map(),
         powerStates: /* @__PURE__ */ new Map(),
         objectsReady: false,
+        catalogLoaded: false,
         lastSeq: null,
         loading: null,
         reloadAgain: false,
         reloadTimer: null,
+        reloadDue: 0,
+        failedLoads: 0,
         powerTimer: null
       };
       this.hubs.set(view.hub_id, hub);
@@ -428,13 +444,28 @@ class Sofabaton extends utils.Adapter {
     this.hubs.delete(hub.hubId);
   }
   scheduleHubReload(hub, delayMs) {
+    const due = Date.now() + delayMs;
     if (hub.reloadTimer) {
-      return;
+      if (hub.reloadDue <= due) {
+        return;
+      }
+      this.clearTimeout(hub.reloadTimer);
     }
+    hub.reloadDue = due;
     hub.reloadTimer = this.setTimeout(() => {
       hub.reloadTimer = null;
       this.detach(this.loadHub(hub));
     }, delayMs);
+  }
+  /**
+   * Load a hub again after a failure, with increasing delays.
+   *
+   * @param hub - hub runtime
+   */
+  retryHubLoad(hub) {
+    if (this.streamConnected && this.hubs.has(hub.hubId)) {
+      this.scheduleHubReload(hub, (0, import_events.backoffDelay)(hub.failedLoads++, RETRY_MIN_MS, RETRY_MAX_MS));
+    }
   }
   async loadHub(hub) {
     if (hub.loading) {
@@ -448,6 +479,7 @@ class Sofabaton extends utils.Adapter {
           await this.loadHubOnce(hub);
         } catch (error) {
           this.log.warn(`Hub ${hub.name}: loading failed: ${error.message}`);
+          this.retryHubLoad(hub);
         }
       } while (hub.reloadAgain && this.hubs.has(hub.hubId));
     })().finally(() => {
@@ -509,9 +541,16 @@ class Sofabaton extends utils.Adapter {
     await this.applyObjects(hub, tree.objects, tree);
     if (activities) {
       hub.activities = activities;
+      await this.updateActivityList(hub);
     }
     if (devices) {
       hub.devices = devices;
+    }
+    hub.catalogLoaded = true;
+    if (activities && devices) {
+      hub.failedLoads = 0;
+    } else {
+      this.retryHubLoad(hub);
     }
     if (info) {
       await this.setStateChangedAsync(`${hub.key}.info.model`, (_a = info.model) != null ? _a : "", true);
@@ -564,21 +603,24 @@ class Sofabaton extends utils.Adapter {
       }
     }
     hub.objectsReady = true;
-    for (const [id, action] of this.actions) {
-      if (action.hubId === hub.hubId) {
-        this.actions.delete(id);
+    const known = [...this.actions].filter(([, action]) => action.hubId === hub.hubId).map(([id]) => id);
+    const gone = tree ? (0, import_tree.obsoleteIds)(known, { hubKey: hub.key, objects: specs, ...tree }) : [];
+    gone.forEach((id) => this.actions.delete(id));
+    for (const spec of specs) {
+      if (spec.action) {
+        this.actions.set(spec.id, spec.action);
       }
     }
     hub.activityStates.clear();
     hub.powerStates.clear();
-    for (const spec of specs) {
-      if (spec.action) {
-        this.actions.set(spec.id, spec.action);
-        if (spec.action.kind === "activity") {
-          hub.activityStates.set(spec.action.activityId, spec.id);
-        } else if (spec.action.kind === "power") {
-          hub.powerStates.set(spec.action.deviceId, spec.id);
-        }
+    for (const [id, action] of this.actions) {
+      if (action.hubId !== hub.hubId) {
+        continue;
+      }
+      if (action.kind === "activity") {
+        hub.activityStates.set(action.activityId, id);
+      } else if (action.kind === "power") {
+        hub.powerStates.set(action.deviceId, id);
       }
     }
     await this.setStateChangedAsync(`${hub.key}.remote.volume`, hub.volume, true);
@@ -623,7 +665,7 @@ class Sofabaton extends utils.Adapter {
       const wasReady = hub.mode === "control" || hub.mode === "observe";
       await this.applyStatus(hub, view);
       const ready = !!((_a = view.status) == null ? void 0 : _a.hub_connected) && !!((_b = view.status) == null ? void 0 : _b.catalog_ready);
-      if (ready && (!wasReady || !hub.activityStates.size)) {
+      if (ready && (!wasReady || !hub.catalogLoaded)) {
         this.scheduleHubReload(hub, 500);
       }
     } catch (error) {
@@ -675,16 +717,22 @@ class Sofabaton extends utils.Adapter {
     for (const [activityId, stateId] of hub.activityStates) {
       await this.setStateChangedAsync(stateId, activityId === id, true);
     }
-    if (hub.activities.length) {
-      const states = { 0: "Off" };
-      for (const activity of hub.activities) {
-        states[activity.activity_id] = activity.name;
-      }
-      const objId = `${hub.key}.currentActivityId`;
-      const obj = await this.getObjectAsync(objId);
-      if (obj && JSON.stringify(obj.common.states) !== JSON.stringify(states)) {
-        await this.extendObjectAsync(objId, { common: { states } });
-      }
+  }
+  /**
+   * Offer the activities of the hub as values of `currentActivityId`.
+   *
+   * @param hub - hub runtime
+   */
+  async updateActivityList(hub) {
+    const states = { 0: "Off" };
+    for (const activity of hub.activities) {
+      states[activity.activity_id] = activity.name;
+    }
+    const id = `${hub.key}.currentActivityId`;
+    const obj = await this.getObjectAsync(id);
+    if ((obj == null ? void 0 : obj.type) === "state" && JSON.stringify(obj.common.states) !== JSON.stringify(states)) {
+      obj.common.states = states;
+      await this.setObjectAsync(id, obj);
     }
   }
   async applyPower(hub, devices) {
@@ -732,11 +780,11 @@ class Sofabaton extends utils.Adapter {
     const relative = id.substring(this.namespace.length + 1);
     const action = this.actions.get(relative);
     const api = this.api;
-    if (!action || !api) {
-      return;
-    }
-    const hub = this.hubs.get(action.hubId);
-    if (!hub) {
+    const hub = action && this.hubs.get(action.hubId);
+    if (!api || !hub) {
+      this.log.warn(
+        `${relative} ignored: the state is read-only, no longer exists in the hub, or the hub has not been loaded yet`
+      );
       return;
     }
     try {

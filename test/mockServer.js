@@ -17,6 +17,8 @@ class MockServer {
 		};
 		/** true: requests fail, but open event streams stay open without a close, like after a lost network */
 		this.silent = false;
+		/** Path below the hub that answers with an error, e.g. "/devices" */
+		this.failing = null;
 		this.sent = [];
 		this.sockets = new Set();
 		this.streams = new Set();
@@ -72,6 +74,9 @@ class MockServer {
 		const sub = match[2];
 		if (method === "POST") {
 			return { accepted: true, mode: "control" };
+		}
+		if (sub === this.failing) {
+			return undefined;
 		}
 		if (sub === "/status") {
 			return this.status(match[1]);

@@ -13,9 +13,10 @@ const promise = call => new Promise((resolve, reject) => call((err, result) => (
  *
  * @param what - description for the error
  * @param check - async condition
+ * @param timeout - milliseconds
  */
-async function waitFor(what, check) {
-	const end = Date.now() + 20000;
+async function waitFor(what, check, timeout = 20000) {
+	const end = Date.now() + timeout;
 	while (Date.now() < end) {
 		const result = await check();
 		if (result) {
@@ -44,6 +45,8 @@ tests.integration(path.join(__dirname, ".."), {
 				const obj = await getObject(id);
 				await setObject(id, { ...obj, common: { ...obj.common, ...common } });
 			};
+			let seq = 0;
+			const hubEvent = kind => ({ type: "hub_event", hub_id: HUB, event: { seq: ++seq, kind } });
 			const state = (common, native = {}) => ({
 				type: "state",
 				common: { type: "boolean", role: "switch", read: true, write: true, ...common },
@@ -136,6 +139,35 @@ tests.integration(path.join(__dirname, ".."), {
 				server.silent = false;
 				await waitForValue(`${HUB}.info.unreachable`, false);
 				await waitForValue("info.connection", true);
+			});
+
+			it("removes a deleted activity from the list of currentActivityId", async function () {
+				this.timeout(60000);
+				const states = async () => (await getObject(`${HUB}.currentActivityId`)).common.states;
+				const reload = () => server.push(hubEvent("activity_list_updated"));
+				server.data.activities.push({ activity_id: 102, name: "Radio", active: false });
+				reload();
+				await waitFor("new activity", async () => (await states())["102"] === "Radio");
+				await extend(`${HUB}.currentActivityId`, { smartName: { de: "Aktivität" } });
+				server.data.activities.pop();
+				reload();
+				await waitFor("deleted activity", async () => !("102" in (await states())));
+				assert.deepStrictEqual(await states(), { 0: "Off", 101: "TV" });
+				const { common } = await getObject(`${HUB}.currentActivityId`);
+				assert.deepStrictEqual(common.smartName, { de: "Aktivität" });
+			});
+
+			it("keeps commands working when a list cannot be read, and tries again", async function () {
+				this.timeout(90000);
+				server.failing = "/devices";
+				server.data.devices.push({ ...server.data.devices[0], device_id: 3, name: "Player" });
+				server.push(hubEvent("snapshot_changed"));
+				await new Promise(resolve => setTimeout(resolve, 4000));
+				const count = server.sent.length;
+				await setValue(`${HUB}.devices.Screen.commands.Power`, true, false);
+				await waitFor("command", () => server.sent.length > count);
+				server.failing = null;
+				await waitFor("retry", () => getObject(`${HUB}.devices.Player.power`), 60000);
 			});
 
 			it("keeps everything when the server reports no hubs, and only custom settings when the hub was replaced", async function () {

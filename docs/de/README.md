@@ -54,12 +54,7 @@ services:
 
 ### Linux oder Raspberry Pi mit Docker
 
-1. Docker installieren (entfällt, wenn schon vorhanden). Auf Debian, Ubuntu und Raspberry Pi OS erledigt das offizielle Skript alles, auch das Compose-Plugin:
-
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   sudo usermod -aG docker $USER   # danach einmal ab- und wieder anmelden
-   ```
+1. Docker mit dem Compose-Plugin installieren (entfällt, wenn schon vorhanden). Die offizielle Anleitung für dein System: [Docker Engine installieren](https://docs.docker.com/engine/install/) (Englisch). Für Raspberry Pi OS (64 Bit) gilt die Anleitung für Debian. Damit die Befehle unten als normaler Benutzer laufen, siehe auch [Schritte nach der Installation](https://docs.docker.com/engine/install/linux-postinstall/).
 
 2. Ordner anlegen und die Compose-Datei von oben darin als `docker-compose.yml` speichern:
 
@@ -124,6 +119,7 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 ## Wichtig
 
+- Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um, bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen.
 - In der Sofabaton-App gelöschte Geräte, Aktivitäten und Befehle entfernt der Adapter auch in ioBroker. Datenpunkte mit benutzerdefinierten Einstellungen (z. B. Aufzeichnung mit history oder sql) löscht er nie: Er schreibt eine Warnung ins Log, und du entscheidest selbst. Meldet der Server gar keinen Hub, wird nichts gelöscht.
 - Namen, die du festen Datenpunkten gibst, bleiben erhalten. Nur Namen, die aus dem Hub kommen, folgen dem Hub.
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.

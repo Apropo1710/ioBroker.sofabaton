@@ -1,47 +1,47 @@
-# Regeln für die Arbeit an diesem Repository
+# Rules for working on this repository
 
-Diese Datei gilt für jeden, der hier Änderungen macht – Menschen und KI-Werkzeuge (Claude, ChatGPT/Codex, Copilot …). Sie wird bei jeder Sitzung zuerst gelesen und hat Vorrang vor eigenen Gewohnheiten.
+This file applies to everyone who makes changes here – people and AI tools (Claude, ChatGPT/Codex, Copilot …). It is read first in every session and takes precedence over personal habits.
 
-## Projekt in einem Satz
+## The project in one sentence
 
-ioBroker-Adapter für Sofabaton-Hubs (X1, X1S, X2), der ausschließlich die REST- und WebSocket-API des „Sofabaton X Server“ von m3tac0de nutzt (kein eigenes Hub-Protokoll). Aktueller Stand und offene Punkte stehen in [STATUS.md](STATUS.md) – vor jeder Änderung lesen.
+ioBroker adapter for Sofabaton hubs (X1, X1S, X2) that uses only the REST and WebSocket API of the "Sofabaton X Server" by m3tac0de (no hub protocol of its own). The current state and open points are in [STATUS.md](STATUS.md) – read it before every change.
 
-## Dokumentation
+## Documentation
 
-- **`STATUS.md` ist die einzige Statusdatei.** Keine weiteren Status-, Plan-, Übergabe-, TODO- oder Notizdateien anlegen, auch nicht „vorübergehend“. Die CI schlägt fehl, wenn eine solche Datei auftaucht.
-- `STATUS.md` beschreibt den aktuellen Stand, nicht den Weg dorthin. Bei jeder Änderung am Funktionsstand im **selben** Pull Request aktualisieren. Keine Commit-Hashes, Run-IDs oder Uhrzeiten eintragen.
-- Weitere Dokumentation nur hier: `README.md` (Englisch, Pflicht für das offizielle ioBroker-Repository), `CHANGELOG_OLD.md` (ältere Changelog-Einträge, vom ioBroker-Check empfohlen) und `docs/de/README.md` (Anleitung auf Deutsch).
-- Was nicht mehr stimmt, wird korrigiert oder gelöscht – nicht ergänzt oder „als veraltet markiert“.
+- **`STATUS.md` is the only status file.** Do not create any other status, plan, handover, TODO or notes files, not even "temporarily". The CI fails if such a file appears.
+- `STATUS.md` describes the current state, not the way there. Update it in the **same** pull request whenever the state of a feature changes. Do not enter commit hashes, run IDs or times.
+- Other documentation only here: `README.md` (English, required for the official ioBroker repository), `CHANGELOG_OLD.md` (older changelog entries, recommended by the ioBroker check) and `docs/de/README.md` (guide in German).
+- What is no longer true is corrected or deleted – not amended or "marked as outdated".
 
-## Arbeitsablauf
+## Workflow
 
-- Änderungen über einen Branch und einen Pull Request; der Branch wird nach dem Merge gelöscht.
-- Commits laufen unter dem Namen des Eigentümers: Git-Autor `Apropo1710` mit der E-Mail aus `package.json` → `author`. KI-Werkzeuge ergänzen nur ihre `Co-Authored-By`-Zeile. Bestehende Historie wird dafür nicht umgeschrieben.
-- Vor dem Pull Request lokal ausführen: `npm run lint`, `npm run check`, `npm test`, `npm run build:ts`. Neue Logik bekommt Tests (`src/**/*.test.ts`).
-- `build/` wird mit eingecheckt, damit die Installation von GitHub ohne Build funktioniert. Die CI prüft, dass `build/` zum Quellcode passt.
-- In `package.json` keine Scripts namens `build`, `prepare`, `prepack`, `preinstall`, `install` oder `postinstall`. ioBroker installiert von GitHub als Git-Abhängigkeit; npm installiert dann vorher alle devDependencies und die Installation dauert Minuten. Deshalb heißt das Build-Script `build:ts`.
-- Versionen und Changelog nur über das Release-Script: `npm run release patch|minor|major` (pflegt `package.json`, `io-package.json` → `common.news` und den Changelog in der README). Neue Einträge stehen bis dahin unter `### **WORK IN PROGRESS**` in der README.
-- Keine Reste hinterlassen: veraltete Branches, Releases, Dateien, Datenpunkte und Diagnosecode werden entfernt. Entfallene Datenpunkte löscht der Adapter selbst.
-- Code, Code-Kommentare und Log-Meldungen auf Englisch; Dokumentation für Nutzer und Antworten an den Nutzer auf Deutsch (README auf Englisch).
+- Changes go through a branch and a pull request; the branch is deleted after the merge.
+- Commits are made in the name of the owner: git author `Apropo1710` with the email address from `package.json` → `author`. AI tools only add their `Co-Authored-By` line. Existing history is not rewritten for this.
+- Run locally before the pull request: `npm run lint`, `npm run check`, `npm test`, `npm run build:ts`. New logic gets tests (`src/**/*.test.ts`).
+- `build/` is committed so that the installation from GitHub works without a build. The CI checks that `build/` matches the source code.
+- No scripts named `build`, `prepare`, `prepack`, `preinstall`, `install` or `postinstall` in `package.json`. ioBroker installs from GitHub as a git dependency; npm would then install all devDependencies first and the installation would take minutes. That is why the build script is called `build:ts`.
+- Versions and changelog only through the release script: `npm run release patch|minor|major` (maintains `package.json`, `io-package.json` → `common.news` and the changelog in the README). Until then, new entries are listed under `### **WORK IN PROGRESS**` in the README.
+- Leave nothing behind: outdated branches, releases, files, states and diagnostic code are removed. The adapter itself deletes states that no longer exist.
+- Code, code comments, log messages and documentation in English. Exceptions: the German user guide `docs/de/README.md`, and answers to the owner, which are in German.
 
-## ioBroker-Konformität
+## ioBroker conformity
 
-- Struktur nach dem offiziellen Template (`@iobroker/create-adapter`, TypeScript); `@iobroker/eslint-config`, `@iobroker/testing`, Release-Script.
-- Übersetzungen der Admin-Oberfläche in allen 11 Sprachen unter `admin/i18n/`.
-- Nur offizielle State-Rollen verwenden.
+- Structure according to the official template (`@iobroker/create-adapter`, TypeScript); `@iobroker/eslint-config`, `@iobroker/testing`, release script.
+- Translations of the admin interface in all 11 languages in `admin/i18n/`.
+- Use only official state roles.
 
-## Umgang mit dem Hub
+## Handling the hub
 
-- Nur dokumentierte Endpunkte des Servers verwenden (`sofabaton-x-server/docs`, `openapi.json`).
-- Keine zusätzlichen Abfragen ohne Notwendigkeit; der Hub erlaubt nur eine Verbindung.
-- Eine grüne CI ist kein Hardware-Nachweis. „Bestätigt“ steht in `STATUS.md` erst nach einem Test am echten Gerät.
+- Use only documented endpoints of the server (`sofabaton-x-server/docs`, `openapi.json`).
+- No additional requests without need; the hub allows only one connection.
+- A green CI is no proof for the hardware. `STATUS.md` only says "confirmed" after a test on the real device.
 
-## Freigaben des Nutzers
+## Approvals of the owner
 
-Ich (Apropo1710, Eigentümer) gebe dauerhaft frei, ohne Rückfrage in jeder Sitzung: dieses Repository mit Schreibzugriff verbinden, committen, pushen, Pull Requests öffnen und eigene nach grünen Prüfungen mergen, veraltete Branches und Dateien entfernen. Releases (Tags, npm) nur nach ausdrücklichem OK, solange der Adapter nicht am Gerät bestätigt ist.
+I (Apropo1710, owner) permanently approve the following, without being asked in every session: connecting this repository with write access, committing, pushing, opening pull requests and merging own ones after green checks, removing outdated branches and files. Releases (tags, npm) only after an explicit OK, as long as the adapter has not been confirmed on the device.
 
-Nur wenn der Auftrag es ausdrücklich nennt: Force-Push, Historie umschreiben, Repository oder geschützte Branches löschen.
+Only if the task explicitly says so: force push, rewriting history, deleting the repository or protected branches.
 
-## Sicherheit
+## Security
 
-Tokens (`sbx_...`), Passwörter und persönliche Daten gehören nie in Git, Tests, Issues oder Logs.
+Tokens (`sbx_...`), passwords and personal data never belong in git, tests, issues or logs.

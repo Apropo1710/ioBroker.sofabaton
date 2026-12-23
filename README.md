@@ -79,12 +79,7 @@ services:
 
 ### Linux or Raspberry Pi with Docker
 
-1. Install Docker (skip if it is already installed). On Debian, Ubuntu and Raspberry Pi OS the official convenience script does it, including the compose plugin:
-
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   sudo usermod -aG docker $USER   # log out and in again afterwards
-   ```
+1. Install Docker with the compose plugin (skip if it is already installed). Follow the official instructions for your system: [Install Docker Engine](https://docs.docker.com/engine/install/). For Raspberry Pi OS (64-bit) use the Debian instructions. To run the commands below as a normal user, also see [Post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/).
 
 2. Create a folder and save the compose file above in it as `docker-compose.yml`:
 
@@ -163,6 +158,8 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 Activity changes made with the remote, the app or another client arrive as events and update `active`, `currentActivity` and `currentActivityId` right away. After a lost connection the adapter reconnects with increasing delays and reloads everything. Renamed activities, devices and commands are updated, deleted ones are removed automatically.
 
+Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app, it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID.
+
 Objects with custom settings of another adapter (for example logging with history or sql) are never deleted: the adapter writes a warning to the log and leaves the object to you. If the server reports no hub at all, nothing is deleted. Names you give to the fixed objects (for example "Power" or "Hub information") stay as they are; only names that come from the hub follow the hub.
 
 ### Remote buttons → ioBroker
@@ -203,6 +200,14 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Fixed: the search for servers in the settings no longer stops the adapter when another program uses the mDNS port exclusively.
+- Fixed: activities deleted in the Sofabaton app also disappear from the list of `<hub>.currentActivityId`.
+- A failed synchronisation is repeated automatically.
+- A command that cannot be executed because the hub has not been loaded or the object no longer exists is reported in the log.
+- Documentation: Docker is installed with the official instructions; renaming in the Sofabaton app is explained.
+
 ### 0.2.10 (2026-12-23)
 
 - New: `<hub>.info.unreachable` shows that a hub or the server cannot be reached.
