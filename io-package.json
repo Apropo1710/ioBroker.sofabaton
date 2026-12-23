@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "sofabaton",
-		"version": "0.2.10",
+		"version": "0.2.11",
 		"news": {
+			"0.2.11": {
+				"en": "Many fixes: reconnecting, switching and stopping activities, volume slider, power states and commands in the right order. Changes made in the Sofabaton app arrive with refresh. More robust server search",
+				"de": "Viele Korrekturen: Neuverbindung, Wechseln und Beenden von Aktivitäten, Lautstärkeregler, Power-Status und Reihenfolge der Befehle. Änderungen aus der Sofabaton-App kommen mit refresh an. Robustere Serversuche",
+				"ru": "Много исправлений: повторное подключение, переключение и завершение активностей, регулятор громкости, состояния питания и порядок команд. Изменения из приложения Sofabaton поступают через refresh. Более надёжный поиск сервера",
+				"pt": "Muitas correções: nova ligação, mudança e fim de atividades, controlo de volume, estados de energia e ordem dos comandos. As alterações feitas na aplicação Sofabaton chegam com refresh. Procura de servidores mais robusta",
+				"nl": "Veel correcties: opnieuw verbinden, wisselen en stoppen van activiteiten, volumeregelaar, aan/uit-statussen en volgorde van opdrachten. Wijzigingen uit de Sofabaton-app komen binnen met refresh. Robuustere serverzoekfunctie",
+				"fr": "Nombreuses corrections : reconnexion, changement et arrêt des activités, curseur de volume, états d'alimentation et ordre des commandes. Les modifications faites dans l'application Sofabaton arrivent avec refresh. Recherche du serveur plus robuste",
+				"it": "Molte correzioni: riconnessione, cambio e arresto delle attività, cursore del volume, stati di accensione e ordine dei comandi. Le modifiche fatte nell'app Sofabaton arrivano con refresh. Ricerca del server più robusta",
+				"es": "Muchas correcciones: reconexión, cambio y parada de actividades, control de volumen, estados de encendido y orden de los comandos. Los cambios hechos en la aplicación Sofabaton llegan con refresh. Búsqueda del servidor más robusta",
+				"pl": "Wiele poprawek: ponowne łączenie, przełączanie i kończenie aktywności, suwak głośności, stany zasilania i kolejność poleceń. Zmiany z aplikacji Sofabaton docierają przez refresh. Pewniejsze wyszukiwanie serwera",
+				"uk": "Багато виправлень: повторне підключення, перемикання та завершення активностей, регулятор гучності, стани живлення та порядок команд. Зміни із застосунку Sofabaton надходять через refresh. Надійніший пошук сервера",
+				"zh-cn": "大量修复：重新连接、切换和停止活动、音量滑块、电源状态以及命令顺序。在 Sofabaton 应用中所做的更改可通过 refresh 获取。服务器搜索更加稳定"
+			},
 			"0.2.10": {
 				"en": "New state info.unreachable. Objects with custom settings (e.g. history) and names changed by the user are kept. A lost server connection is noticed more reliably",
 				"de": "Neuer Datenpunkt info.unreachable. Objekte mit eigenen Einstellungen (z. B. history) und vom Nutzer geänderte Namen bleiben erhalten. Eine verlorene Serververbindung wird zuverlässiger erkannt",
@@ -80,19 +93,6 @@
 				"pl": "Usuwa przestarzałe smart names ze starszych wersji; przetłumaczono obiekty info",
 				"uk": "Видаляє застарілі smart names старих версій; перекладено об'єкти info",
 				"zh-cn": "删除旧版本遗留的过时 smart name;已翻译 info 对象"
-			},
-			"0.2.4": {
-				"en": "The adapter no longer sets Alexa smart names automatically; add the states you want in the iot adapter (see README). Existing smart names stay untouched",
-				"de": "Der Adapter setzt keine Alexa-Smart-Namen mehr automatisch; die gewünschten Datenpunkte im iot-Adapter selbst anlegen (siehe README). Bestehende Smart-Namen bleiben unangetastet",
-				"ru": "Адаптер больше не задаёт умные имена Alexa автоматически; добавьте нужные состояния в адаптере iot (см. README). Существующие умные имена не изменяются",
-				"pt": "O adaptador já não define nomes inteligentes do Alexa automaticamente; adicione os estados pretendidos no adaptador iot (ver README). Os nomes inteligentes existentes não são alterados",
-				"nl": "De adapter stelt geen Alexa-smartnamen meer automatisch in; voeg de gewenste states zelf toe in de iot-adapter (zie README). Bestaande smartnamen blijven ongewijzigd",
-				"fr": "L'adaptateur ne définit plus automatiquement de noms intelligents Alexa ; ajoutez les états souhaités dans l'adaptateur iot (voir README). Les noms intelligents existants restent inchangés",
-				"it": "L'adattatore non imposta più automaticamente i nomi smart di Alexa; aggiungi gli stati desiderati nell'adattatore iot (vedi README). I nomi smart esistenti restano invariati",
-				"es": "El adaptador ya no establece automáticamente nombres inteligentes de Alexa; añada los estados deseados en el adaptador iot (ver README). Los nombres inteligentes existentes no se modifican",
-				"pl": "Adapter nie ustawia już automatycznie nazw inteligentnych Alexa; dodaj potrzebne stany w adapterze iot (zob. README). Istniejące nazwy inteligentne pozostają bez zmian",
-				"uk": "Адаптер більше не задає розумні імена Alexa автоматично; додайте потрібні стани в адаптері iot (див. README). Наявні розумні імена не змінюються",
-				"zh-cn": "适配器不再自动设置 Alexa 智能名称;请在 iot 适配器中自行添加所需状态(见 README)。现有智能名称保持不变"
 			}
 		},
 		"titleLang": {

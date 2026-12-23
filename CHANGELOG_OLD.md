@@ -1,6 +1,9 @@
 # Older changes
 
 The current changelog is in [README.md](README.md#changelog).
+## 0.2.6 (2026-12-18)
+
+- Fixed: the clean-up of obsolete smart names from 0.2.5 did not remove them. Now it does (once, at the first start).
 
 ## 0.2.5 (2026-12-18)
 

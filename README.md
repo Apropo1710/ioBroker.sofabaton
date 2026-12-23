@@ -206,7 +206,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 0.2.11 (2026-12-23)
 
 - Fixed: with Node.js 22 the adapter did not reconnect after a failed connection attempt, for example when the server started later than ioBroker.
 - Fixed: activity changes that arrive while the hub data is loading are no longer overwritten with an older state.
@@ -276,10 +276,6 @@ Smart names are written by the iot adapter into the state itself and are never c
 ### 0.2.7 (2026-12-18)
 
 - Fixed: instances that had already run 0.2.5 skipped the smart name clean-up; it now runs once more.
-
-### 0.2.6 (2026-12-18)
-
-- Fixed: the clean-up of obsolete smart names from 0.2.5 did not remove them. Now it does (once, at the first start).
 
 Older changes: [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

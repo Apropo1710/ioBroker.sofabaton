@@ -1,6 +1,6 @@
 # Project status – ioBroker.sofabaton
 
-Adapter version **0.2.10** (published on npm), changes for the next version on `main` · Branch **`main`**
+Adapter version **0.2.11** · Branch **`main`**
 
 This is the only status file of the project. It describes the current state, not the way there.
 
@@ -59,7 +59,7 @@ This is the only status file of the project. It describes the current state, not
 
 - Deliberately not tested (decision of the owner): favorites, switching the activity with `currentActivityId`, `remote.*` (except volume up, volume down and mute), `lastPress`, behaviour while the app is open (according to the README the app has to be closed).
 - npm: published with Trusted Publishing (workflow `test-and-release.yml`), no token in the workflow. Bluefox is an npm maintainer (required for the listing).
-- The request to add the adapter to the ioBroker repository (latest) is pending (pull request at ioBroker/ioBroker.repositories). Next steps: release the fixes, then attach a new report and object export and ask for the re-review.
+- The request to add the adapter to the ioBroker repository (latest) is pending (pull request at ioBroker/ioBroker.repositories). Next steps: attach a new report and object export and ask for the re-review.
 - Before every review request, run the repository checker and the review skill of the ioBroker team (`iobroker-bot-orga/myClaude`). The skill has to be run by a fresh session that did not write the code.
 - The object export must not contain a `smartName` set by the user (object check E1002), so create it from a fresh second instance.
 - The macOS tests run in the job `adapter-tests` (matrix with macOS, `continue-on-error`) because the ioBroker check requires it; if GitHub cancels a macOS job for lack of a runner, the cancelled jobs have to be restarted so that the release is published.
