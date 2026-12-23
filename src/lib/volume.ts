@@ -32,7 +32,7 @@ export interface VolumePlan {
  * @param previous - current virtual level
  * @param value - written value
  * @param sinceMuteMs - milliseconds since the last mute write
- * @param stepsPerTen - presses per 10 % change
+ * @param stepsPerTen - presses per 10 % change (1 to 10)
  */
 export function planVolume(previous: number, value: number, sinceMuteMs: number, stepsPerTen: number): VolumePlan {
 	const target = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : previous;
@@ -49,7 +49,6 @@ export function planVolume(previous: number, value: number, sinceMuteMs: number,
 	if (delta === 0) {
 		return { code: null, presses: 0, rest: VOLUME_REST };
 	}
-	const perTen = Math.max(1, Math.round(stepsPerTen) || 3);
-	const presses = Math.min(MAX_VOLUME_PRESSES, Math.max(1, Math.round((Math.abs(delta) * perTen) / 10)));
+	const presses = Math.min(MAX_VOLUME_PRESSES, Math.max(1, Math.round((Math.abs(delta) * stepsPerTen) / 10)));
 	return { code: delta > 0 ? KEY.VOL_UP : KEY.VOL_DOWN, presses, rest: VOLUME_REST };
 }

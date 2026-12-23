@@ -22,7 +22,9 @@ __export(tree_exports, {
   VOLUME_REST: () => VOLUME_REST,
   buildHubBase: () => buildHubBase,
   buildHubTree: () => buildHubTree,
-  obsoleteIds: () => obsoleteIds
+  objectUpdate: () => objectUpdate,
+  obsoleteIds: () => obsoleteIds,
+  splitObsolete: () => splitObsolete
 });
 module.exports = __toCommonJS(tree_exports);
 var import_api = require("./api");
@@ -76,6 +78,19 @@ const T = {
     pl: "Hub po\u0142\u0105czony z serwerem",
     uk: "\u0425\u0430\u0431 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E \u0434\u043E \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
     "zh-cn": "\u96C6\u7EBF\u5668\u5DF2\u8FDE\u63A5\u5230\u670D\u52A1\u5668"
+  },
+  unreachable: {
+    en: "Hub not reachable",
+    de: "Hub nicht erreichbar",
+    ru: "\u0425\u0430\u0431 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D",
+    pt: "Hub inacess\xEDvel",
+    nl: "Hub niet bereikbaar",
+    fr: "Hub injoignable",
+    it: "Hub non raggiungibile",
+    es: "Hub no accesible",
+    pl: "Hub nieosi\u0105galny",
+    uk: "\u0425\u0430\u0431 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439",
+    "zh-cn": "\u96C6\u7EBF\u5668\u65E0\u6CD5\u8BBF\u95EE"
   },
   mode: {
     en: "Connection mode (control, observe, disconnected)",
@@ -903,6 +918,11 @@ function buildHubBase(hubId, hubName) {
     { id: h, obj: { type: "device", common: { name: hubName || hubId }, native: { hubId } } },
     channel(`${h}.info`, T.info),
     state(`${h}.info.connected`, { name: T.connected, type: "boolean", role: "indicator.reachable" }),
+    state(`${h}.info.unreachable`, {
+      name: T.unreachable,
+      type: "boolean",
+      role: "indicator.maintenance.unreach"
+    }),
     state(`${h}.info.mode`, {
       name: T.mode,
       type: "string",
@@ -1044,7 +1064,12 @@ function buildHubTree(catalog) {
       );
       const power = state(
         `${d}.power`,
-        { name: T.power, type: "boolean", role: "switch.power", write: controllable },
+        {
+          name: T.power,
+          type: "boolean",
+          role: controllable ? "switch.power" : "indicator",
+          write: controllable
+        },
         { deviceId: id, powerControl: controllable },
         { kind: "power", hubId, deviceId: id, controllable }
       );
@@ -1084,12 +1109,48 @@ function obsoleteIds(existing, tree) {
     (id) => !wanted.has(id) && tree.completePrefixes.some((prefix) => id.startsWith(`${prefix}.`)) && !tree.unknownPrefixes.some((prefix) => under(id, prefix))
   );
 }
+function hasCustomSettings(obj) {
+  var _a;
+  const custom = (_a = obj == null ? void 0 : obj.common) == null ? void 0 : _a.custom;
+  return !!custom && Object.values(custom).some((settings) => settings != null);
+}
+function splitObsolete(obsolete, getObject) {
+  const custom = obsolete.filter((id) => hasCustomSettings(getObject(id)));
+  const isKept = (id) => custom.some((kept) => kept === id || kept.startsWith(`${id}.`));
+  return {
+    remove: obsolete.filter((id) => !isKept(id)).sort((a, b) => b.length - a.length),
+    keep: obsolete.filter(isKept),
+    custom
+  };
+}
+function objectUpdate(current, wanted) {
+  var _a, _b, _c, _d;
+  const update = {};
+  const cur = current.common;
+  const want = wanted.common;
+  for (const key of ["name", "role", "type", "read", "write", "states", "def", "min", "max", "unit"]) {
+    if (key === "name" && typeof want.name !== "string") {
+      continue;
+    }
+    if (key in want && JSON.stringify(cur[key]) !== JSON.stringify(want[key])) {
+      update.common = { ...(_a = update.common) != null ? _a : {}, [key]: want[key] };
+    }
+  }
+  for (const [key, value] of Object.entries((_b = wanted.native) != null ? _b : {})) {
+    if (JSON.stringify((_c = current.native) == null ? void 0 : _c[key]) !== JSON.stringify(value)) {
+      update.native = { ...(_d = update.native) != null ? _d : {}, [key]: value };
+    }
+  }
+  return update;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   KEY,
   VOLUME_REST,
   buildHubBase,
   buildHubTree,
-  obsoleteIds
+  objectUpdate,
+  obsoleteIds,
+  splitObsolete
 });
 //# sourceMappingURL=tree.js.map

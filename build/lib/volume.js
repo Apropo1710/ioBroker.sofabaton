@@ -43,8 +43,7 @@ function planVolume(previous, value, sinceMuteMs, stepsPerTen) {
   if (delta === 0) {
     return { code: null, presses: 0, rest: import_tree.VOLUME_REST };
   }
-  const perTen = Math.max(1, Math.round(stepsPerTen) || 3);
-  const presses = Math.min(MAX_VOLUME_PRESSES, Math.max(1, Math.round(Math.abs(delta) * perTen / 10)));
+  const presses = Math.min(MAX_VOLUME_PRESSES, Math.max(1, Math.round(Math.abs(delta) * stepsPerTen / 10)));
   return { code: delta > 0 ? import_tree.KEY.VOL_UP : import_tree.KEY.VOL_DOWN, presses, rest: import_tree.VOLUME_REST };
 }
 // Annotate the CommonJS export names for ESM import in node:

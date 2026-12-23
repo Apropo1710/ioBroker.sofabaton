@@ -1,6 +1,6 @@
 # ioBroker.sofabaton – Anleitung auf Deutsch
 
-Steuert Sofabaton-Hubs (X1, X1S, X2) aus ioBroker: Aktivitäten starten und beenden, Geräte ein- und ausschalten, alle Befehle, Makros und Favoriten senden. Was an der Fernbedienung passiert, erscheint sofort in ioBroker. Aktivitäten, Geräte-Ein/Aus und die Lautstärketasten lassen sich im iot-Adapter für Alexa freigeben (siehe „Alexa“).
+Steuert [Sofabaton](https://www.sofabaton.com/)-Hubs (X1, X1S, X2) aus ioBroker: Aktivitäten starten und beenden, Geräte ein- und ausschalten, alle Befehle, Makros und Favoriten senden. Was an der Fernbedienung passiert, erscheint sofort in ioBroker. Aktivitäten, Geräte-Ein/Aus und die Lautstärketasten lassen sich im iot-Adapter für Alexa freigeben (siehe „Alexa“).
 
 Der Adapter spricht nicht direkt mit dem Hub, sondern mit dem **Sofabaton X Server** von m3tac0de (Docker-Container, MIT-Lizenz). Getestet mit einer X1S.
 
@@ -100,8 +100,8 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - **Server-URL:** z. B. `http://192.168.1.10:8480`. Per mDNS gefundene Server stehen in der Auswahlliste.
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
-- **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen).
-- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (Standard 3), auch je 10 % Änderung von `remote.volume`.
+- **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen, sonst 30 bis 3600 s).
+- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (1 bis 10, Standard 3), auch je 10 % Änderung von `remote.volume`.
 
 ## Datenpunkte (Auszug)
 
@@ -110,7 +110,7 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - `<hub>.activities.<Aktivität>.active` – Schalter: `true` startet, `false` beendet die Aktivität
 - `<hub>.activities.<Aktivität>.start` – Knopf: startet die Aktivität (für Alexa-Szenen)
 - `<hub>.activities.<Aktivität>.macros.*` / `.favorites.*` – Knöpfe
-- `<hub>.devices.<Gerät>.power` – Ein/Aus über die Ein/Aus-Makros des Hubs (nur lesbar, wenn der Hub meldet, dass für das Gerät kein Ein/Aus-Verhalten eingerichtet ist)
+- `<hub>.devices.<Gerät>.power` – Ein/Aus über die Ein/Aus-Makros des Hubs (nur lesbar mit der Rolle `indicator`, wenn der Hub meldet, dass für das Gerät kein Ein/Aus-Verhalten eingerichtet ist)
 - `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
 - `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
 - `<hub>.remote.*` – Fernbedienungstasten für die laufende Aktivität (Lauter, Leiser, Kanal, Steuerkreuz, OK, Zurück, Home, Menü, Wiedergabe, Farbtasten); der Hub schickt sie an das Gerät, das die Aktivität dafür vorsieht
@@ -118,11 +118,14 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
 - `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten)
 - `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`
+- `<hub>.info.connected` / `<hub>.info.unreachable` – Hub erreichbar bzw. nicht erreichbar
 
 Die vollständige Liste steht in der [englischen README](../../README.md#objects).
 
 ## Wichtig
 
+- In der Sofabaton-App gelöschte Geräte, Aktivitäten und Befehle entfernt der Adapter auch in ioBroker. Datenpunkte mit benutzerdefinierten Einstellungen (z. B. Aufzeichnung mit history oder sql) löscht er nie: Er schreibt eine Warnung ins Log, und du entscheidest selbst. Meldet der Server gar keinen Hub, wird nichts gelöscht.
+- Namen, die du festen Datenpunkten gibst, bleiben erhalten. Nur Namen, die aus dem Hub kommen, folgen dem Hub.
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
 - Der Adapter setzt keine Alexa-Namen selbst. Du legst im iot-Adapter fest, was Alexa bekommt (siehe „Alexa“).
 

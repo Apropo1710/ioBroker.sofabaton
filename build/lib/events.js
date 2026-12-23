@@ -76,15 +76,25 @@ class EventStream {
       }
     }
   }
-  /** Force a reconnect, for example after a protocol error. */
-  restart() {
+  /**
+   * Give up the current connection and reconnect. Reports the close itself, because a
+   * socket whose peer is gone may never deliver its close event.
+   *
+   * @param reason - reason passed to `onClose`
+   */
+  restart(reason) {
     const socket = this.socket;
-    if (socket) {
-      try {
-        socket.close();
-      } catch {
-      }
+    if (!this.running || !socket) {
+      return;
     }
+    this.generation++;
+    this.socket = null;
+    try {
+      socket.close();
+    } catch {
+    }
+    this.handlers.onClose(reason);
+    this.scheduleReconnect();
   }
   connect() {
     if (!this.running) {

@@ -69,4 +69,46 @@ describe("events", () => {
 		await delay(30);
 		expect(sockets).to.have.length(2);
 	});
+
+	it("reconnects after a restart even if the dead socket never reports its close", async () => {
+		const sockets: FakeSocket[] = [];
+		const reasons: string[] = [];
+		const stream = new EventStream(
+			"ws://nas:8480/api/v1/events",
+			{},
+			{
+				onOpen: () => undefined,
+				onClose: reason => reasons.push(reason),
+				onMessage: () => undefined,
+				onError: () => undefined,
+			},
+			timers,
+			5,
+			20,
+			() => {
+				const socket = new FakeSocket();
+				if (!sockets.length) {
+					socket.close = () => undefined;
+				}
+				sockets.push(socket);
+				return socket;
+			},
+		);
+		stream.restart("not started");
+		expect(reasons).to.deep.equal([]);
+		stream.start();
+		sockets[0].onopen?.({});
+		stream.restart("server does not answer");
+		stream.restart("second call without a socket");
+		expect(reasons).to.deep.equal(["server does not answer"]);
+		await delay(30);
+		expect(sockets).to.have.length(2);
+		// A late close of the old socket must not disturb the new connection.
+		sockets[0].onclose?.({ code: 1006 });
+		expect(reasons).to.have.length(1);
+		// A socket that closes at once is still reported only once.
+		stream.restart("again");
+		expect(reasons).to.deep.equal(["server does not answer", "again"]);
+		stream.stop();
+	});
 });
