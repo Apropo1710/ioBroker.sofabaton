@@ -713,7 +713,7 @@ class Sofabaton extends utils.Adapter {
 			}
 		} catch (error) {
 			this.log.debug(`Status of ${hub.name} not readable: ${(error as Error).message}`);
-			await this.checkServer(error);
+			this.detach(this.checkServer(error));
 		}
 	}
 
@@ -813,7 +813,7 @@ class Sofabaton extends utils.Adapter {
 			await this.applyPower(hub, devices);
 		} catch (error) {
 			this.log.debug(`Power states of ${hub.name} not readable: ${(error as Error).message}`);
-			await this.checkServer(error);
+			this.detach(this.checkServer(error));
 		}
 	}
 
