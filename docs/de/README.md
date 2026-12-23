@@ -111,7 +111,7 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
 - `<hub>.remote.*` – Fernbedienungstasten für die laufende Aktivität (Lauter, Leiser, Kanal, Steuerkreuz, OK, Zurück, Home, Menü, Wiedergabe, Farbtasten); der Hub schickt sie an das Gerät, das die Aktivität dafür vorsieht
 - `<hub>.remote.volume` – relative Lautstärke: höher als 50 = lauter, niedriger = leiser; Werte innerhalb von 1 s (Schieberegler) zählen als eine Bewegung, danach wieder 50; 0 = stumm (eine 0 innerhalb von 3 s nach `remote.mute` wird ignoriert, weil der iot-Adapter beides schreibt)
-- `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe. Wurden innerhalb weniger Sekunden Aktivitäten über ioBroker und mit der Fernbedienung gestartet, kann nach `allOff` noch eine davon angehen; dann `allOff` noch einmal drücken.
+- `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
 - `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten und nach jeder Änderung neu mit dem Hub synchronisieren)
 - `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`
 - `<hub>.info.connected` / `<hub>.info.unreachable` – Hub erreichbar bzw. nicht erreichbar

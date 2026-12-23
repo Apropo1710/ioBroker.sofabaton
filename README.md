@@ -140,7 +140,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.info.model`, `firmware`, `name` | string | Hub information |
 | `<hub>.currentActivity` | string | Name of the running activity, empty when everything is off. While the hub cannot be reached or is still being read, the activity states keep their last value |
 | `<hub>.currentActivityId` | number | ID of the running activity (0 = off). Write an ID to start it, 0 to stop |
-| `<hub>.allOff` | button | Stop the running activity, also one that is still starting. If activities were started with ioBroker and with the remote within a few seconds, one of them can still come on afterwards; write `true` again then |
+| `<hub>.allOff` | button | Stop the running activity, also one that is still starting |
 | `<hub>.findRemote` | button | Let the remote beep |
 | `<hub>.refresh` | button | Let the server read all data from the hub again, then update the objects. Use it after changes in the Sofabaton app (close the app first); it can take some minutes. If access is set up in the server, this needs the API token |
 | `<hub>.activities.<activity>.active` | switch | Activity running; write `true` to start, `false` to stop |
