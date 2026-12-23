@@ -12,6 +12,7 @@ describe("api", () => {
 	it("normalises server URLs", () => {
 		expect(normalizeBaseUrl("192.168.1.10")).to.equal("http://192.168.1.10:8480");
 		expect(normalizeBaseUrl("http://nas:8480/")).to.equal("http://nas:8480");
+		expect(normalizeBaseUrl("http://nas:8480/ui/")).to.equal("http://nas:8480");
 		expect(normalizeBaseUrl("http://nas:8480/api/v1")).to.equal("http://nas:8480");
 		expect(normalizeBaseUrl("https://home.example/sofabaton/")).to.equal("https://home.example/sofabaton");
 		expect(normalizeBaseUrl("http://nas:8480/?a=b#c")).to.equal("http://nas:8480");
@@ -24,6 +25,11 @@ describe("api", () => {
 			.to.throw("not supported")
 			.with.property("message")
 			.that.does.not.contain("geheim");
+		for (const url of ["ws://user:geheim@nas", "http:/user:geheim@nas", "user:geheim@nas"]) {
+			expect(() => normalizeBaseUrl(url)).to.throw("not supported");
+		}
+		expect(() => normalizeBaseUrl("ws://nas:8480")).to.throw("http://");
+		expect(() => normalizeBaseUrl("http:/nas:8480")).to.throw("http://");
 	});
 
 	it("keeps an explicit default port, also when normalised twice", () => {

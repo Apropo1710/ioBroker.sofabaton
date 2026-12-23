@@ -33,7 +33,7 @@ import {
 import { hubSegment } from "./lib/naming";
 import { boundedNumber, powerPollSeconds, writtenBoolean, writtenNumber } from "./lib/settings";
 import type { Timers } from "./lib/timers";
-import { KEY_REPEAT_MS, planVolume } from "./lib/volume";
+import { KEY_REPEAT_MS, MUTE_FOLLOW_MS, planVolume, VOLUME_SETTLE_MS, type VolumeState } from "./lib/volume";
 import {
 	buildHubBase,
 	buildHubTree,
@@ -59,6 +59,10 @@ interface PendingActivity {
 	opposite: boolean;
 	/** The start was not answered in time, so it is unknown whether the hub executes it */
 	uncertain?: boolean;
+	/** Started with `currentActivityId`, which shows the new activity already */
+	byId?: boolean;
+	/** Time at which it was sent */
+	at: number;
 	/** Everything is to be switched off: activities that are stopped too if the hub reports them as running */
 	stopNext?: number[];
 	timer: ioBroker.Timeout | undefined;
@@ -69,6 +73,8 @@ interface HubRuntime {
 	hubId: string;
 	key: string;
 	name: string;
+	/** `name` was entered in the server, otherwise it is the name from the hub */
+	ownName: boolean;
 	enabled: boolean;
 	mode: string;
 	/** The log says that the app is connected */
@@ -114,15 +120,19 @@ interface HubRuntime {
 	failedLoads: number;
 	/** Increased whenever the power states become newer than a list that is still being read */
 	powerVersion: number;
+	/** A device was switched after the last read of the power states from the hub */
+	powerSwitched: boolean;
 	/** Failed attempts in a row to read the power states */
 	failedPowerReads: number;
 	powerTimer: ioBroker.Timeout | undefined | null;
 	/** Time at which `powerTimer` fires */
 	powerDue: number;
-	/** Last value of `remote.volume` (virtual, returns to VOLUME_REST) */
-	volume: number;
+	/** Presses of the current movement of `remote.volume` and whether it muted */
+	volume: VolumeState;
+	/** Ends the movement */
+	volumeTimer: ioBroker.Timeout | undefined | null;
 	/** Newest value of `remote.volume` that has not been handled yet */
-	volumeTarget: number | null;
+	volumeTarget: { value: number; followsMute: boolean } | null;
 	volumeBusy: boolean;
 	/** The device was operated in another way since the last press */
 	volumeReset: boolean;
@@ -138,6 +148,9 @@ const RETRY_MAX_MS = 3600000;
 
 /** Longest time a hub may take to confirm the start or stop of an activity. */
 const ACTIVITY_TIMEOUT_MS = 60000;
+
+/** Time after which the status is read again to see the effect of a command for an activity. */
+const STATUS_CHECK_MS = 4000;
 
 /** Interval for checking that the server still answers. */
 const SERVER_CHECK_MS = 60000;
@@ -185,6 +198,8 @@ class Sofabaton extends utils.Adapter {
 	/** relative state id -> number of the newest value written by a user or script */
 	private readonly lastWrite = new Map<string, number>();
 	private writeCount = 0;
+	/** relative state id -> number of written values whose command has not been handled yet */
+	private readonly waiting = new Map<string, number>();
 	private instanceId = "";
 	private lastPressSeq = -1;
 	private streamConnected = false;
@@ -593,6 +608,7 @@ class Sofabaton extends utils.Adapter {
 				hubId: view.hub_id,
 				key: hubSegment(view.hub_id),
 				name,
+				ownName: false,
 				enabled: view.enabled,
 				mode: view.status?.mode ?? "disconnected",
 				reportedObserve: false,
@@ -601,7 +617,8 @@ class Sofabaton extends utils.Adapter {
 				runningName: null,
 				pending: null,
 				ready: false,
-				volume: VOLUME_REST,
+				volume: { muted: false, net: 0 },
+				volumeTimer: null,
 				volumeTarget: null,
 				volumeBusy: false,
 				volumeReset: false,
@@ -625,6 +642,7 @@ class Sofabaton extends utils.Adapter {
 				reloadDue: 0,
 				failedLoads: 0,
 				powerVersion: 0,
+				powerSwitched: false,
 				failedPowerReads: 0,
 				powerTimer: null,
 				powerDue: 0,
@@ -632,6 +650,7 @@ class Sofabaton extends utils.Adapter {
 			this.hubs.set(view.hub_id, hub);
 		}
 		hub.name = name;
+		hub.ownName = !!view.config?.name;
 		hub.enabled = view.enabled;
 		return hub;
 	}
@@ -783,6 +802,9 @@ class Sofabaton extends utils.Adapter {
 		const commands = new Map<number, Command[] | null>();
 		const macros = new Map<number, Macro[] | null>();
 		const favorites = new Map<number, Favorite[] | null>();
+		if (info?.name && !hub.ownName) {
+			hub.name = info.name;
+		}
 		for (const device of devices ?? []) {
 			commands.set(
 				device.device_id,
@@ -875,13 +897,14 @@ class Sofabaton extends utils.Adapter {
 	 */
 	private hasFavorites(hub: HubRuntime, activityId: number, objects: Record<string, ioBroker.Object>): boolean {
 		const parent = `${this.namespace}.${hub.key}.activities.`;
-		const activity = Object.keys(objects).find(
+		// A renamed activity can have two channels, if the old one was kept because of custom settings.
+		const channels = Object.keys(objects).filter(
 			id =>
 				id.startsWith(parent) &&
 				!id.includes(".", parent.length) &&
 				objects[id].native?.activityId === activityId,
 		);
-		return !!activity && Object.keys(objects).some(id => id.startsWith(`${activity}.favorites.`));
+		return channels.some(channel => Object.keys(objects).some(id => id.startsWith(`${channel}.favorites.`)));
 	}
 
 	/**
@@ -965,8 +988,8 @@ class Sofabaton extends utils.Adapter {
 		}
 
 		// The volume level is virtual; start every run from the rest value.
-		if (!hub.volumeBusy) {
-			await this.setStateChangedAsync(`${hub.key}.remote.volume`, hub.volume, true);
+		if (!hub.volumeBusy && !hub.volumeTimer) {
+			await this.setStateChangedAsync(`${hub.key}.remote.volume`, hub.volume.muted ? 0 : VOLUME_REST, true);
 		}
 
 		if (tree) {
@@ -1091,6 +1114,10 @@ class Sofabaton extends utils.Adapter {
 			hub.activityKnown = true;
 			this.setRunning(hub, running?.activity_id ?? null);
 			hub.runningName = running?.name ?? null;
+			if (!running && hub.pending && !hub.pending.on && Date.now() - hub.pending.at >= STATUS_CHECK_MS) {
+				// Nothing is running, as wanted. An activity that is started from now on is a new one.
+				this.endPending(hub);
+			}
 			this.checkPending(hub);
 			this.stopNextActivity(hub);
 		}
@@ -1125,11 +1152,18 @@ class Sofabaton extends utils.Adapter {
 	private resetVolume(hub: HubRuntime): void {
 		if (hub.volumeBusy) {
 			hub.volumeReset = true;
-		} else if (hub.volume !== VOLUME_REST) {
-			hub.volume = VOLUME_REST;
+			return;
+		}
+		const changed = hub.volume.muted || !!hub.volumeTimer;
+		if (hub.volumeTimer) {
+			this.clearTimeout(hub.volumeTimer);
+			hub.volumeTimer = null;
+		}
+		hub.volume = { muted: false, net: 0 };
+		if (changed) {
 			this.detach(
 				this.writeStates(hub, async () => {
-					await this.setStateChangedAsync(`${hub.key}.remote.volume`, hub.volume, true);
+					await this.setStateChangedAsync(`${hub.key}.remote.volume`, VOLUME_REST, true);
 				}),
 			);
 		}
@@ -1163,11 +1197,13 @@ class Sofabaton extends utils.Adapter {
 			await this.setStateChangedAsync(`${hub.key}.currentActivity`, id == null ? "" : name, true);
 			// Do not reset what the user just switched; the hub confirms it only when it is finished.
 			const pending = hub.pending;
-			if (!pending || (!pending.on && pending.activityId !== id)) {
-				await this.setStateChangedAsync(`${hub.key}.currentActivityId`, id ?? 0, true);
+			const idState = `${hub.key}.currentActivityId`;
+			const keepId = pending && (pending.on ? pending.byId : pending.activityId === id);
+			if (!keepId && !this.waiting.has(idState)) {
+				await this.setStateChangedAsync(idState, id ?? 0, true);
 			}
 			for (const [activityId, stateId] of [...hub.activityStates]) {
-				if (activityId === pending?.activityId) {
+				if (activityId === pending?.activityId || this.waiting.has(stateId)) {
 					continue;
 				}
 				await this.setStateChangedAsync(stateId, activityId === id, true);
@@ -1198,7 +1234,7 @@ class Sofabaton extends utils.Adapter {
 		return this.writeStates(hub, async () => {
 			for (const device of devices) {
 				const stateId = hub.powerStates.get(device.device_id);
-				if (stateId && device.power_state != null) {
+				if (stateId && device.power_state != null && !this.waiting.has(stateId)) {
 					await this.setStateChangedAsync(stateId, device.power_state === 1, true);
 				}
 			}
@@ -1240,14 +1276,20 @@ class Sofabaton extends utils.Adapter {
 		}
 		try {
 			// refresh=true is the only read of the hub's power bytes; it needs control mode.
+			const fromHub = hub.mode === "control";
+			if (!fromHub && hub.powerSwitched) {
+				// The server only has its older list. The hub is asked when the app is closed.
+				return;
+			}
 			const version = hub.powerVersion;
-			const devices = await api.listDevices(hub.hubId, hub.mode === "control");
+			const devices = await api.listDevices(hub.hubId, fromHub);
 			if (hub.powerVersion !== version) {
 				// Switched meanwhile, so this list may be outdated.
 				this.schedulePowerRefresh(hub, 5000);
 				return;
 			}
 			hub.powerVersion++;
+			hub.powerSwitched = false;
 			hub.failedPowerReads = 0;
 			hub.devices = devices;
 			await this.applyPower(hub, devices);
@@ -1282,6 +1324,7 @@ class Sofabaton extends utils.Adapter {
 		}
 		const write = ++this.writeCount;
 		this.lastWrite.set(relative, write);
+		this.waiting.set(relative, (this.waiting.get(relative) ?? 0) + 1);
 		try {
 			switch (action.kind) {
 				case "key": {
@@ -1331,11 +1374,16 @@ class Sofabaton extends utils.Adapter {
 					// The hub may have switched the device nevertheless.
 					this.schedulePowerRefresh(hub, 10000);
 				}
-			} else if (action.kind === "volume") {
-				await this.confirm(hub, relative, hub.volume);
 			}
 			if (ACTIVITY_KINDS.includes(action.kind) && this.mayBeExecuted(error)) {
 				this.scheduleStatusCheck(hub);
+			}
+		} finally {
+			const left = (this.waiting.get(relative) ?? 1) - 1;
+			if (left) {
+				this.waiting.set(relative, left);
+			} else {
+				this.waiting.delete(relative);
 			}
 		}
 	}
@@ -1396,7 +1444,11 @@ class Sofabaton extends utils.Adapter {
 				} else if (this.activeActivities(hub).includes(action.activityId)) {
 					await this.switchActivity(hub, action.activityId, false);
 				} else if (hub.runningActivityId === action.activityId) {
-					this.log.info(`Hub ${hub.name}: ${relative} not sent, the hub is already changing the activity`);
+					this.log.info(
+						`Hub ${hub.name}: ${relative} not sent, the hub is already starting another activity`,
+					);
+					await this.confirm(hub, relative, true, write);
+					return;
 				}
 				await this.confirm(hub, relative, on, write);
 				this.scheduleStatusCheck(hub);
@@ -1414,6 +1466,9 @@ class Sofabaton extends utils.Adapter {
 					}
 				} else if (hub.activities.some(a => a.activity_id === target)) {
 					await this.switchActivity(hub, target, true);
+					if (hub.pending) {
+						hub.pending.byId = true;
+					}
 				} else {
 					this.log.warn(
 						hub.catalogLoaded
@@ -1447,6 +1502,7 @@ class Sofabaton extends utils.Adapter {
 				}
 				// Lists that are being read now may still contain the old state.
 				hub.powerVersion++;
+				hub.powerSwitched = true;
 				await api.send(hub.hubId, action.deviceId, on ? POWER_ON_KEY : POWER_OFF_KEY);
 				hub.powerVersion++;
 				hub.devices
@@ -1554,28 +1610,56 @@ class Sofabaton extends utils.Adapter {
 	 * @param relative - state id
 	 */
 	private async changeVolume(hub: HubRuntime, value: number, relative: string): Promise<void> {
-		hub.volumeTarget = value;
+		hub.volumeTarget = { value, followsMute: Date.now() - hub.muteAt < MUTE_FOLLOW_MS };
+		if (hub.volumeTimer) {
+			this.clearTimeout(hub.volumeTimer);
+			hub.volumeTimer = null;
+		}
 		if (hub.volumeBusy) {
 			return;
 		}
 		hub.volumeBusy = true;
-		let rest = hub.volume;
+		let complete = false;
 		try {
 			while (hub.volumeTarget !== null) {
-				const plan = planVolume(hub.volume, hub.volumeTarget, Date.now() - hub.muteAt, this.volumeSteps);
+				const target: { value: number; followsMute: boolean } = hub.volumeTarget;
+				const plan = planVolume(hub.volume, target.value, target.followsMute, this.volumeSteps);
 				hub.volumeTarget = null;
-				if (plan.code !== null && !(await this.press(hub, plan.code, plan.presses, relative))) {
-					break;
+				if (plan.code !== null) {
+					if (!(await this.press(hub, plan.code, plan.presses, relative))) {
+						return;
+					}
+					hub.volume = hub.volumeReset ? { muted: false, net: 0 } : plan.next;
 				}
-				rest = hub.volumeReset ? VOLUME_REST : plan.rest;
-				hub.volume = hub.volumeReset ? VOLUME_REST : plan.level;
 			}
+			complete = true;
 		} finally {
-			hub.volume = rest;
 			hub.volumeTarget = null;
 			hub.volumeBusy = false;
+			if (complete && !this.stopping.signal.aborted) {
+				hub.volumeTimer = this.setTimeout(
+					() => this.detach(this.settleVolume(hub, relative)),
+					VOLUME_SETTLE_MS,
+				);
+			} else {
+				await this.settleVolume(hub, relative);
+			}
 		}
-		await this.confirm(hub, relative, rest);
+		if (hub.volume.muted) {
+			await this.confirm(hub, relative, 0);
+		}
+	}
+
+	/**
+	 * End a volume movement: the value returns to its rest value.
+	 *
+	 * @param hub - hub runtime
+	 * @param relative - state id of the volume
+	 */
+	private async settleVolume(hub: HubRuntime, relative: string): Promise<void> {
+		hub.volumeTimer = null;
+		hub.volume = { muted: hub.volume.muted, net: hub.volume.muted ? null : 0 };
+		await this.confirm(hub, relative, hub.volume.muted ? 0 : VOLUME_REST);
 	}
 
 	/**
@@ -1607,7 +1691,7 @@ class Sofabaton extends utils.Adapter {
 				this.endPending(hub);
 				if (on && pending && this.mayBeExecuted(error)) {
 					// Remember it, so that it can still be switched off.
-					this.setPending(hub, { ...pending, uncertain: true });
+					this.setPending(hub, { ...pending, uncertain: true, byId: false });
 				} else if (previous) {
 					this.setPending(hub, previous);
 				}
@@ -1616,7 +1700,7 @@ class Sofabaton extends utils.Adapter {
 		}
 	}
 
-	private setPending(hub: HubRuntime, change: Omit<PendingActivity, "timer">): void {
+	private setPending(hub: HubRuntime, change: Omit<PendingActivity, "timer" | "at">): void {
 		if (this.stopping.signal.aborted || !this.isRegistered(hub)) {
 			return;
 		}
@@ -1624,7 +1708,7 @@ class Sofabaton extends utils.Adapter {
 			hub.pending = null;
 			this.detach(this.refreshStatus(hub));
 		}, ACTIVITY_TIMEOUT_MS);
-		hub.pending = { ...change, timer };
+		hub.pending = { ...change, timer, at: Date.now() };
 	}
 
 	private endPending(hub: HubRuntime): void {
@@ -1646,20 +1730,20 @@ class Sofabaton extends utils.Adapter {
 		}
 		if ((hub.runningActivityId === pending.activityId) !== pending.on) {
 			pending.opposite = true;
-		} else if (pending.opposite) {
+		} else if (pending.opposite && !pending.stopNext?.includes(hub.runningActivityId ?? 0)) {
 			this.endPending(hub);
 		}
 	}
 
 	/**
-	 * The activities that "off" has to stop: the one being switched or the running one. If it is
-	 * unknown whether the hub executes the switch, both.
+	 * The activities that "off" has to stop: the one being started or the running one. If it is
+	 * unknown whether the hub executes the start, both.
 	 *
 	 * @param hub - hub runtime
 	 */
 	private activeActivities(hub: HubRuntime): number[] {
 		const { pending, runningActivityId } = hub;
-		const ids = pending && !pending.uncertain ? [pending.activityId] : [pending?.activityId, runningActivityId];
+		const ids = pending?.on && !pending.uncertain ? [pending.activityId] : [pending?.activityId, runningActivityId];
 		return [...new Set(ids.filter(id => id != null))];
 	}
 
@@ -1761,7 +1845,7 @@ class Sofabaton extends utils.Adapter {
 		if (this.stopping.signal.aborted) {
 			return;
 		}
-		this.setTimeout(() => this.detach(this.refreshStatus(hub)), 4000);
+		this.setTimeout(() => this.detach(this.refreshStatus(hub)), STATUS_CHECK_MS + 100);
 	}
 
 	/**
@@ -1778,11 +1862,15 @@ class Sofabaton extends utils.Adapter {
 
 	private reportControlError(hub: HubRuntime, relative: string, error: unknown): void {
 		if (error instanceof ApiError) {
+			if (error.problem?.mode === "disconnected") {
+				this.log.warn(`Hub ${hub.name}: ${relative} not sent, the hub is not connected to the server`);
+				return;
+			}
 			switch (error.type) {
 				case "send_refused":
 				case "hub_busy":
 					this.log.warn(
-						`Hub ${hub.name}: command refused (${error.type}). Is the Sofabaton app connected? While it is, ioBroker can only read.`,
+						`Hub ${hub.name}: ${relative} refused (${error.type}). Is the Sofabaton app connected? While it is, ioBroker can only read.`,
 					);
 					return;
 				case "hub_not_connected":
@@ -1869,6 +1957,9 @@ class Sofabaton extends utils.Adapter {
 				}
 				if (hub.powerTimer) {
 					this.clearTimeout(hub.powerTimer);
+				}
+				if (hub.volumeTimer) {
+					this.clearTimeout(hub.volumeTimer);
 				}
 				this.endPending(hub);
 				writes.push(this.setOffline(hub));

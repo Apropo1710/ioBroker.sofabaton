@@ -10,6 +10,10 @@ class MockServer {
 		this.data = {
 			hubs: ["aabbccddeeff"],
 			favorites: [],
+			/** Name entered in the server */
+			hubName: "Mock hub",
+			/** Name in the hub */
+			ownName: "Mock hub",
 			activities: [{ activity_id: 101, name: "TV", active: false }],
 			devices: [
 				{ device_id: 1, name: "Screen", brand: "LG", device_class: "tv", power_state: 1, idle_behavior: 1 },
@@ -87,7 +91,7 @@ class MockServer {
 			return { name: "mock", version: "0.3.0", api_version: "1", api_path: "/api/v1", instance_id: "mock" };
 		}
 		if (path === "/hubs") {
-			return hubs.map(id => ({ ...this.status(id), hub_name: "Mock", config: { name: "Mock hub" } }));
+			return hubs.map(id => ({ ...this.status(id), hub_name: "Mock", config: { name: this.data.hubName } }));
 		}
 		const match = /^\/hubs\/([^/]+)(\/.*)$/.exec(path);
 		if (!match) {
@@ -108,7 +112,7 @@ class MockServer {
 			return this.status(match[1]);
 		}
 		if (sub === "/info") {
-			return { known: true, model: "X1S", name: "Mock hub", mac: null, firmware_version: 1 };
+			return { known: true, model: "X1S", name: this.data.ownName, mac: null, firmware_version: 1 };
 		}
 		if (sub === "/activities") {
 			return activities;

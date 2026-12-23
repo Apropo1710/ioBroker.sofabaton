@@ -32,9 +32,9 @@ export class ApiError extends Error {
 		this.problem = problem;
 	}
 
-	/** The server gave no answer at all. */
+	/** The request was sent, but there was no answer at all. */
 	public get unanswered(): boolean {
-		return this.status === 0;
+		return this.status === 0 && this.type !== "invalid_token";
 	}
 
 	/** The problem type, for example `send_refused` or `hub_not_connected`. */
@@ -154,7 +154,7 @@ function defaultPort(url: URL): number {
 
 /**
  * Normalise a user supplied server URL: add http://, drop a trailing slash
- * and a trailing /api/v1 so the stored value is the server base URL. Without a port and
+ * and a trailing /api/v1 or /ui (control panel) so the stored value is the server base URL. Without a port and
  * path, http:// uses the server's default port 8480. The result can be passed in again.
  *
  * @param input - URL as typed by the user
@@ -164,15 +164,18 @@ export function normalizeBaseUrl(input: string): string {
 	if (!url) {
 		return "";
 	}
+	if (url.includes("@")) {
+		throw new Error("a user name and password in the server URL are not supported");
+	}
 	if (!/^https?:\/\//i.test(url)) {
+		if (/^https?:|:\/\//i.test(url)) {
+			throw new Error("the server URL has to start with http:// or https://");
+		}
 		url = `http://${url}`;
 	}
 	url = url.replace(/\/+$/, "");
-	url = url.replace(/\/api\/v1$/i, "");
+	url = url.replace(/\/(api\/v1|ui)$/i, "");
 	const parsed = new URL(url);
-	if (parsed.username || parsed.password) {
-		throw new Error("a user name and password in the server URL are not supported");
-	}
 	parsed.search = "";
 	parsed.hash = "";
 	// URL drops the default port, so look for a port in the text.
@@ -253,8 +256,9 @@ export class SofabatonApi {
 		} catch (error) {
 			// After a timeout it is unknown whether the server has executed the request.
 			const timeout = (error as Error).name === "TimeoutError";
+			const code = ((error as Error).cause as { code?: string } | undefined)?.code;
 			throw new ApiError(
-				`${method} ${path} failed: ${(error as Error).message}`,
+				`${method} ${path} failed: ${(error as Error).message}${code ? ` (${code})` : ""}`,
 				0,
 				timeout ? { type: "timeout", title: "No answer", status: 0 } : null,
 			);
@@ -269,7 +273,9 @@ export class SofabatonApi {
 		}
 		if (!response.ok) {
 			const problem = parsed && typeof parsed === "object" && "type" in parsed ? (parsed as Problem) : null;
-			const detail = problem ? `${problem.type}${problem.detail ? `: ${problem.detail}` : ""}` : text;
+			const detail = problem
+				? `${problem.type}${problem.detail ? `: ${problem.detail}` : ""}`
+				: text.slice(0, 100);
 			throw new ApiError(`${method} ${path} -> ${response.status} ${detail}`.trim(), response.status, problem);
 		}
 		return parsed as T;

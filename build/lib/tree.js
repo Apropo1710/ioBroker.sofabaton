@@ -972,6 +972,7 @@ function buildHubTree(catalog, existing = []) {
   const objects = buildHubBase(hubId, catalog.hubName);
   const completePrefixes = [];
   const unknownPrefixes = [];
+  const commandsKnown = !!catalog.devices && catalog.devices.every((device) => catalog.commands.get(device.device_id));
   if (catalog.activities) {
     completePrefixes.push(`${h}.activities`);
     const keys = (0, import_naming.uniqueSegments)(
@@ -1029,7 +1030,7 @@ function buildHubTree(catalog, existing = []) {
         }
       }
       if (favorites) {
-        completePrefixes.push(`${a}.favorites`);
+        (commandsKnown ? completePrefixes : unknownPrefixes).push(`${a}.favorites`);
         objects.push(channel(`${a}.favorites`, T.favorites));
         const fk = (0, import_naming.uniqueSegments)(
           favorites,

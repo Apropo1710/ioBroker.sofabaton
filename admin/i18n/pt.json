@@ -9,7 +9,7 @@
 	"reconnectInterval": "Atraso de religação",
 	"reconnectIntervalHelp": "Primeiro atraso após perda de ligação; duplica até 5 minutos",
 	"powerPollInterval": "Atualização de energia dos dispositivos",
-	"powerPollIntervalHelp": "O hub não comunica o estado de energia. É lido após cada mudança de atividade e adicionalmente neste intervalo (0 = só após mudanças, mínimo 30 s)",
+	"powerPollIntervalHelp": "O hub não comunica o estado de energia. É lido após cada mudança de atividade, após um comando de ligar ou desligar e adicionalmente neste intervalo (0 = só após mudanças, mínimo 30 s)",
 	"volumeSteps": "Toques por passo de volume",
 	"volumeStepsHelp": "Toques no botão de volume por acionamento de remote.volumeUp / volumeDown (e por cada 10 % de alteração de remote.volume, no máximo 20 por alteração)"
 }

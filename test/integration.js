@@ -443,10 +443,10 @@ tests.integration(path.join(__dirname, ".."), {
 				}
 				await setValue(`${HUB}.remote.volumeUp`, true, false);
 				await waitForValue(`${HUB}.remote.volume`, 50);
-				await waitFor("presses", () => server.sent.length >= 10);
+				await waitFor("presses", () => server.sent.length >= 9);
 				await pause(1000);
 				// 50 -> 55 -> 70 with 3 presses per 10, and 3 presses for volumeUp
-				assert.strictEqual(server.sent.length, 2 + 5 + 3);
+				assert.strictEqual(server.sent.length, 2 + 4 + 3);
 				server.sent.forEach((press, i) => {
 					assert.deepStrictEqual(press.body, { entity_id: 101, command_id: 0xb6 });
 					assert.ok(!i || press.at - server.sent[i - 1].at >= 350, `press ${i} follows too closely`);
@@ -572,6 +572,10 @@ tests.integration(path.join(__dirname, ".."), {
 				await waitFor("favorite", () => getObject(favorite));
 				server.data.favorites = [];
 				server.failing = ["/entities/101/buttons"];
+				await load();
+				assert.ok(await getObject(favorite));
+				// The server leaves out favorites whose command it cannot read.
+				server.failing = ["/devices/1/commands"];
 				await load();
 				assert.ok(await getObject(favorite));
 				server.failing = [];
@@ -751,6 +755,127 @@ tests.integration(path.join(__dirname, ".."), {
 				await setValue("remote.volume", 60);
 				await waitForValue("remote.volume", 50);
 				assert.deepStrictEqual(sent(), [0xb8, 0xb6, 0xb6, 0xb6]);
+			});
+
+			it("presses as often for a slowly moved slider as for one change", async function () {
+				this.timeout(30000);
+				for (let value = 51; value <= 60; value++) {
+					await setValue("remote.volume", value);
+					await pause(300);
+				}
+				await waitForValue("remote.volume", 50);
+				assert.deepStrictEqual(sent(), [0xb6, 0xb6, 0xb6]);
+			});
+
+			it("does not reset written states while their commands are waiting", async function () {
+				this.timeout(40000);
+				await setValue("remote.volume", 75);
+				await setValue("activities.Radio.active", true);
+				await setValue("currentActivityId", 102);
+				await setValue("devices.Screen.power", false);
+				server.hubPower = { 1: 1 };
+				while (sent().filter(command => command === 0xb6).length < 8) {
+					hubEvent("activity_changed", TV);
+					await pause(200);
+					assert.strictEqual((await getState("activities.Radio.active")).val, true);
+					assert.strictEqual((await getState("currentActivityId")).val, 102);
+					assert.strictEqual((await getState("devices.Screen.power")).val, false);
+				}
+				server.hubPower = { 1: 0 };
+				await waitFor("commands", () => server.sent.length === 11);
+				assert.deepStrictEqual(sent().slice(8), ["102/start", "102/start", 199]);
+				await runActivity(RADIO);
+				await waitForValue("activities.Radio.active", true);
+				await waitForValue("currentActivityId", 102);
+				await runActivity(TV);
+				await waitForValue("currentActivityId", 101);
+			});
+
+			it("shows the end of an activity while another one is starting", async function () {
+				this.timeout(30000);
+				await setValue("activities.Radio.start", true);
+				await waitForValue("activities.Radio.start", true);
+				await runActivity(null);
+				await waitForValue("currentActivityId", 0);
+				await runActivity(RADIO);
+				await runActivity(TV);
+				await waitForValue("currentActivityId", 101);
+			});
+
+			it("can switch off the running activity after a start was cancelled", async function () {
+				this.timeout(30000);
+				for (const value of [true, false]) {
+					await setValue("activities.Radio.active", value);
+				}
+				await setValue("activities.TV.active", false);
+				await waitFor("commands", () => server.sent.length === 3);
+				assert.deepStrictEqual(sent(), ["102/start", "102/stop", "101/stop"]);
+				await runActivity(null);
+				await waitForValue("activities.TV.active", false);
+			});
+
+			it("does not stop an activity that is started on the remote after allOff", async function () {
+				this.timeout(30000);
+				for (const id of ["activities.TV.start", "activities.Radio.start", "allOff"]) {
+					await setValue(id, true);
+				}
+				await waitFor("commands", () => server.sent.length === 3);
+				// The status is read 4 s later and says that nothing is running.
+				await pause(5000);
+				await runActivity(TV);
+				await waitForValue("activities.TV.active", true);
+				await waitForValue("currentActivityId", 101);
+				await pause(1000);
+				assert.strictEqual(server.sent.length, 3);
+			});
+
+			it("switches off an activity that is reported instead of the one that was started again", async function () {
+				this.timeout(30000);
+				for (const id of ["activities.Radio.start", "activities.TV.start", "allOff"]) {
+					await setValue(id, true);
+				}
+				await waitFor("commands", () => server.sent.length === 3);
+				await runActivity(RADIO);
+				await waitFor("stop", () => server.sent.length === 4);
+				assert.deepStrictEqual(sent(), ["102/start", "101/start", "101/stop", "102/stop"]);
+				await runActivity(null);
+				await runActivity(TV);
+				await waitForValue("activities.TV.active", true);
+			});
+
+			it("does not use the older list of the server when the app connects after a power command", async function () {
+				this.timeout(40000);
+				await pause(11000);
+				server.hubPower = {};
+				server.data.devices[0].power_state = 1;
+				await setValue("devices.Screen.power", false);
+				await waitForValue("devices.Screen.power", false);
+				server.data.devices[0].power_state = 1;
+				server.view = { mode: "observe", controllable: false, app_connected: true };
+				hubEvent("app_state", { connected: true });
+				await waitForValue("info.mode", "observe");
+				await pause(7000);
+				assert.strictEqual((await getState("devices.Screen.power")).val, false);
+				server.hubPower = { 1: 1 };
+				server.view = {};
+				hubEvent("app_state", { connected: false });
+				await waitForValue("devices.Screen.power", true);
+			});
+
+			it("takes over a new name of the hub with refresh", async function () {
+				this.timeout(30000);
+				const name = async () =>
+					(await promise(cb => harness.objects.getObject(`${NS}.${HUB}`, cb))).common.name;
+				server.data.ownName = "Living room";
+				await setValue("refresh", true);
+				await waitForValue("info.name", "Living room");
+				assert.strictEqual(await name(), "Mock hub");
+				server.data.hubName = null;
+				server.push({ type: "server_event", hub_id: HUB, kind: "hub_enabled" });
+				await waitFor("name of the hub", async () => (await name()) === "Living room");
+				server.data.ownName = "Kitchen";
+				await setValue("refresh", true);
+				await waitFor("new name", async () => (await name()) === "Kitchen");
 			});
 
 			it("switches everything off when the hub did not carry out the last start", async function () {

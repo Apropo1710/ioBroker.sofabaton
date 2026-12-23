@@ -150,7 +150,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only (role `indicator`) when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
 | `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button. `volumeUp`/`volumeDown` press "Presses per volume step" times |
-| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 presses mute, the next value presses it again. A 0 within 3 s after `remote.mute` is ignored, because the iot adapter writes both |
+| `<hub>.remote.volume` | number | Relative volume: a higher value than 50 presses volume up, a lower one volume down. Values that follow each other within 1 s (slider) count as one movement, then it returns to 50. 0 presses mute, the next value presses it again. A 0 within 3 s after `remote.mute` is ignored, because the iot adapter writes both |
 | `<hub>.remote.mute` | boolean | Presses the mute button (the hub knows no mute state) |
 | `<hub>.lastPress.*` | | Last press of a button assigned to a **Wifi Command** (label, slot, pressType, deviceKey, deviceId, commandId, time, json) |
 
@@ -214,6 +214,12 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: the device power states are read from the hub after every load and when the Sofabaton app is closed, and no longer overwritten with an older state.
 - Fixed: the device power states are also read again after a power command that timed out.
 - Fixed: after a restart of the server the running activity is kept until the server has read the hub, instead of being shown as off.
+- Fixed: moving a slider for `<hub>.remote.volume` presses the buttons as often as one change to the same value.
+- Fixed: written activity and power states are not reset while their commands are waiting for earlier ones.
+- Fixed: `<hub>.currentActivityId` follows the hub when everything is switched off while an activity is starting.
+- Fixed: the server's older power states are not used when the Sofabaton app is opened after a power command.
+- Fixed: the name of the hub object follows a new name in the hub with `<hub>.refresh`.
+- The log says when a command was refused because the hub is not connected.
 - Fixed: favorites are no longer deleted when the server cannot read them from the hub.
 - Fixed: `<hub>.currentActivityId` is not confirmed before the running activity is known.
 - Fixed: `<hub>.allOff` also stops an activity that was starting or running before a start that the hub did not carry out.
@@ -228,7 +234,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: all connection states below `<hub>.info` are reset when the server cannot be reached.
 - Fixed: objects of a hub that is removed while its data is loading are not created again.
 - Fixed: a value for `<hub>.currentActivityId` that is not a number no longer stops the running activity.
-- Fixed: quick changes of `<hub>.remote.volume` (slider) and repeated button presses are sent one after another; of several volume values that arrive meanwhile only the newest one counts.
+- Fixed: quick changes of `<hub>.remote.volume` (slider) and repeated button presses are sent one after another.
 - A lost connection is noticed within about a minute, also when no command is sent; a connection attempt that is not answered is given up after 15 s.
 - "Test connection" reports when another web server answers.
 - Fixed: commands written shortly after each other are sent in this order. If the server does not answer a command, the ones waiting for it are dropped.

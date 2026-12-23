@@ -1038,6 +1038,7 @@ export function buildHubTree(catalog: HubCatalog, existing: string[] = []): HubT
 	const objects = buildHubBase(hubId, catalog.hubName);
 	const completePrefixes: string[] = [];
 	const unknownPrefixes: string[] = [];
+	const commandsKnown = !!catalog.devices && catalog.devices.every(device => catalog.commands.get(device.device_id));
 
 	if (catalog.activities) {
 		completePrefixes.push(`${h}.activities`);
@@ -1098,7 +1099,8 @@ export function buildHubTree(catalog: HubCatalog, existing: string[] = []): HubT
 				}
 			}
 			if (favorites) {
-				completePrefixes.push(`${a}.favorites`);
+				// The server leaves out favorites whose command it does not know.
+				(commandsKnown ? completePrefixes : unknownPrefixes).push(`${a}.favorites`);
 				objects.push(channel(`${a}.favorites`, T.favorites));
 				const fk = uniqueSegments(
 					favorites,

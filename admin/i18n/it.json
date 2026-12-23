@@ -9,7 +9,7 @@
 	"reconnectInterval": "Ritardo di riconnessione",
 	"reconnectIntervalHelp": "Primo ritardo dopo una connessione persa; raddoppia fino a 5 minuti",
 	"powerPollInterval": "Aggiornamento stato acceso/spento",
-	"powerPollIntervalHelp": "L'hub non comunica da solo lo stato di accensione. Viene letto dopo ogni cambio di attività e inoltre a questo intervallo (0 = solo dopo modifiche, minimo 30 s)",
+	"powerPollIntervalHelp": "L'hub non comunica da solo lo stato di accensione. Viene letto dopo ogni cambio di attività, dopo un comando di accensione o spegnimento e inoltre a questo intervallo (0 = solo dopo modifiche, minimo 30 s)",
 	"volumeSteps": "Pressioni per passo di volume",
 	"volumeStepsHelp": "Pressioni del tasto volume per ogni attivazione di remote.volumeUp / volumeDown (e per ogni variazione del 10 % di remote.volume, al massimo 20 per modifica)"
 }

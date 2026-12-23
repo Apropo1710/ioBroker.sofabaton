@@ -9,7 +9,7 @@
 	"reconnectInterval": "Wachttijd voor herverbinden",
 	"reconnectIntervalHelp": "Eerste wachttijd na verbindingsverlies; verdubbelt tot 5 minuten",
 	"powerPollInterval": "Aan/uit-status van apparaten verversen",
-	"powerPollIntervalHelp": "De hub meldt de aan/uit-status niet zelf. Die wordt na elke activiteitswissel gelezen en daarnaast met deze interval (0 = alleen na wijzigingen, minimaal 30 s)",
+	"powerPollIntervalHelp": "De hub meldt de aan/uit-status niet zelf. Die wordt na elke activiteitswissel en elke aan/uit-opdracht gelezen en daarnaast met deze interval (0 = alleen na wijzigingen, minimaal 30 s)",
 	"volumeSteps": "Drukken per volumestap",
 	"volumeStepsHelp": "Aantal drukken op de volumeknop per activering van remote.volumeUp / volumeDown (en per 10 % wijziging van remote.volume, maximaal 20 per wijziging)"
 }
