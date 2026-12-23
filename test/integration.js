@@ -1,4 +1,5 @@
 const assert = require("node:assert");
+const fs = require("node:fs");
 const path = require("node:path");
 const { tests } = require("@iobroker/testing");
 const { MockServer } = require("./mockServer");
@@ -703,7 +704,9 @@ tests.integration(path.join(__dirname, ".."), {
 				harness = getHarness();
 				server = new MockServer();
 				server.data.activities.push({ activity_id: 102, name: "Radio", active: false });
+				server.data.activities.push({ activity_id: 103, name: "Game", active: false });
 				server.view = { catalog_ready: false, running_activity: null };
+				server.failing = ["/activities"];
 				const serverUrl = await server.start();
 				await harness.changeAdapterConfig("sofabaton", { native: { serverUrl, reconnectInterval: 1 } });
 				await harness.startAdapterAndWait(true);
@@ -729,6 +732,27 @@ tests.integration(path.join(__dirname, ".."), {
 				server.running = TV;
 				hubEvent("catalog_ready", { ready: true });
 				await waitForValue("currentActivityId", 101);
+			});
+
+			it("does not claim that an activity is missing before the activities have been read", async function () {
+				this.timeout(60000);
+				await waitForValue("info.model", "X1S");
+				const dir = path.join(harness.testDir, "log");
+				const messages = () =>
+					fs
+						.readdirSync(dir)
+						.filter(name => /^iobroker.*\.log$/.test(name))
+						.map(name => fs.readFileSync(path.join(dir, name), "utf8"))
+						.join("\n")
+						.split("currentActivityId not sent, the activities have not been loaded yet").length;
+				const before = messages();
+				await setValue("currentActivityId", 102);
+				await waitFor("message", () => messages() > before);
+				server.failing = [];
+				await setValue("refresh", true);
+				await waitFor("activities", () =>
+					promise(cb => harness.objects.getObject(`${NS}.${HUB}.activities.Radio.start`, cb)),
+				);
 				await waitForValue("activities.TV.active", true);
 			});
 
@@ -827,6 +851,27 @@ tests.integration(path.join(__dirname, ".."), {
 				await waitForValue("currentActivityId", 101);
 				await pause(1000);
 				assert.strictEqual(server.sent.length, 3);
+			});
+
+			it("switches off a start that follows a choice on the remote", async function () {
+				this.timeout(30000);
+				const GAME = { activity_id: 103, name: "Game" };
+				await runActivity(null);
+				await setValue("activities.TV.start", true);
+				await waitForValue("activities.TV.start", true);
+				await runActivity(RADIO);
+				await setValue("activities.Game.start", true);
+				await waitForValue("activities.Game.start", true);
+				// The hub still finishes the first start.
+				await runActivity(TV);
+				await setValue("allOff", true);
+				await waitFor("stop", () => server.sent.length === 3);
+				assert.deepStrictEqual(sent(), ["101/start", "103/start", "103/stop"]);
+				await runActivity(GAME);
+				await runActivity(null);
+				await waitForValue("currentActivityId", 0);
+				await runActivity(TV);
+				await waitForValue("activities.TV.active", true);
 			});
 
 			it("switches off an activity that is reported instead of the one that was started again", async function () {

@@ -74,12 +74,9 @@ function normalizeBaseUrl(input) {
     }
     url = `http://${url}`;
   }
-  url = url.replace(/\/+$/, "");
-  url = url.replace(/\/(api\/v1|ui)$/i, "");
+  url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)(\/+(api\/v1|ui)?)+$/i, "$1");
   const parsed = new URL(url);
-  parsed.search = "";
-  parsed.hash = "";
-  const hasPort = /^https?:\/\/[^/?#]*:\d+(?=[/?#]|$)/i.test(url);
+  const hasPort = /^https?:\/\/[^/]*:\d+(?=\/|$)/i.test(url);
   if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
     parsed.port = "8480";
   }

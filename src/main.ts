@@ -86,6 +86,8 @@ interface HubRuntime {
 	runningName: string | null;
 	/** Start or stop of an activity that the hub has not confirmed yet */
 	pending: PendingActivity | null;
+	/** A start that was followed by another activity from the remote; the hub may still report it until then */
+	replaced: { activityId: number; until: number } | null;
 	/** Hub and server are connected, and the server has read the hub data */
 	ready: boolean;
 	activities: Activity[];
@@ -98,6 +100,7 @@ interface HubRuntime {
 	objectsReady: boolean;
 	/** Activities and devices have been read from the hub */
 	catalogLoaded: boolean;
+	activitiesLoaded: boolean;
 	lastSeq: number | null;
 	/** Running status request */
 	refreshing: Promise<boolean> | null;
@@ -616,6 +619,7 @@ class Sofabaton extends utils.Adapter {
 				activityKnown: false,
 				runningName: null,
 				pending: null,
+				replaced: null,
 				ready: false,
 				volume: { muted: false, net: 0 },
 				volumeTimer: null,
@@ -629,6 +633,7 @@ class Sofabaton extends utils.Adapter {
 				powerStates: new Map(),
 				objectsReady: false,
 				catalogLoaded: false,
+				activitiesLoaded: false,
 				lastSeq: null,
 				refreshing: null,
 				refreshAgain: false,
@@ -855,6 +860,7 @@ class Sofabaton extends utils.Adapter {
 
 		if (activities) {
 			hub.activities = activities;
+			hub.activitiesLoaded = true;
 			await this.updateActivityList(hub);
 		}
 		hub.catalogLoaded = true;
@@ -1176,6 +1182,9 @@ class Sofabaton extends utils.Adapter {
 		const pending = hub.pending;
 		if (pending && activityId && ![pending.activityId, ...pending.earlier].includes(activityId)) {
 			// Another activity was started, for example on the remote.
+			if (pending.on) {
+				hub.replaced = { activityId: pending.activityId, until: Date.now() + ACTIVITY_TIMEOUT_MS };
+			}
 			this.endPending(hub);
 		}
 		if (pending?.stopNext && activityId == null) {
@@ -1471,7 +1480,7 @@ class Sofabaton extends utils.Adapter {
 					}
 				} else {
 					this.log.warn(
-						hub.catalogLoaded
+						hub.activitiesLoaded
 							? `Hub ${hub.name}: there is no activity with the ID ${String(value)}`
 							: `Hub ${hub.name}: ${relative} not sent, the activities have not been loaded yet`,
 					);
@@ -1676,6 +1685,9 @@ class Sofabaton extends utils.Adapter {
 		this.endPending(hub);
 		if (!on || !running || previous) {
 			const earlier = [...(previous?.earlier ?? []), previous?.activityId, hub.runningActivityId];
+			if (hub.replaced && hub.replaced.until > Date.now()) {
+				earlier.push(hub.replaced.activityId);
+			}
 			this.setPending(hub, {
 				activityId,
 				on,

@@ -20,6 +20,24 @@ describe("api", () => {
 		expect(normalizeBaseUrl("[::1]")).to.equal("http://[::1]:8480");
 	});
 
+	it("accepts the address of the control panel and does not change a result any more", () => {
+		for (const input of [
+			"http://nas:8480/ui/#/e26a44861b45/hub/activities",
+			"http://nas:8480/ui/?a=b",
+			"http://nas:8480/ui/api/v1",
+			"http://nas:8480/ui//",
+			"nas/ui/#/",
+			"nas",
+		]) {
+			expect(normalizeBaseUrl(input)).to.equal("http://nas:8480");
+		}
+		const proxy = normalizeBaseUrl("https://home.example/sofabaton/ui/#/");
+		expect(proxy).to.equal("https://home.example/sofabaton");
+		expect(normalizeBaseUrl(proxy)).to.equal(proxy);
+		expect(normalizeBaseUrl("http://ui:8480")).to.equal("http://ui:8480");
+		expect(normalizeBaseUrl("http://ui")).to.equal("http://ui:8480");
+	});
+
 	it("rejects a URL with a password without showing it", () => {
 		expect(() => normalizeBaseUrl("http://user:geheim@nas:8480"))
 			.to.throw("not supported")

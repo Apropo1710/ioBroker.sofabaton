@@ -220,6 +220,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: the server's older power states are not used when the Sofabaton app is opened after a power command.
 - Fixed: the name of the hub object follows a new name in the hub with `<hub>.refresh`.
 - The log says when a command was refused because the hub is not connected.
+- The address of the control panel (`.../ui/#/...`) can be used as server URL.
 - Fixed: favorites are no longer deleted when the server cannot read them from the hub.
 - Fixed: `<hub>.currentActivityId` is not confirmed before the running activity is known.
 - Fixed: `<hub>.allOff` also stops an activity that was starting or running before a start that the hub did not carry out.

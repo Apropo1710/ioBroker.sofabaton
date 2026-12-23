@@ -460,6 +460,7 @@ class Sofabaton extends utils.Adapter {
         activityKnown: false,
         runningName: null,
         pending: null,
+        replaced: null,
         ready: false,
         volume: { muted: false, net: 0 },
         volumeTimer: null,
@@ -473,6 +474,7 @@ class Sofabaton extends utils.Adapter {
         powerStates: /* @__PURE__ */ new Map(),
         objectsReady: false,
         catalogLoaded: false,
+        activitiesLoaded: false,
         lastSeq: null,
         refreshing: null,
         refreshAgain: false,
@@ -680,6 +682,7 @@ class Sofabaton extends utils.Adapter {
     await this.applyObjects(hub, tree.objects, tree);
     if (activities) {
       hub.activities = activities;
+      hub.activitiesLoaded = true;
       await this.updateActivityList(hub);
     }
     hub.catalogLoaded = true;
@@ -971,6 +974,9 @@ class Sofabaton extends utils.Adapter {
     hub.runningName = name;
     const pending = hub.pending;
     if (pending && activityId && ![pending.activityId, ...pending.earlier].includes(activityId)) {
+      if (pending.on) {
+        hub.replaced = { activityId: pending.activityId, until: Date.now() + ACTIVITY_TIMEOUT_MS };
+      }
       this.endPending(hub);
     }
     if ((pending == null ? void 0 : pending.stopNext) && activityId == null) {
@@ -1240,7 +1246,7 @@ class Sofabaton extends utils.Adapter {
           }
         } else {
           this.log.warn(
-            hub.catalogLoaded ? `Hub ${hub.name}: there is no activity with the ID ${String(value)}` : `Hub ${hub.name}: ${relative} not sent, the activities have not been loaded yet`
+            hub.activitiesLoaded ? `Hub ${hub.name}: there is no activity with the ID ${String(value)}` : `Hub ${hub.name}: ${relative} not sent, the activities have not been loaded yet`
           );
           await this.confirmRunning(hub, relative, write);
           return;
@@ -1436,6 +1442,9 @@ class Sofabaton extends utils.Adapter {
     this.endPending(hub);
     if (!on || !running || previous) {
       const earlier = [...(_a = previous == null ? void 0 : previous.earlier) != null ? _a : [], previous == null ? void 0 : previous.activityId, hub.runningActivityId];
+      if (hub.replaced && hub.replaced.until > Date.now()) {
+        earlier.push(hub.replaced.activityId);
+      }
       this.setPending(hub, {
         activityId,
         on,

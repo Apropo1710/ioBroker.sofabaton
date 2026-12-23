@@ -173,13 +173,11 @@ export function normalizeBaseUrl(input: string): string {
 		}
 		url = `http://${url}`;
 	}
-	url = url.replace(/\/+$/, "");
-	url = url.replace(/\/(api\/v1|ui)$/i, "");
+	// The control panel adds its current page: /ui/#/...
+	url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)(\/+(api\/v1|ui)?)+$/i, "$1");
 	const parsed = new URL(url);
-	parsed.search = "";
-	parsed.hash = "";
 	// URL drops the default port, so look for a port in the text.
-	const hasPort = /^https?:\/\/[^/?#]*:\d+(?=[/?#]|$)/i.test(url);
+	const hasPort = /^https?:\/\/[^/]*:\d+(?=\/|$)/i.test(url);
 	if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
 		parsed.port = "8480";
 	}
