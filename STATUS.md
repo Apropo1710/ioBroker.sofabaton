@@ -53,7 +53,7 @@ Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stan
 - npm: Veröffentlichung per Trusted Publishing (Workflow `test-and-release.yml`), bestätigt durch den Release 0.2.2; kein Token mehr im Workflow. Bluefox ist npm-Maintainer (Voraussetzung für die Aufnahme).
 - Antrag auf Aufnahme ins ioBroker-Repository (Latest) läuft (Pull Request bei ioBroker/ioBroker.repositories). Die Befunde aus dem Review von Version 0.2.9 sind im Code behoben und noch nicht veröffentlicht. Offen: Release, neuer Objektexport, erneutes Review anfordern. Vor jeder Review-Anfrage den Review-Skill des ioBroker-Teams (`iobroker-bot-orga/myClaude`) und den Repochecker laufen lassen.
 - Der Objektexport darf keine vom Nutzer gesetzten `smartName` enthalten (Objekt-Check E1002), deshalb aus einer frischen zweiten Instanz erstellen.
-- Die Mac-Tests laufen im Job `adapter-tests` (Matrix mit macOS, `continue-on-error`), weil der ioBroker-Check das verlangt; die Veröffentlichung wartet auf sie, auch wenn GitHub keinen Mac-Rechner bereitstellt.
+- Die Mac-Tests laufen im Job `adapter-tests` (Matrix mit macOS, `continue-on-error`), weil der ioBroker-Check das verlangt; bricht GitHub einen Mac-Job mangels Rechner ab, müssen die abgebrochenen Jobs neu gestartet werden, damit die Veröffentlichung läuft.
 - Nach der Aufnahme: Erkennung des Servers im Discovery-Adapter von ioBroker beitragen.
 - Später: Makros zusätzlich als Alexa-Szenen anbieten, damit Alexa-Routinen sie mit eigener Formulierung auslösen können (z. B. ein Netflix-Makro, das das Profil wählt).
 - Später: Einbindung in HomePilot.
