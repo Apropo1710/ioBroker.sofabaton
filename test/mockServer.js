@@ -21,6 +21,8 @@ class MockServer {
 		this.failing = [];
 		/** Milliseconds until a path below the hub answers, e.g. { "/devices": 2000 } */
 		this.delays = {};
+		/** Command paths below the hub that are executed, but answered with a timeout of the hub, e.g. "/send" */
+		this.timeouts = [];
 		/** Activity id and name, or null */
 		this.running = null;
 		this.requests = [];
@@ -152,6 +154,12 @@ class MockServer {
 				this.parallel = Math.max(this.parallel, ++this.open);
 				res.on("close", () => this.open--);
 				this.sent.push({ path, body: body ? JSON.parse(body) : null, at: Date.now() });
+			}
+			if (req.method === "POST" && this.timeouts.includes(path.replace(/^\/hubs\/[^/]+/, ""))) {
+				this.requests.push(path);
+				res.writeHead(504, { "content-type": "application/json" });
+				res.end(JSON.stringify({ type: "hub_timeout", title: "Hub timeout", status: 504 }));
+				return;
 			}
 			const answer = this.reply(req.method, path);
 			const text = JSON.stringify(answer ?? { type: "not_found", title: "Not found", status: 404 });

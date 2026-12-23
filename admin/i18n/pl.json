@@ -11,5 +11,5 @@
 	"powerPollInterval": "Odświeżanie stanu zasilania urządzeń",
 	"powerPollIntervalHelp": "Hub sam nie zgłasza stanu zasilania. Jest odczytywany po każdej zmianie aktywności i dodatkowo w tym odstępie (0 = tylko po zmianach, minimum 30 s)",
 	"volumeSteps": "Naciśnięcia na krok głośności",
-	"volumeStepsHelp": "Liczba naciśnięć przycisku głośności na jedno wyzwolenie remote.volumeUp / volumeDown (i na każde 10 % zmiany remote.volume)"
+	"volumeStepsHelp": "Liczba naciśnięć przycisku głośności na jedno wyzwolenie remote.volumeUp / volumeDown (i na każde 10 % zmiany remote.volume, maksymalnie 20 na zmianę)"
 }

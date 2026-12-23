@@ -11,5 +11,5 @@
 	"powerPollInterval": "Gerätezustand (an/aus) abfragen",
 	"powerPollIntervalHelp": "Der Hub meldet den Ein/Aus-Zustand nicht von selbst. Er wird nach jedem Aktivitätswechsel gelesen und zusätzlich in diesem Abstand (0 = nur nach Änderungen, mindestens 30 s)",
 	"volumeSteps": "Tastendrücke pro Lautstärkeschritt",
-	"volumeStepsHelp": "So oft wird Lauter bzw. Leiser je Auslösung von remote.volumeUp / volumeDown gedrückt (und je 10 % Änderung von remote.volume)"
+	"volumeStepsHelp": "So oft wird Lauter bzw. Leiser je Auslösung von remote.volumeUp / volumeDown gedrückt (und je 10 % Änderung von remote.volume, höchstens 20 je Änderung)"
 }

@@ -755,26 +755,35 @@ class Sofabaton extends utils.Adapter {
 			return;
 		}
 
-		const info = await this.tryRead(() => api.getInfo(hub.hubId), `hub info of ${hub.name}`);
-		const activities = await this.tryRead(() => api.listActivities(hub.hubId), `activities of ${hub.name}`);
-		const devices = await this.tryRead(() => api.listDevices(hub.hubId), `devices of ${hub.name}`);
+		const info = await this.tryRead(hub, () => api.getInfo(hub.hubId), `hub info of ${hub.name}`);
+		const activities = await this.tryRead(hub, () => api.listActivities(hub.hubId), `activities of ${hub.name}`);
+		const devices = await this.tryRead(hub, () => api.listDevices(hub.hubId), `devices of ${hub.name}`);
 		const commands = new Map<number, Command[] | null>();
 		const macros = new Map<number, Macro[] | null>();
 		const favorites = new Map<number, Favorite[] | null>();
 		for (const device of devices ?? []) {
 			commands.set(
 				device.device_id,
-				await this.tryRead(() => api.listCommands(hub.hubId, device.device_id), `commands of ${device.name}`),
+				await this.tryRead(
+					hub,
+					() => api.listCommands(hub.hubId, device.device_id),
+					`commands of ${device.name}`,
+				),
 			);
 		}
 		for (const activity of activities ?? []) {
 			macros.set(
 				activity.activity_id,
-				await this.tryRead(() => api.listMacros(hub.hubId, activity.activity_id), `macros of ${activity.name}`),
+				await this.tryRead(
+					hub,
+					() => api.listMacros(hub.hubId, activity.activity_id),
+					`macros of ${activity.name}`,
+				),
 			);
 			favorites.set(
 				activity.activity_id,
 				await this.tryRead(
+					hub,
 					() => api.listFavorites(hub.hubId, activity.activity_id),
 					`favorites of ${activity.name}`,
 				),
@@ -829,7 +838,18 @@ class Sofabaton extends utils.Adapter {
 		);
 	}
 
-	private async tryRead<T>(read: () => Promise<T>, what: string): Promise<T | null> {
+	/**
+	 * Read a list of a hub.
+	 *
+	 * @param hub - hub runtime
+	 * @param read - sends the request
+	 * @param what - description for the log
+	 * @returns null if it could not be read, or if the hub was removed or the adapter stopped meanwhile
+	 */
+	private async tryRead<T>(hub: HubRuntime, read: () => Promise<T>, what: string): Promise<T | null> {
+		if (this.stopping.signal.aborted || !this.isRegistered(hub)) {
+			return null;
+		}
 		try {
 			return await read();
 		} catch (error) {
@@ -1245,6 +1265,10 @@ class Sofabaton extends utils.Adapter {
 				await this.confirm(hub, relative, hub.runningActivityId ?? 0, write);
 			} else if (action.kind === "power") {
 				await this.restorePower(hub, relative, action.deviceId, write);
+				if (error instanceof ApiError && (error.unanswered || error.status >= 500)) {
+					// The hub may have switched the device nevertheless.
+					this.schedulePowerRefresh(hub, 10000);
+				}
 			} else if (action.kind === "volume") {
 				await this.confirm(hub, relative, hub.volume);
 			}

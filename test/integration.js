@@ -39,6 +39,11 @@ tests.integration(path.join(__dirname, ".."), {
 			const getValue = async id => (await promise(cb => harness.states.getState(`${NS}.${id}`, cb)))?.val;
 			// States are written one after another, so give each of them time to arrive.
 			const waitForValue = (id, value) => waitFor(`${id} = ${value}`, async () => (await getValue(id)) === value);
+			const waitForAck = (id, value) =>
+				waitFor(`${id} = ${value} (ack)`, async () => {
+					const current = await promise(cb => harness.states.getState(`${NS}.${id}`, cb));
+					return current?.ack && current.val === value;
+				});
 			const setValue = (id, val, ack = true) =>
 				promise(cb => harness.states.setState(`${NS}.${id}`, { val, ack }, cb));
 			const extend = async (id, common) => {
@@ -233,6 +238,21 @@ tests.integration(path.join(__dirname, ".."), {
 					await pause(100);
 				}
 				server.delays = {};
+			});
+
+			it("reads the power states again when a power command timed out", async function () {
+				this.timeout(60000);
+				server.hubPower = { 1: 1 };
+				await setValue(`${HUB}.devices.Screen.power`, true, false);
+				await waitForAck(`${HUB}.devices.Screen.power`, true);
+				// Wait for the reads that were planned before.
+				await pause(12000);
+				server.timeouts = ["/send"];
+				server.hubPower = { 1: 0 };
+				await setValue(`${HUB}.devices.Screen.power`, false, false);
+				await waitForAck(`${HUB}.devices.Screen.power`, true);
+				await waitForAck(`${HUB}.devices.Screen.power`, false);
+				server.timeouts = [];
 			});
 
 			it("asks the hub for the power states after loading", async function () {
@@ -541,6 +561,11 @@ tests.integration(path.join(__dirname, ".."), {
 				server.delays = {};
 				await waitFor("new hub", () => getObject("001122334455.devices.Screen.power"));
 				await pause(4000);
+				// The lists of the removed hub are not read any further.
+				assert.deepStrictEqual(
+					server.requests.filter(path => path.startsWith(`/hubs/${old}/`) && path.endsWith("/commands")),
+					[],
+				);
 				assert.ok(!(await getObject(old)));
 				assert.ok(!(await getObject(`${old}.devices.Screen.power`)));
 				assert.ok(!(await getObject(`${old}.info.connected`)));

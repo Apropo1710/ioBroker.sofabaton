@@ -124,7 +124,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | Test connection | Shows the server version and the registered hubs. |
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
 | Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, otherwise 30 to 3600 s). |
-| Presses per volume step | How often `volumeUp`/`volumeDown` press the button per trigger (1 to 10, default 3), also per 10 % change of `remote.volume`. |
+| Presses per volume step | How often `volumeUp`/`volumeDown` press the button per trigger (1 to 10, default 3), also per 10 % change of `remote.volume`. One change of `remote.volume` presses the button at most 20 times. |
 
 ## Objects
 
@@ -210,6 +210,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: activity changes that arrive while the hub data is loading are no longer overwritten with an older state.
 - Fixed: an activity can be switched off while it is still starting, and switched activities keep their state until the hub confirms the change (at most 60 s).
 - Fixed: the device power states are read from the hub after every load and when the Sofabaton app is closed, and no longer overwritten with an older state.
+- Fixed: the device power states are also read again after a power command that timed out.
 - Fixed: all connection states below `<hub>.info` are reset when the server cannot be reached.
 - Fixed: objects of a hub that is removed while its data is loading are not created again.
 - Fixed: a value for `<hub>.currentActivityId` that is not a number no longer stops the running activity.
@@ -229,6 +230,7 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: activities deleted in the Sofabaton app also disappear from the list of `<hub>.currentActivityId`.
 - A failed synchronisation is repeated automatically, also when only some lists (commands, macros, favorites) could not be read.
 - A command that cannot be executed because the hub has not been loaded or the object no longer exists is reported in the log.
+- Documentation: one change of `<hub>.remote.volume` presses the button at most 20 times.
 - Documentation: Docker is installed with the official instructions; renaming in the Sofabaton app is explained.
 
 ### 0.2.10 (2026-12-23)

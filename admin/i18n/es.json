@@ -11,5 +11,5 @@
 	"powerPollInterval": "Actualización de encendido de dispositivos",
 	"powerPollIntervalHelp": "El hub no informa por sí solo del estado de encendido. Se lee tras cada cambio de actividad y además con este intervalo (0 = solo tras cambios, mínimo 30 s)",
 	"volumeSteps": "Pulsaciones por paso de volumen",
-	"volumeStepsHelp": "Pulsaciones de la tecla de volumen por activación de remote.volumeUp / volumeDown (y por cada 10 % de cambio de remote.volume)"
+	"volumeStepsHelp": "Pulsaciones de la tecla de volumen por activación de remote.volumeUp / volumeDown (y por cada 10 % de cambio de remote.volume, máximo 20 por cambio)"
 }

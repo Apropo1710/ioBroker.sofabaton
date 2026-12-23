@@ -611,26 +611,35 @@ class Sofabaton extends utils.Adapter {
       }
       return;
     }
-    const info = await this.tryRead(() => api.getInfo(hub.hubId), `hub info of ${hub.name}`);
-    const activities = await this.tryRead(() => api.listActivities(hub.hubId), `activities of ${hub.name}`);
-    const devices = await this.tryRead(() => api.listDevices(hub.hubId), `devices of ${hub.name}`);
+    const info = await this.tryRead(hub, () => api.getInfo(hub.hubId), `hub info of ${hub.name}`);
+    const activities = await this.tryRead(hub, () => api.listActivities(hub.hubId), `activities of ${hub.name}`);
+    const devices = await this.tryRead(hub, () => api.listDevices(hub.hubId), `devices of ${hub.name}`);
     const commands = /* @__PURE__ */ new Map();
     const macros = /* @__PURE__ */ new Map();
     const favorites = /* @__PURE__ */ new Map();
     for (const device of devices != null ? devices : []) {
       commands.set(
         device.device_id,
-        await this.tryRead(() => api.listCommands(hub.hubId, device.device_id), `commands of ${device.name}`)
+        await this.tryRead(
+          hub,
+          () => api.listCommands(hub.hubId, device.device_id),
+          `commands of ${device.name}`
+        )
       );
     }
     for (const activity of activities != null ? activities : []) {
       macros.set(
         activity.activity_id,
-        await this.tryRead(() => api.listMacros(hub.hubId, activity.activity_id), `macros of ${activity.name}`)
+        await this.tryRead(
+          hub,
+          () => api.listMacros(hub.hubId, activity.activity_id),
+          `macros of ${activity.name}`
+        )
       );
       favorites.set(
         activity.activity_id,
         await this.tryRead(
+          hub,
           () => api.listFavorites(hub.hubId, activity.activity_id),
           `favorites of ${activity.name}`
         )
@@ -680,7 +689,18 @@ class Sofabaton extends utils.Adapter {
       `Hub ${hub.name}: ${(_a = activities == null ? void 0 : activities.length) != null ? _a : "?"} activities, ${(_b = devices == null ? void 0 : devices.length) != null ? _b : "?"} devices loaded`
     );
   }
-  async tryRead(read, what) {
+  /**
+   * Read a list of a hub.
+   *
+   * @param hub - hub runtime
+   * @param read - sends the request
+   * @param what - description for the log
+   * @returns null if it could not be read, or if the hub was removed or the adapter stopped meanwhile
+   */
+  async tryRead(hub, read, what) {
+    if (this.stopping.signal.aborted || !this.isRegistered(hub)) {
+      return null;
+    }
     try {
       return await read();
     } catch (error) {
@@ -1060,6 +1080,9 @@ class Sofabaton extends utils.Adapter {
         await this.confirm(hub, relative, (_a = hub.runningActivityId) != null ? _a : 0, write);
       } else if (action.kind === "power") {
         await this.restorePower(hub, relative, action.deviceId, write);
+        if (error instanceof import_api.ApiError && (error.unanswered || error.status >= 500)) {
+          this.schedulePowerRefresh(hub, 1e4);
+        }
       } else if (action.kind === "volume") {
         await this.confirm(hub, relative, hub.volume);
       }

@@ -96,7 +96,7 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token, `<hub>.refresh` schon.
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen, sonst 30 bis 3600 s).
-- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (1 bis 10, Standard 3), auch je 10 % Änderung von `remote.volume`.
+- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (1 bis 10, Standard 3), auch je 10 % Änderung von `remote.volume`. Eine Änderung von `remote.volume` löst höchstens 20 Tastendrücke aus.
 
 ## Datenpunkte (Auszug)
 
