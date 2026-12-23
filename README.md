@@ -79,12 +79,7 @@ services:
 
 ### Linux or Raspberry Pi with Docker
 
-1. Install Docker (skip if it is already installed). On Debian, Ubuntu and Raspberry Pi OS the official convenience script does it, including the compose plugin:
-
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   sudo usermod -aG docker $USER   # log out and in again afterwards
-   ```
+1. Install Docker with the compose plugin (skip if it is already installed). Follow the official instructions for your system: [Install Docker Engine](https://docs.docker.com/engine/install/). For Raspberry Pi OS (64-bit) use the Debian instructions. To run the commands below as a normal user, also see [Post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/).
 
 2. Create a folder and save the compose file above in it as `docker-compose.yml`:
 
@@ -124,16 +119,16 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 | Setting | Meaning |
 |---|---|
-| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
-| API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it. |
+| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used for `http://`; `https://` uses 443 unless you enter a port. A user name and password in the URL are not supported. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
+| API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it, `<hub>.refresh` needs it. |
 | Test connection | Shows the server version and the registered hubs. |
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
 | Device power refresh | The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, otherwise 30 to 3600 s). |
-| Presses per volume step | How often `volumeUp`/`volumeDown` press the button per trigger (1 to 10, default 3), also per 10 % change of `remote.volume`. |
+| Presses per volume step | How often `volumeUp`/`volumeDown` press the button per trigger (1 to 10, default 3), also per 10 % change of `remote.volume`. One change of `remote.volume` presses the button at most 20 times. |
 
 ## Objects
 
-`<hub>` is the hub's ID in the server (its MAC address without separators, for example `e26a44861b45`). Activity, device and command IDs are made from their names; the hub's numeric IDs are kept in each object's `native` part.
+`<hub>` is the hub's ID in the server (its MAC address without separators, for example `e26a44861b45`; if a hub was added by its IP address, the ID can change once when the server has learned the MAC address). Activity, device and command IDs are made from their names; the hub's numeric IDs are kept in each object's `native` part. Write `true` to press a button.
 
 | Object | Type | Description |
 |---|---|---|
@@ -143,11 +138,11 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.info.mode` | string | `control` (ioBroker can control), `observe` (Sofabaton app connected, read only), `disconnected` |
 | `<hub>.info.controllable`, `appConnected`, `catalogReady` | boolean | Hub status |
 | `<hub>.info.model`, `firmware`, `name` | string | Hub information |
-| `<hub>.currentActivity` | string | Name of the running activity, empty when everything is off |
+| `<hub>.currentActivity` | string | Name of the running activity, empty when everything is off. While the hub cannot be reached or is still being read, the activity states keep their last value |
 | `<hub>.currentActivityId` | number | ID of the running activity (0 = off). Write an ID to start it, 0 to stop |
-| `<hub>.allOff` | button | Stop the running activity |
+| `<hub>.allOff` | button | Stop the running activity, also one that is still starting |
 | `<hub>.findRemote` | button | Let the remote beep |
-| `<hub>.refresh` | button | Reload all hub data (after changes in the app) |
+| `<hub>.refresh` | button | Let the server read all data from the hub again, then update the objects. Use it after changes in the Sofabaton app (close the app first); it can take some minutes. If access is set up in the server, this needs the API token |
 | `<hub>.activities.<activity>.active` | switch | Activity running; write `true` to start, `false` to stop |
 | `<hub>.activities.<activity>.start` | button | Start the activity (for Alexa scenes, see "Alexa") |
 | `<hub>.activities.<activity>.macros.<macro>` | button | Run the macro |
@@ -155,7 +150,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.devices.<device>.power` | switch | Device power, sent through the hub's power-on/off macros. Read only (role `indicator`) when the hub reports that no power behaviour is set up for the device |
 | `<hub>.devices.<device>.commands.<command>` | button | Send the command |
 | `<hub>.remote.*` | button | Remote buttons for the running activity: `volumeUp`, `volumeDown`, `channelUp`, `channelDown`, `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `menu`, `playPause`, `rewind`, `forward`, `red`, `green`, `yellow`, `blue`. The hub sends each one to the device the activity assigns to that button. `volumeUp`/`volumeDown` press "Presses per volume step" times |
-| `<hub>.remote.volume` | number | Relative volume: a higher value presses volume up, a lower one volume down, then it returns to 50. 0 mutes |
+| `<hub>.remote.volume` | number | Relative volume: a higher value than 50 presses volume up, a lower one volume down. Values that follow each other within 1 s (slider) count as one movement, then it returns to 50. 0 presses mute, the next value presses it again. A 0 within 3 s after `remote.mute` is ignored, because the iot adapter writes both |
 | `<hub>.remote.mute` | boolean | Presses the mute button (the hub knows no mute state) |
 | `<hub>.lastPress.*` | | Last press of a button assigned to a **Wifi Command** (label, slot, pressType, deviceKey, deviceId, commandId, time, json) |
 
@@ -163,11 +158,19 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 Activity changes made with the remote, the app or another client arrive as events and update `active`, `currentActivity` and `currentActivityId` right away. After a lost connection the adapter reconnects with increasing delays and reloads everything. Renamed activities, devices and commands are updated, deleted ones are removed automatically.
 
+The server keeps the lists it has read from the hub and is not told about every change made in the Sofabaton app. After such changes, close the app and write `true` to `<hub>.refresh` (or use "Refresh all" in the server's control panel).
+
+Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app (more than upper and lower case), it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID. If two activities, devices or commands have the same name, the numeric ID is appended to both; if only one of them is left later, it loses the number again.
+
+The hub reports an activity as running only when it has finished starting. Remote buttons (`<hub>.remote.*`) that are pressed before that are ignored (for at most 60 s if the hub never reports it), so scripts should wait until `<hub>.currentActivity` shows its name.
+
+Commands are sent one after another. A command that has to wait longer than 30 s, or that was waiting for a command the server did not answer, is dropped with a warning in the log.
+
 Objects with custom settings of another adapter (for example logging with history or sql) are never deleted: the adapter writes a warning to the log and leaves the object to you. If the server reports no hub at all, nothing is deleted. Names you give to the fixed objects (for example "Power" or "Hub information") stay as they are; only names that come from the hub follow the hub.
 
 ### Remote buttons → ioBroker
 
-The hub does not report ordinary IR button presses. To trigger ioBroker from a remote button, create a **Wifi Command** in the server's control panel (tab "Wifi Commands"), assign it to a button and sync it to the hub. Every press then updates `<hub>.lastPress.*`.
+The hub does not report ordinary IR button presses. To trigger ioBroker from a remote button, create a **Wifi Command** in the server's control panel (tab "Wifi Commands"), assign it to a button and sync it to the hub. Every press then updates `<hub>.lastPress.*`. If you change the Wifi Commands, sync them again: the adapter ignores presses that do not match the synced state.
 
 ### Limitation: one connection
 
@@ -203,6 +206,54 @@ Smart names are written by the iot adapter into the state itself and are never c
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- Fixed: with Node.js 22 the adapter did not reconnect after a failed connection attempt, for example when the server started later than ioBroker.
+- Fixed: activity changes that arrive while the hub data is loading are no longer overwritten with an older state.
+- Fixed: an activity can be switched off while it is still starting, and switched activities keep their state until the hub confirms the change (at most 60 s).
+- Fixed: the device power states are read from the hub after every load and when the Sofabaton app is closed, and no longer overwritten with an older state.
+- Fixed: the device power states are also read again after a power command that timed out.
+- Fixed: after a restart of the server the running activity is kept until the server has read the hub, instead of being shown as off.
+- Fixed: moving a slider for `<hub>.remote.volume` presses the buttons as often as one change to the same value.
+- Fixed: written activity and power states are not reset while their commands are waiting for earlier ones.
+- Fixed: `<hub>.currentActivityId` follows the hub when everything is switched off while an activity is starting.
+- Fixed: the server's older power states are not used when the Sofabaton app is opened after a power command.
+- Fixed: the name of the hub object follows a new name in the hub with `<hub>.refresh`.
+- The log says when a command was refused because the hub is not connected.
+- The address of the control panel (`.../ui/#/...`) can be used as server URL.
+- Fixed: favorites are no longer deleted when the server cannot read them from the hub.
+- Fixed: `<hub>.currentActivityId` is not confirmed before the running activity is known.
+- Fixed: `<hub>.allOff` also stops an activity that was starting or running before a start that the hub did not carry out.
+- Fixed: remote buttons are ignored while the hub is starting another activity, as documented.
+- Fixed: a server URL with a password is rejected and not written to the log.
+- Fixed: the message about the connected Sofabaton app appears once for each hub.
+- Fixed: new activity states are no longer shown as off before the running activity is known.
+- Fixed: an activity whose start was not answered in time can be switched off.
+- Fixed: the cyclic power refresh no longer resets a device that was just switched.
+- Fixed: a volume change within 3 s after `<hub>.remote.mute` is no longer ignored.
+- Fixed: an API token with characters that are not allowed is reported in the log, without showing it.
+- Fixed: all connection states below `<hub>.info` are reset when the server cannot be reached.
+- Fixed: objects of a hub that is removed while its data is loading are not created again.
+- Fixed: a value for `<hub>.currentActivityId` that is not a number no longer stops the running activity.
+- Fixed: quick changes of `<hub>.remote.volume` (slider) and repeated button presses are sent one after another.
+- A lost connection is noticed within about a minute, also when no command is sent; a connection attempt that is not answered is given up after 15 s.
+- "Test connection" reports when another web server answers.
+- Fixed: commands written shortly after each other are sent in this order. If the server does not answer a command, the ones waiting for it are dropped.
+- Fixed: `<hub>.refresh` lets the server read the hub again, so changes made in the Sofabaton app arrive.
+- Fixed: `<hub>.remote.volume` no longer presses mute when the mute was ended in another way.
+- Fixed: port 80 can be used in the server URL.
+- Fixed: a name that only changes its upper and lower case keeps its object ID.
+- Buttons are pressed by `true` only; writing `false` does nothing.
+- After a start without a connection the log shows a warning that the server cannot be reached.
+- Buttons in `<hub>.remote` and `<hub>.allOff` are only confirmed (ack) when something was sent.
+- When the instance stops, `info.connection` and the hubs are shown as not connected.
+- Fixed: the search for servers in the settings no longer stops the adapter when another program uses the mDNS port exclusively.
+- Fixed: activities deleted in the Sofabaton app also disappear from the list of `<hub>.currentActivityId`.
+- A failed synchronisation is repeated automatically, also when only some lists (commands, macros, favorites) could not be read.
+- A command that cannot be executed because the hub has not been loaded or the object no longer exists is reported in the log.
+- Documentation: one change of `<hub>.remote.volume` presses the button at most 20 times.
+- Documentation: Docker is installed with the official instructions; renaming in the Sofabaton app is explained.
+
 ### 0.2.10 (2026-12-23)
 
 - New: `<hub>.info.unreachable` shows that a hub or the server cannot be reached.

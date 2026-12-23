@@ -196,4 +196,17 @@ describe("tree", () => {
 			}
 		}
 	});
+
+	it("keeps the existing spelling when a name only changes its upper and lower case", () => {
+		const ids = buildHubTree(catalog()).objects.map(o => o.id);
+		const other = (id: string): string => {
+			const parts = id.split(".");
+			return parts.length > 2 ? [parts[0], parts[1], parts[2].toUpperCase(), ...parts.slice(3)].join(".") : id;
+		};
+		const existing = ids.map(id => (/\.(activities|devices)\./.test(id) ? other(id) : id));
+		expect(existing).to.not.deep.equal(ids);
+		expect(buildHubTree(catalog(), existing).objects.map(o => o.id)).to.deep.equal(existing);
+		// Both spellings exist: use the exact one.
+		expect(buildHubTree(catalog(), [...ids, ...existing]).objects.map(o => o.id)).to.deep.equal(ids);
+	});
 });

@@ -9,6 +9,11 @@ class MockServer {
 	constructor() {
 		this.data = {
 			hubs: ["aabbccddeeff"],
+			favorites: [],
+			/** Name entered in the server */
+			hubName: "Mock hub",
+			/** Name in the hub */
+			ownName: "Mock hub",
 			activities: [{ activity_id: 101, name: "TV", active: false }],
 			devices: [
 				{ device_id: 1, name: "Screen", brand: "LG", device_class: "tv", power_state: 1, idle_behavior: 1 },
@@ -17,6 +22,28 @@ class MockServer {
 		};
 		/** true: requests fail, but open event streams stay open without a close, like after a lost network */
 		this.silent = false;
+		/** Paths below the hub that answer with an error, e.g. "/devices" */
+		this.failing = [];
+		/** Milliseconds until a path below the hub answers, e.g. { "/devices": 2000 } */
+		this.delays = {};
+		/** Command paths below the hub that are executed, but answered with a timeout of the hub, e.g. "/send" */
+		this.timeouts = [];
+		/** Activity id and name, or null */
+		this.running = null;
+		/** Overrides fields of the hub status */
+		this.view = {};
+		this.requests = [];
+		/** Power states in the hub by device id; the device list shows them after a read with refresh=true */
+		this.hubPower = {};
+		/** Milliseconds until the hub confirms the start of an activity, null: never */
+		this.startTime = null;
+		/** Reading the hub again needs a token */
+		this.claimed = false;
+		/** Called when the hub is read again, can change `data` */
+		this.onRefresh = () => undefined;
+		/** Most POST requests that were open at the same time */
+		this.parallel = 0;
+		this.open = 0;
 		this.sent = [];
 		this.sockets = new Set();
 		this.streams = new Set();
@@ -30,8 +57,8 @@ class MockServer {
 		this.server.on("upgrade", (req, socket) => this.onUpgrade(req, socket));
 	}
 
-	async start() {
-		await new Promise(resolve => this.server.listen(0, "127.0.0.1", resolve));
+	async start(port = 0) {
+		await new Promise(resolve => this.server.listen(port, "127.0.0.1", resolve));
 		return `http://127.0.0.1:${this.server.address().port}`;
 	}
 
@@ -52,7 +79,8 @@ class MockServer {
 				mode: "control",
 				hub_version: "X1S",
 				catalog_ready: true,
-				running_activity: null,
+				running_activity: this.running,
+				...this.view,
 			},
 		};
 	}
@@ -63,7 +91,7 @@ class MockServer {
 			return { name: "mock", version: "0.3.0", api_version: "1", api_path: "/api/v1", instance_id: "mock" };
 		}
 		if (path === "/hubs") {
-			return hubs.map(id => ({ ...this.status(id), hub_name: "Mock", config: { name: "Mock hub" } }));
+			return hubs.map(id => ({ ...this.status(id), hub_name: "Mock", config: { name: this.data.hubName } }));
 		}
 		const match = /^\/hubs\/([^/]+)(\/.*)$/.exec(path);
 		if (!match) {
@@ -71,13 +99,20 @@ class MockServer {
 		}
 		const sub = match[2];
 		if (method === "POST") {
+			const id = Number(/^\/activities\/(\d+)\/start$/.exec(sub)?.[1]);
+			if (id && this.startTime !== null) {
+				setTimeout(() => this.onStarted?.(id), this.startTime);
+			}
 			return { accepted: true, mode: "control" };
+		}
+		if (this.failing.includes(sub)) {
+			return undefined;
 		}
 		if (sub === "/status") {
 			return this.status(match[1]);
 		}
 		if (sub === "/info") {
-			return { known: true, model: "X1S", name: "Mock hub", mac: null, firmware_version: 1 };
+			return { known: true, model: "X1S", name: this.data.ownName, mac: null, firmware_version: 1 };
 		}
 		if (sub === "/activities") {
 			return activities;
@@ -88,7 +123,10 @@ class MockServer {
 		if (/^\/devices\/\d+\/commands$/.test(sub)) {
 			return [{ command_id: 1, label: "Power" }];
 		}
-		if (/^\/activities\/\d+\/(macros|favorites)$/.test(sub)) {
+		if (/^\/activities\/\d+\/favorites$/.test(sub)) {
+			return this.data.favorites;
+		}
+		if (/^\/(activities\/\d+\/macros|entities\/\d+\/buttons)$/.test(sub)) {
 			return [];
 		}
 		return undefined;
@@ -102,13 +140,48 @@ class MockServer {
 				req.socket.destroy();
 				return;
 			}
-			const path = new URL(req.url, "http://localhost").pathname.replace(/^\/api\/v1/, "");
-			if (req.method === "POST") {
-				this.sent.push({ path, body: body ? JSON.parse(body) : null });
+			const url = new URL(req.url, "http://localhost");
+			if (url.searchParams.get("refresh") === "true") {
+				this.data.devices = this.data.devices.map(device => ({
+					...device,
+					power_state: this.hubPower[device.device_id] ?? device.power_state,
+				}));
+			}
+			const path = url.pathname.replace(/^\/api\/v1/, "");
+			const refresh = path.endsWith("/snapshot/refresh");
+			if (refresh && this.claimed) {
+				this.requests.push(path);
+				res.writeHead(401, { "content-type": "application/json" });
+				res.end(JSON.stringify({ type: "auth_required", title: "Sign in", status: 401 }));
+				return;
+			}
+			if (refresh) {
+				setTimeout(() => {
+					this.onRefresh();
+					const job = { job_id: "1", kind: "refresh", status: "done", error: null };
+					this.push({ type: "job_event", hub_id: path.split("/")[2], job });
+				}, 100);
+			} else if (req.method === "POST") {
+				this.parallel = Math.max(this.parallel, ++this.open);
+				res.on("close", () => this.open--);
+				this.sent.push({ path, body: body ? JSON.parse(body) : null, at: Date.now() });
+			}
+			if (req.method === "POST" && this.timeouts.includes(path.replace(/^\/hubs\/[^/]+/, ""))) {
+				this.requests.push(path);
+				res.writeHead(504, { "content-type": "application/json" });
+				res.end(JSON.stringify({ type: "hub_timeout", title: "Hub timeout", status: 504 }));
+				return;
 			}
 			const answer = this.reply(req.method, path);
-			res.writeHead(answer === undefined ? 404 : 200, { "content-type": "application/json" });
-			res.end(JSON.stringify(answer ?? { type: "not_found", title: "Not found", status: 404 }));
+			const text = JSON.stringify(answer ?? { type: "not_found", title: "Not found", status: 404 });
+			setTimeout(
+				() => {
+					res.writeHead(answer === undefined ? 404 : 200, { "content-type": "application/json" });
+					res.end(text);
+				},
+				this.delays[path.replace(/^\/hubs\/[^/]+/, "")] ?? 0,
+			);
+			this.requests.push(path);
 		});
 	}
 

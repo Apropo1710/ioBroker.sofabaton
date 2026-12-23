@@ -9,7 +9,7 @@
 	"reconnectInterval": "重连延迟",
 	"reconnectIntervalHelp": "连接断开后的首次延迟；逐次加倍，最长 5 分钟",
 	"powerPollInterval": "设备电源状态刷新",
-	"powerPollIntervalHelp": "集线器不会主动报告设备电源状态。每次活动切换后读取，并按此间隔额外读取（0 = 仅在变化后，最少 30 秒）",
+	"powerPollIntervalHelp": "集线器不会主动报告设备电源状态。每次活动切换和电源命令后读取，并按此间隔额外读取（0 = 仅在变化后，最少 30 秒）",
 	"volumeSteps": "每个音量步的按键次数",
-	"volumeStepsHelp": "每次触发 remote.volumeUp / volumeDown 时按下音量键的次数(以及 remote.volume 每变化 10 % 的次数)"
+	"volumeStepsHelp": "每次触发 remote.volumeUp / volumeDown 时按下音量键的次数(以及 remote.volume 每变化 10 % 的次数,每次变化最多 20 次)"
 }

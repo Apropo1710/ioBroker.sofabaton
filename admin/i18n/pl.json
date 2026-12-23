@@ -9,7 +9,7 @@
 	"reconnectInterval": "Opóźnienie ponownego połączenia",
 	"reconnectIntervalHelp": "Pierwsze opóźnienie po utracie połączenia; podwaja się do 5 minut",
 	"powerPollInterval": "Odświeżanie stanu zasilania urządzeń",
-	"powerPollIntervalHelp": "Hub sam nie zgłasza stanu zasilania. Jest odczytywany po każdej zmianie aktywności i dodatkowo w tym odstępie (0 = tylko po zmianach, minimum 30 s)",
+	"powerPollIntervalHelp": "Hub sam nie zgłasza stanu zasilania. Jest odczytywany po każdej zmianie aktywności, po poleceniu włączenia lub wyłączenia i dodatkowo w tym odstępie (0 = tylko po zmianach, minimum 30 s)",
 	"volumeSteps": "Naciśnięcia na krok głośności",
-	"volumeStepsHelp": "Liczba naciśnięć przycisku głośności na jedno wyzwolenie remote.volumeUp / volumeDown (i na każde 10 % zmiany remote.volume)"
+	"volumeStepsHelp": "Liczba naciśnięć przycisku głośności na jedno wyzwolenie remote.volumeUp / volumeDown (i na każde 10 % zmiany remote.volume, maksymalnie 20 na zmianę)"
 }

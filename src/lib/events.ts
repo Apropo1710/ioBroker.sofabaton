@@ -48,7 +48,15 @@ export interface DroppedMessage {
 	count: number;
 }
 
-export type StreamMessage = HelloMessage | HubEventMessage | ServerEventMessage | PressMessage | DroppedMessage;
+/** Progress of a longer operation of the server, for example reading the hub again. */
+export interface JobMessage {
+	type: "job_event";
+	hub_id: string;
+	job: { kind: string; status: string; error?: { title?: string } | null };
+}
+
+export type StreamMessage =
+	HelloMessage | HubEventMessage | ServerEventMessage | PressMessage | DroppedMessage | JobMessage;
 
 export interface EventStreamHandlers {
 	onOpen: () => void;
@@ -89,10 +97,14 @@ const defaultFactory: WebSocketFactory = (url, headers) => {
 	return new Ctor(url, { headers });
 };
 
+/** A connection attempt that is not answered within this time has failed. */
+export const OPEN_TIMEOUT_MS = 15000;
+
 /** Keeps one event stream open until stopped. */
 export class EventStream {
 	private socket: WebSocketLike | null = null;
 	private timer: unknown = null;
+	private openTimer: unknown = null;
 	private attempt = 0;
 	private running = false;
 	private generation = 0;
@@ -105,6 +117,7 @@ export class EventStream {
 	 * @param baseDelayMs - first reconnect delay
 	 * @param maxDelayMs - longest reconnect delay
 	 * @param factory - WebSocket factory (tests)
+	 * @param openTimeoutMs - longest time for one connection attempt
 	 */
 	public constructor(
 		private readonly url: string,
@@ -114,6 +127,7 @@ export class EventStream {
 		private readonly baseDelayMs = 5000,
 		private readonly maxDelayMs = 300000,
 		private readonly factory: WebSocketFactory = defaultFactory,
+		private readonly openTimeoutMs = OPEN_TIMEOUT_MS,
 	) {}
 
 	/** Open the stream and keep it open. */
@@ -130,6 +144,7 @@ export class EventStream {
 			this.timers.cancel(this.timer);
 			this.timer = null;
 		}
+		this.cancelOpenTimer();
 		const socket = this.socket;
 		this.socket = null;
 		if (socket) {
@@ -153,6 +168,7 @@ export class EventStream {
 			return;
 		}
 		this.generation++;
+		this.cancelOpenTimer();
 		this.socket = null;
 		try {
 			socket.close();
@@ -171,17 +187,40 @@ export class EventStream {
 		let socket: WebSocketLike;
 		try {
 			socket = this.factory(this.url, this.headers);
-		} catch (error) {
-			this.handlers.onError(`cannot open ${this.url}: ${(error as Error).message}`);
+		} catch {
+			// The message of the error may contain the token, so it is not passed on.
+			this.handlers.onClose("the connection cannot be opened, check the server URL and the API token");
 			this.scheduleReconnect();
 			return;
 		}
 		this.socket = socket;
 		let opened = false;
+		const ended = (reason: string): void => {
+			if (generation !== this.generation) {
+				return;
+			}
+			// Ignore further events of this socket, so only one reconnect is scheduled.
+			this.generation++;
+			this.cancelOpenTimer();
+			this.socket = null;
+			this.handlers.onClose(reason);
+			this.scheduleReconnect();
+		};
+		// A host that accepts the connection but never answers would block the reconnect for minutes.
+		this.openTimer = this.timers.schedule(() => {
+			this.openTimer = null;
+			ended("no answer");
+			try {
+				socket.close();
+			} catch {
+				// ignore
+			}
+		}, this.openTimeoutMs);
 		socket.onopen = () => {
 			if (generation !== this.generation) {
 				return;
 			}
+			this.cancelOpenTimer();
 			opened = true;
 			this.attempt = 0;
 			this.handlers.onOpen();
@@ -199,23 +238,35 @@ export class EventStream {
 				return;
 			}
 			if (message && typeof message === "object" && "type" in message) {
-				this.handlers.onMessage(message as StreamMessage);
+				try {
+					this.handlers.onMessage(message as StreamMessage);
+				} catch (error) {
+					// An event of another server version must not end the process.
+					this.handlers.onError(`ignored an unexpected event: ${(error as Error).message}`);
+				}
 			}
 		};
 		socket.onerror = () => {
-			// onclose follows; nothing to do here
+			// Node.js 22 fires no close event when the connection attempt fails, newer versions fire both.
+			// After the connection was open, onclose always follows and knows the reason.
+			if (!opened) {
+				ended("connection failed");
+			}
 		};
 		socket.onclose = event => {
-			if (generation !== this.generation) {
-				return;
-			}
-			this.socket = null;
-			const reason = opened
-				? `closed (${event?.code ?? "?"}${event?.reason ? ` ${event.reason}` : ""})`
-				: "connection failed";
-			this.handlers.onClose(reason);
-			this.scheduleReconnect();
+			ended(
+				opened
+					? `closed (${event?.code ?? "?"}${event?.reason ? ` ${event.reason}` : ""})`
+					: "connection failed",
+			);
 		};
+	}
+
+	private cancelOpenTimer(): void {
+		if (this.openTimer) {
+			this.timers.cancel(this.openTimer);
+			this.openTimer = null;
+		}
 	}
 
 	private scheduleReconnect(): void {

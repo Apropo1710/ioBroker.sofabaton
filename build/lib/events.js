@@ -19,6 +19,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var events_exports = {};
 __export(events_exports, {
   EventStream: () => EventStream,
+  OPEN_TIMEOUT_MS: () => OPEN_TIMEOUT_MS,
   backoffDelay: () => backoffDelay
 });
 module.exports = __toCommonJS(events_exports);
@@ -30,6 +31,7 @@ const defaultFactory = (url, headers) => {
   const Ctor = globalThis.WebSocket;
   return new Ctor(url, { headers });
 };
+const OPEN_TIMEOUT_MS = 15e3;
 class EventStream {
   /**
    * @param url - ws(s)://.../api/v1/events
@@ -39,8 +41,9 @@ class EventStream {
    * @param baseDelayMs - first reconnect delay
    * @param maxDelayMs - longest reconnect delay
    * @param factory - WebSocket factory (tests)
+   * @param openTimeoutMs - longest time for one connection attempt
    */
-  constructor(url, headers, handlers, timers, baseDelayMs = 5e3, maxDelayMs = 3e5, factory = defaultFactory) {
+  constructor(url, headers, handlers, timers, baseDelayMs = 5e3, maxDelayMs = 3e5, factory = defaultFactory, openTimeoutMs = OPEN_TIMEOUT_MS) {
     this.url = url;
     this.headers = headers;
     this.handlers = handlers;
@@ -48,9 +51,11 @@ class EventStream {
     this.baseDelayMs = baseDelayMs;
     this.maxDelayMs = maxDelayMs;
     this.factory = factory;
+    this.openTimeoutMs = openTimeoutMs;
   }
   socket = null;
   timer = null;
+  openTimer = null;
   attempt = 0;
   running = false;
   generation = 0;
@@ -67,6 +72,7 @@ class EventStream {
       this.timers.cancel(this.timer);
       this.timer = null;
     }
+    this.cancelOpenTimer();
     const socket = this.socket;
     this.socket = null;
     if (socket) {
@@ -88,6 +94,7 @@ class EventStream {
       return;
     }
     this.generation++;
+    this.cancelOpenTimer();
     this.socket = null;
     try {
       socket.close();
@@ -104,17 +111,36 @@ class EventStream {
     let socket;
     try {
       socket = this.factory(this.url, this.headers);
-    } catch (error) {
-      this.handlers.onError(`cannot open ${this.url}: ${error.message}`);
+    } catch {
+      this.handlers.onClose("the connection cannot be opened, check the server URL and the API token");
       this.scheduleReconnect();
       return;
     }
     this.socket = socket;
     let opened = false;
+    const ended = (reason) => {
+      if (generation !== this.generation) {
+        return;
+      }
+      this.generation++;
+      this.cancelOpenTimer();
+      this.socket = null;
+      this.handlers.onClose(reason);
+      this.scheduleReconnect();
+    };
+    this.openTimer = this.timers.schedule(() => {
+      this.openTimer = null;
+      ended("no answer");
+      try {
+        socket.close();
+      } catch {
+      }
+    }, this.openTimeoutMs);
     socket.onopen = () => {
       if (generation !== this.generation) {
         return;
       }
+      this.cancelOpenTimer();
       opened = true;
       this.attempt = 0;
       this.handlers.onOpen();
@@ -132,21 +158,30 @@ class EventStream {
         return;
       }
       if (message && typeof message === "object" && "type" in message) {
-        this.handlers.onMessage(message);
+        try {
+          this.handlers.onMessage(message);
+        } catch (error) {
+          this.handlers.onError(`ignored an unexpected event: ${error.message}`);
+        }
       }
     };
     socket.onerror = () => {
+      if (!opened) {
+        ended("connection failed");
+      }
     };
     socket.onclose = (event) => {
       var _a;
-      if (generation !== this.generation) {
-        return;
-      }
-      this.socket = null;
-      const reason = opened ? `closed (${(_a = event == null ? void 0 : event.code) != null ? _a : "?"}${(event == null ? void 0 : event.reason) ? ` ${event.reason}` : ""})` : "connection failed";
-      this.handlers.onClose(reason);
-      this.scheduleReconnect();
+      ended(
+        opened ? `closed (${(_a = event == null ? void 0 : event.code) != null ? _a : "?"}${(event == null ? void 0 : event.reason) ? ` ${event.reason}` : ""})` : "connection failed"
+      );
     };
+  }
+  cancelOpenTimer() {
+    if (this.openTimer) {
+      this.timers.cancel(this.openTimer);
+      this.openTimer = null;
+    }
   }
   scheduleReconnect() {
     if (!this.running || this.timer) {
@@ -162,6 +197,7 @@ class EventStream {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   EventStream,
+  OPEN_TIMEOUT_MS,
   backoffDelay
 });
 //# sourceMappingURL=events.js.map

@@ -36,11 +36,17 @@ function urlFromRecord(record) {
   }
   return `http://${host}:${record.port}`;
 }
-function discoverServers(timers, timeoutMs = 4e3) {
+function discoverServers(timers, signal, timeoutMs = 4e3, port = 5353) {
   return new Promise((resolve) => {
     const found = /* @__PURE__ */ new Map();
     let bonjour = null;
+    let done = false;
     const finish = () => {
+      if (done) {
+        return;
+      }
+      done = true;
+      signal.removeEventListener("abort", finish);
       try {
         bonjour == null ? void 0 : bonjour.destroy();
       } catch {
@@ -48,7 +54,8 @@ function discoverServers(timers, timeoutMs = 4e3) {
       resolve([...found.values()]);
     };
     try {
-      bonjour = new import_bonjour_service.Bonjour();
+      bonjour = new import_bonjour_service.Bonjour({ port }, finish);
+      bonjour.server.mdns.on("error", finish);
       const browser = bonjour.find({ type: "sofabaton-x", protocol: "tcp" });
       browser.on("up", (service) => {
         var _a;
@@ -62,18 +69,17 @@ function discoverServers(timers, timeoutMs = 4e3) {
         if (!url) {
           return;
         }
-        const hubs = Number(txt.hubs);
         found.set(url, {
           name: service.name,
           url,
-          version: typeof txt.version === "string" ? txt.version : "",
-          hubs: Number.isFinite(hubs) ? hubs : null
+          version: typeof txt.version === "string" ? txt.version : ""
         });
       });
     } catch {
       finish();
       return;
     }
+    signal.addEventListener("abort", finish);
     timers.schedule(finish, timeoutMs);
   });
 }

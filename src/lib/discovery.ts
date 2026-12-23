@@ -3,13 +3,13 @@
  */
 
 import { Bonjour } from "bonjour-service";
+import type { EventEmitter } from "node:events";
 import type { Timers } from "./timers";
 
 export interface FoundServer {
 	name: string;
 	url: string;
 	version: string;
-	hubs: number | null;
 }
 
 /**
@@ -44,13 +44,26 @@ export function urlFromRecord(record: {
  * Browse for servers for `timeoutMs` and return what answered.
  *
  * @param timers - timer functions
+ * @param signal - ends the search early and closes the socket (adapter stops)
  * @param timeoutMs - how long to listen
+ * @param port - mDNS port (tests)
  */
-export function discoverServers(timers: Timers, timeoutMs = 4000): Promise<FoundServer[]> {
+export function discoverServers(
+	timers: Timers,
+	signal: AbortSignal,
+	timeoutMs = 4000,
+	port = 5353,
+): Promise<FoundServer[]> {
 	return new Promise(resolve => {
 		const found = new Map<string, FoundServer>();
 		let bonjour: Bonjour | null = null;
+		let done = false;
 		const finish = (): void => {
+			if (done) {
+				return;
+			}
+			done = true;
+			signal.removeEventListener("abort", finish);
 			try {
 				bonjour?.destroy();
 			} catch {
@@ -59,7 +72,10 @@ export function discoverServers(timers: Timers, timeoutMs = 4000): Promise<Found
 			resolve([...found.values()]);
 		};
 		try {
-			bonjour = new Bonjour();
+			bonjour = new Bonjour({ port }, finish);
+			// The socket is bound asynchronously. bonjour-service does not handle a failure (port used
+			// exclusively by another program), and an unhandled "error" event would end the process.
+			(bonjour as unknown as { server: { mdns: EventEmitter } }).server.mdns.on("error", finish);
 			const browser = bonjour.find({ type: "sofabaton-x", protocol: "tcp" });
 			browser.on("up", service => {
 				const txt = (service.txt ?? {}) as Record<string, unknown>;
@@ -72,18 +88,17 @@ export function discoverServers(timers: Timers, timeoutMs = 4000): Promise<Found
 				if (!url) {
 					return;
 				}
-				const hubs = Number(txt.hubs);
 				found.set(url, {
 					name: service.name,
 					url,
 					version: typeof txt.version === "string" ? txt.version : "",
-					hubs: Number.isFinite(hubs) ? hubs : null,
 				});
 			});
 		} catch {
 			finish();
 			return;
 		}
+		signal.addEventListener("abort", finish);
 		timers.schedule(finish, timeoutMs);
 	});
 }

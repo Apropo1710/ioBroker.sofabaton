@@ -995,7 +995,7 @@ export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
 		state(`${h}.currentActivity`, { name: T.currentActivity, type: "string", role: "text" }),
 		state(
 			`${h}.currentActivityId`,
-			{ name: T.currentActivityId, type: "number", role: "level", write: true, def: 0 },
+			{ name: T.currentActivityId, type: "number", role: "level", write: true },
 			{},
 			{ kind: "currentActivityId", hubId },
 		),
@@ -1021,13 +1021,24 @@ export function buildHubBase(hubId: string, hubName: string): ObjectSpec[] {
  * The complete desired tree of a hub.
  *
  * @param catalog - what was read from the server
+ * @param existing - relative ids that exist already. A name that only changed its upper and lower case
+ * keeps the existing id, because ids must not differ in case only.
  */
-export function buildHubTree(catalog: HubCatalog): HubTree {
+export function buildHubTree(catalog: HubCatalog, existing: string[] = []): HubTree {
+	const existingIds = new Set(existing);
+	const spelling = new Map(existing.map(id => [id.toLowerCase(), id]));
+	const idBelow = (parent: string, segment: string | undefined): string => {
+		const id = `${parent}.${segment}`;
+		const other = existingIds.has(id) ? undefined : spelling.get(id.toLowerCase());
+		return other ? `${parent}${other.substring(parent.length)}` : id;
+	};
+
 	const { hubId } = catalog;
 	const h = hubSegment(hubId);
 	const objects = buildHubBase(hubId, catalog.hubName);
 	const completePrefixes: string[] = [];
 	const unknownPrefixes: string[] = [];
+	const commandsKnown = !!catalog.devices && catalog.devices.every(device => catalog.commands.get(device.device_id));
 
 	if (catalog.activities) {
 		completePrefixes.push(`${h}.activities`);
@@ -1038,13 +1049,13 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 			"activity_",
 		);
 		for (const activity of catalog.activities) {
-			const a = `${h}.activities.${keys.get(activity)}`;
+			const a = idBelow(`${h}.activities`, keys.get(activity));
 			const id = activity.activity_id;
 			objects.push(channel(a, activity.name, { activityId: id }));
 			objects.push(
 				state(
 					`${a}.active`,
-					{ name: T.active, type: "boolean", role: "switch", write: true, def: false },
+					{ name: T.active, type: "boolean", role: "switch", write: true },
 					{ activityId: id },
 					{ kind: "activity", hubId, activityId: id },
 				),
@@ -1079,7 +1090,7 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 				for (const macro of macros) {
 					objects.push(
 						button(
-							`${a}.macros.${mk.get(macro)}`,
+							idBelow(`${a}.macros`, mk.get(macro)),
 							macro.label || `Macro ${macro.command_id}`,
 							{ entityId: id, commandId: macro.command_id },
 							{ kind: "send", hubId, entityId: id, commandId: macro.command_id },
@@ -1088,7 +1099,8 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 				}
 			}
 			if (favorites) {
-				completePrefixes.push(`${a}.favorites`);
+				// The server leaves out favorites whose command it does not know.
+				(commandsKnown ? completePrefixes : unknownPrefixes).push(`${a}.favorites`);
 				objects.push(channel(`${a}.favorites`, T.favorites));
 				const fk = uniqueSegments(
 					favorites,
@@ -1099,7 +1111,7 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 				for (const favorite of favorites) {
 					objects.push(
 						button(
-							`${a}.favorites.${fk.get(favorite)}`,
+							idBelow(`${a}.favorites`, fk.get(favorite)),
 							favorite.label || `Favorite ${favorite.command_id}`,
 							{ entityId: favorite.device_id, commandId: favorite.command_id },
 							{ kind: "send", hubId, entityId: favorite.device_id, commandId: favorite.command_id },
@@ -1119,7 +1131,7 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 			"device_",
 		);
 		for (const device of catalog.devices) {
-			const d = `${h}.devices.${keys.get(device)}`;
+			const d = idBelow(`${h}.devices`, keys.get(device));
 			const id = device.device_id;
 			const controllable = hasPowerControl(device);
 			objects.push(
@@ -1158,7 +1170,7 @@ export function buildHubTree(catalog: HubCatalog): HubTree {
 				for (const command of commands) {
 					objects.push(
 						button(
-							`${d}.commands.${ck.get(command)}`,
+							idBelow(`${d}.commands`, ck.get(command)),
 							command.label || `Command ${command.command_id}`,
 							{ entityId: id, commandId: command.command_id },
 							{ kind: "send", hubId, entityId: id, commandId: command.command_id },

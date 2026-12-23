@@ -54,12 +54,7 @@ services:
 
 ### Linux oder Raspberry Pi mit Docker
 
-1. Docker installieren (entfällt, wenn schon vorhanden). Auf Debian, Ubuntu und Raspberry Pi OS erledigt das offizielle Skript alles, auch das Compose-Plugin:
-
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   sudo usermod -aG docker $USER   # danach einmal ab- und wieder anmelden
-   ```
+1. Docker mit dem Compose-Plugin installieren (entfällt, wenn schon vorhanden). Die offizielle Anleitung für dein System: [Docker Engine installieren](https://docs.docker.com/engine/install/) (Englisch). Für Raspberry Pi OS (64 Bit) gilt die Anleitung für Debian. Damit die Befehle unten als normaler Benutzer laufen, siehe auch [Schritte nach der Installation](https://docs.docker.com/engine/install/linux-postinstall/).
 
 2. Ordner anlegen und die Compose-Datei von oben darin als `docker-compose.yml` speichern:
 
@@ -97,11 +92,12 @@ Updates: Der Container Manager zeigt beim Image „Update verfügbar“. Image a
 
 Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nach „Sofabaton“ suchen). Solange er nur im Beta-Repository („latest“) geführt wird, vorher in den Admin-Systemeinstellungen das Repository auf „latest“ umstellen. Voraussetzung: Node.js ≥ 22, js-controller ≥ 6.0.11, Admin ≥ 7.6.20. Instanz anlegen, Server-URL eintragen und „Verbindung testen“.
 
-- **Server-URL:** z. B. `http://192.168.1.10:8480`. Per mDNS gefundene Server stehen in der Auswahlliste.
-- **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token.
+- **Server-URL:** z. B. `http://192.168.1.10:8480`. Ohne Port und Pfad gilt bei `http://` 8480, bei `https://` 443. Per mDNS gefundene Server stehen in der Auswahlliste.
+- **API-Token:** nur nötig, wenn im Server unter Server settings → Access ein Zugang eingerichtet ist. Steuerbefehle brauchen keinen Token, `<hub>.refresh` schon.
 - **Verbindung testen:** zeigt Serverversion und registrierte Hubs.
+- **Wartezeit vor Neuverbindung:** erste Wartezeit nach einem Verbindungsabbruch, verdoppelt sich bis auf 5 Minuten (1 bis 300 s).
 - **Gerätezustand abfragen:** Der Hub meldet Ein/Aus nicht von selbst. Der Zustand wird nach jedem Aktivitätswechsel, nach jedem Ein/Aus-Befehl und zusätzlich in diesem Abstand gelesen (0 = nur nach Änderungen, sonst 30 bis 3600 s).
-- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (1 bis 10, Standard 3), auch je 10 % Änderung von `remote.volume`.
+- **Tastendrücke pro Lautstärkeschritt:** So oft wird Lauter bzw. Leiser je Auslösung gedrückt (1 bis 10, Standard 3), auch je 10 % Änderung von `remote.volume`. Eine Änderung von `remote.volume` löst höchstens 20 Tastendrücke aus.
 
 ## Datenpunkte (Auszug)
 
@@ -114,9 +110,9 @@ Den Adapter in der Adapterliste von ioBroker Admin installieren (Adapter → nac
 - `<hub>.devices.<Gerät>.commands.*` – alle Befehle als Knöpfe
 - `<hub>.currentActivity` / `currentActivityId` – laufende Aktivität; eine ID schreiben startet sie, 0 schaltet aus
 - `<hub>.remote.*` – Fernbedienungstasten für die laufende Aktivität (Lauter, Leiser, Kanal, Steuerkreuz, OK, Zurück, Home, Menü, Wiedergabe, Farbtasten); der Hub schickt sie an das Gerät, das die Aktivität dafür vorsieht
-- `<hub>.remote.volume` – relative Lautstärke: höherer Wert = lauter, niedrigerer = leiser, danach wieder 50; 0 = stumm
+- `<hub>.remote.volume` – relative Lautstärke: höher als 50 = lauter, niedriger = leiser; Werte innerhalb von 1 s (Schieberegler) zählen als eine Bewegung, danach wieder 50; 0 = stumm (eine 0 innerhalb von 3 s nach `remote.mute` wird ignoriert, weil der iot-Adapter beides schreibt)
 - `<hub>.allOff`, `<hub>.findRemote`, `<hub>.refresh` – Knöpfe
-- `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten)
+- `<hub>.lastPress.*` – letzter Tastendruck einer **Wifi Command**-Taste (im Server unter „Wifi Commands“ einrichten und nach jeder Änderung neu mit dem Hub synchronisieren)
 - `<hub>.info.mode` – `control` (Steuern möglich), `observe` (Sofabaton-App verbunden, nur Lesen), `disconnected`
 - `<hub>.info.connected` / `<hub>.info.unreachable` – Hub erreichbar bzw. nicht erreichbar
 
@@ -124,6 +120,11 @@ Die vollständige Liste steht in der [englischen README](../../README.md#objects
 
 ## Wichtig
 
+- Die IDs von Aktivitäten, Geräten und Befehlen entstehen aus ihren Namen. Benennst du etwas in der Sofabaton-App um (mehr als Groß- und Kleinschreibung), bekommt es einen neuen Datenpunkt und der alte wird entfernt. Einstellungen am alten Datenpunkt (z. B. ein Alexa-Name) musst du dann neu vornehmen und Skripte anpassen. Haben zwei Aktivitäten, Geräte oder Befehle denselben Namen, bekommen beide ihre Nummer angehängt. Bleibt später nur einer davon übrig, fällt die Nummer wieder weg.
+- Der Hub meldet eine Aktivität erst als laufend, wenn sie fertig gestartet ist. Fernbedienungstasten (`remote.*`), die vorher gedrückt werden, ignoriert der Adapter (höchstens 60 s lang, falls der Hub den Start nie meldet).
+- Solange der Hub nicht erreichbar ist oder noch eingelesen wird, behalten die Aktivitäts-Datenpunkte ihren letzten Wert.
+- Befehle werden nacheinander gesendet. Muss einer länger als 30 s warten oder bleibt der Befehl davor ohne Antwort, wird er mit einer Warnung im Log verworfen.
+- Der Server merkt sich die Listen aus dem Hub und erfährt nicht von jeder Änderung in der Sofabaton-App. Nach Änderungen die App schließen und `<hub>.refresh` auf `true` setzen (oder „Refresh all“ in der Weboberfläche des Servers). Der Server liest dann den ganzen Hub neu, das kann einige Minuten dauern.
 - In der Sofabaton-App gelöschte Geräte, Aktivitäten und Befehle entfernt der Adapter auch in ioBroker. Datenpunkte mit benutzerdefinierten Einstellungen (z. B. Aufzeichnung mit history oder sql) löscht er nie: Er schreibt eine Warnung ins Log, und du entscheidest selbst. Meldet der Server gar keinen Hub, wird nichts gelöscht.
 - Namen, die du festen Datenpunkten gibst, bleiben erhalten. Nur Namen, die aus dem Hub kommen, folgen dem Hub.
 - Der Hub erlaubt nur eine Verbindung. Solange die Sofabaton-App über den Server verbunden ist, kann ioBroker nur lesen. App schließen, dann geht Steuern wieder.
@@ -142,7 +143,7 @@ Sinnvolle Datenpunkte:
 - `<hub>.activities.<Name>.start`: startet eine Aktivität. Als Szene hinzufügen (Typ „Szene (Knopf)“; der iot-Adapter bietet Szenen nur für Datenpunkte mit der Rolle „button“ an): Alexa bestätigt mit einem kurzen Ton, und „Alexa, Fernsehen an“ startet die Aktivität. Eine Sofabaton-Aktivität hat kein eigenes „Aus“: Man beendet sie durch Start einer anderen Aktivität oder mit `<hub>.allOff`.
 - `<hub>.allOff`: beendet die laufende Aktivität. Ebenfalls als Szene hinzufügen (z. B. „Alles aus“).
 - `<hub>.devices.<Name>.power`: schaltet ein Gerät ein oder aus (nur Geräte mit Ein/Aus-Verhalten). Heißt ein Gerät wie eine Aktivität, vergib verschiedene Smart-Namen, sonst fasst der iot-Adapter beide zu einem Alexa-Gerät zusammen.
-- `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Adapter-Einstellung „Tastendrücke pro Lautstärkeschritt“, 1 bis 10, Standard 3: im Admin unter „Instanzen“ beim Schraubenschlüssel von `sofabaton.0` ändern; höher stellen, wenn eine Szene die Lautstärke zu wenig ändert). Alexa findet Szenen nicht über „Alexa, suche Geräte“, Öffne in der Alexa-App den Reiter „Geräte“, scrolle ganz nach unten, tippe auf „Alle Szenen anzeigen“ und starte dort die Suche (die Menüs ändern sich gelegentlich). Gibt es eine Szene doppelt, zuerst die alten löschen. Alexa startet eine Szene mit „Alexa, <Szenenname> an“; für einen eigenen Satz nimmst du eine Routine wie oben beschrieben.
+- `<hub>.remote.volumeUp`, `<hub>.remote.volumeDown` und `<hub>.remote.mute`: als Szenen hinzufügen. Alexa behält Sätze wie „Fernseher lauter“ für das Echo selbst, auch mit Gerätenamen. Deshalb in der Alexa-App je eine Routine anlegen: „Wenn ich sage: Ton lauter“ → Szene aktivieren. Die Tasten wirken auf die laufende Aktivität. Lauter und Leiser drücken die Taste je Auslösung mehrmals (Adapter-Einstellung „Tastendrücke pro Lautstärkeschritt“, 1 bis 10, Standard 3: im Admin unter „Instanzen“ beim Schraubenschlüssel von `sofabaton.0` ändern; höher stellen, wenn eine Szene die Lautstärke zu wenig ändert). Alexa findet Szenen nicht über „Alexa, suche Geräte“. Öffne in der Alexa-App den Reiter „Geräte“, scrolle ganz nach unten, tippe auf „Alle Szenen anzeigen“ und starte dort die Suche (die Menüs ändern sich gelegentlich). Gibt es eine Szene doppelt, zuerst die alten löschen. Alexa startet eine Szene mit „Alexa, <Szenenname> an“; für einen eigenen Satz nimmst du eine Routine wie oben beschrieben.
 
 Der iot-Adapter schreibt die Smart-Namen in den Datenpunkt, dieser Adapter ändert sie nie.
 

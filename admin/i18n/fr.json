@@ -9,7 +9,7 @@
 	"reconnectInterval": "Délai de reconnexion",
 	"reconnectIntervalHelp": "Premier délai après une perte de connexion ; double jusqu'à 5 minutes",
 	"powerPollInterval": "Actualisation de l'état marche/arrêt",
-	"powerPollIntervalHelp": "Le hub ne signale pas lui-même l'état marche/arrêt. Il est lu après chaque changement d'activité et en plus à cet intervalle (0 = seulement après changement, minimum 30 s)",
+	"powerPollIntervalHelp": "Le hub ne signale pas lui-même l'état marche/arrêt. Il est lu après chaque changement d'activité, après une commande marche/arrêt et en plus à cet intervalle (0 = seulement après changement, minimum 30 s)",
 	"volumeSteps": "Appuis par pas de volume",
-	"volumeStepsHelp": "Appuis sur la touche de volume par déclenchement de remote.volumeUp / volumeDown (et par variation de 10 % de remote.volume)"
+	"volumeStepsHelp": "Appuis sur la touche de volume par déclenchement de remote.volumeUp / volumeDown (et par variation de 10 % de remote.volume, 20 au maximum par changement)"
 }

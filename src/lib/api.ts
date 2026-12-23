@@ -32,6 +32,11 @@ export class ApiError extends Error {
 		this.problem = problem;
 	}
 
+	/** The request was sent, but there was no answer at all. */
+	public get unanswered(): boolean {
+		return this.status === 0 && this.type !== "invalid_token";
+	}
+
 	/** The problem type, for example `send_refused` or `hub_not_connected`. */
 	public get type(): string {
 		return this.problem?.type ?? (this.status === 0 ? "network_error" : `http_${this.status}`);
@@ -142,9 +147,15 @@ export function hasPowerControl(device: Pick<Device, "idle_behavior">): boolean 
 	return mode === null || mode === undefined || mode === 1 || mode === 2 || mode === 3;
 }
 
+/** @param url - URL without an explicit port */
+function defaultPort(url: URL): number {
+	return url.protocol === "https:" ? 443 : 80;
+}
+
 /**
  * Normalise a user supplied server URL: add http://, drop a trailing slash
- * and a trailing /api/v1 so the stored value is the server base URL.
+ * and a trailing /api/v1 or /ui (control panel) so the stored value is the server base URL. Without a port and
+ * path, http:// uses the server's default port 8480. The result can be passed in again.
  *
  * @param input - URL as typed by the user
  */
@@ -153,16 +164,25 @@ export function normalizeBaseUrl(input: string): string {
 	if (!url) {
 		return "";
 	}
+	if (url.includes("@")) {
+		throw new Error("a user name and password in the server URL are not supported");
+	}
 	if (!/^https?:\/\//i.test(url)) {
+		if (/^https?:|:\/\//i.test(url)) {
+			throw new Error("the server URL has to start with http:// or https://");
+		}
 		url = `http://${url}`;
 	}
-	url = url.replace(/\/+$/, "");
-	url = url.replace(/\/api\/v1$/i, "");
+	// The control panel adds its current page: /ui/#/...
+	url = url.replace(/[?#].*$/, "").replace(/^(https?:\/\/[^/]+.*?)((\/+(api\/v1|ui))*\/*)$/i, "$1");
 	const parsed = new URL(url);
-	if (!parsed.port && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
+	// URL drops the default port, so look for a port in the text.
+	const hasPort = /^https?:\/\/[^/]*:\d+(?=\/|$)/i.test(url);
+	if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
 		parsed.port = "8480";
 	}
-	return parsed.toString().replace(/\/+$/, "");
+	const result = parsed.toString().replace(/\/+$/, "");
+	return hasPort && !parsed.port ? result.replace(/^(https?:\/\/[^/]+)/, `$1:${defaultPort(parsed)}`) : result;
 }
 
 /**
@@ -213,6 +233,14 @@ export class SofabatonApi {
 		if (body !== undefined) {
 			headers["content-type"] = "application/json";
 		}
+		if (/[^\x20-\x7e]/.test(this.token)) {
+			// fetch would fail with a message that contains the token.
+			throw new ApiError("The API token contains characters that are not allowed", 0, {
+				type: "invalid_token",
+				title: "Invalid token",
+				status: 0,
+			});
+		}
 		let response: Response;
 		let text: string;
 		try {
@@ -224,7 +252,14 @@ export class SofabatonApi {
 			});
 			text = await response.text();
 		} catch (error) {
-			throw new ApiError(`${method} ${path} failed: ${(error as Error).message}`, 0, null);
+			// After a timeout it is unknown whether the server has executed the request.
+			const timeout = (error as Error).name === "TimeoutError";
+			const code = ((error as Error).cause as { code?: string } | undefined)?.code;
+			throw new ApiError(
+				`${method} ${path} failed: ${(error as Error).message}${code ? ` (${code})` : ""}`,
+				0,
+				timeout ? { type: "timeout", title: "No answer", status: 0 } : null,
+			);
 		}
 		let parsed: unknown = null;
 		if (text) {
@@ -236,7 +271,9 @@ export class SofabatonApi {
 		}
 		if (!response.ok) {
 			const problem = parsed && typeof parsed === "object" && "type" in parsed ? (parsed as Problem) : null;
-			const detail = problem ? `${problem.type}${problem.detail ? `: ${problem.detail}` : ""}` : text;
+			const detail = problem
+				? `${problem.type}${problem.detail ? `: ${problem.detail}` : ""}`
+				: text.slice(0, 100);
 			throw new ApiError(`${method} ${path} -> ${response.status} ${detail}`.trim(), response.status, problem);
 		}
 		return parsed as T;
@@ -247,8 +284,12 @@ export class SofabatonApi {
 	}
 
 	/** GET /server */
-	public getServer(): Promise<ServerInfo> {
-		return this.request("GET", "/server");
+	public async getServer(): Promise<ServerInfo> {
+		const server = await this.request<ServerInfo | null>("GET", "/server");
+		if (typeof server?.api_version !== "string") {
+			throw new ApiError(`No Sofabaton X Server at ${this.baseUrl}`, 200, null);
+		}
+		return server;
 	}
 
 	/** GET /hubs: registered hubs */
@@ -299,6 +340,14 @@ export class SofabatonApi {
 	 * @param hubId - hub
 	 * @param activityId - activity
 	 */
+	public listButtons(hubId: string, activityId: number): Promise<unknown[]> {
+		return this.request("GET", this.hub(hubId, `/entities/${activityId}/buttons`));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param activityId - activity
+	 */
 	public listFavorites(hubId: string, activityId: number): Promise<Favorite[]> {
 		return this.request("GET", this.hub(hubId, `/activities/${activityId}/favorites`));
 	}
@@ -328,6 +377,16 @@ export class SofabatonApi {
 	 */
 	public send(hubId: string, entityId: number, commandId: number): Promise<Accepted> {
 		return this.request("POST", this.hub(hubId, "/send"), { entity_id: entityId, command_id: commandId });
+	}
+
+	/**
+	 * Let the server read the complete configuration from the hub again. Runs as a job that takes up to
+	 * some minutes. Needs a token when the access to the server is protected.
+	 *
+	 * @param hubId - hub
+	 */
+	public async refreshSnapshot(hubId: string): Promise<void> {
+		await this.request("POST", this.hub(hubId, "/snapshot/refresh"), {});
 	}
 
 	/** @param hubId - hub */

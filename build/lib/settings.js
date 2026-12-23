@@ -19,12 +19,23 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var settings_exports = {};
 __export(settings_exports, {
   boundedNumber: () => boundedNumber,
-  powerPollSeconds: () => powerPollSeconds
+  powerPollSeconds: () => powerPollSeconds,
+  writtenBoolean: () => writtenBoolean,
+  writtenNumber: () => writtenNumber
 });
 module.exports = __toCommonJS(settings_exports);
 function boundedNumber(value, fallback, min, max) {
   const number = value === "" || value === null || value === void 0 ? NaN : Number(value);
   return Math.min(max, Math.max(min, Number.isFinite(number) ? number : fallback));
+}
+function writtenNumber(value) {
+  if (typeof value === "string" && value.trim()) {
+    return Number(value);
+  }
+  return typeof value === "number" ? value : NaN;
+}
+function writtenBoolean(value) {
+  return typeof value === "string" ? !["", "0", "false", "off"].includes(value.trim().toLowerCase()) : !!value;
 }
 function powerPollSeconds(value) {
   const seconds = boundedNumber(value, 300, 0, 3600);
@@ -33,6 +44,8 @@ function powerPollSeconds(value) {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   boundedNumber,
-  powerPollSeconds
+  powerPollSeconds,
+  writtenBoolean,
+  writtenNumber
 });
 //# sourceMappingURL=settings.js.map

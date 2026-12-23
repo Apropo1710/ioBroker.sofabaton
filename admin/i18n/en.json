@@ -9,7 +9,7 @@
 	"reconnectInterval": "Reconnect delay",
 	"reconnectIntervalHelp": "First delay after a lost connection; doubles up to 5 minutes",
 	"powerPollInterval": "Device power refresh",
-	"powerPollIntervalHelp": "The hub does not report device power by itself. It is read after every activity change and additionally at this interval (0 = only after changes, minimum 30 s)",
+	"powerPollIntervalHelp": "The hub does not report device power by itself. It is read after every activity change, after a power command and additionally at this interval (0 = only after changes, minimum 30 s)",
 	"volumeSteps": "Presses per volume step",
-	"volumeStepsHelp": "Volume button presses per trigger of remote.volumeUp / volumeDown (and per 10 % change of remote.volume)"
+	"volumeStepsHelp": "Volume button presses per trigger of remote.volumeUp / volumeDown (and per 10 % change of remote.volume, at most 20 per change)"
 }
