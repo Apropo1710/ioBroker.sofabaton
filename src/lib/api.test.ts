@@ -14,8 +14,16 @@ describe("api", () => {
 		expect(normalizeBaseUrl("http://nas:8480/")).to.equal("http://nas:8480");
 		expect(normalizeBaseUrl("http://nas:8480/api/v1")).to.equal("http://nas:8480");
 		expect(normalizeBaseUrl("https://home.example/sofabaton/")).to.equal("https://home.example/sofabaton");
+		expect(normalizeBaseUrl("http://nas:8480/?a=b#c")).to.equal("http://nas:8480");
 		expect(normalizeBaseUrl("  ")).to.equal("");
 		expect(normalizeBaseUrl("[::1]")).to.equal("http://[::1]:8480");
+	});
+
+	it("rejects a URL with a password without showing it", () => {
+		expect(() => normalizeBaseUrl("http://user:geheim@nas:8480"))
+			.to.throw("not supported")
+			.with.property("message")
+			.that.does.not.contain("geheim");
 	});
 
 	it("keeps an explicit default port, also when normalised twice", () => {

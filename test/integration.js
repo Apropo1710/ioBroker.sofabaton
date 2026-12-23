@@ -558,6 +558,27 @@ tests.integration(path.join(__dirname, ".."), {
 				server.claimed = false;
 			});
 
+			it("deletes favorites only when the hub can be read", async function () {
+				this.timeout(40000);
+				const favorite = `${HUB}.activities.TV.favorites.ARD`;
+				const load = async () => {
+					server.requests = [];
+					await setValue(`${HUB}.refresh`, true, false);
+					await waitFor("load", () => server.requests.includes(`/hubs/${HUB}/entities/101/buttons`));
+					await pause(1000);
+				};
+				server.data.favorites = [{ device_id: 1, command_id: 5, label: "ARD" }];
+				await setValue(`${HUB}.refresh`, true, false);
+				await waitFor("favorite", () => getObject(favorite));
+				server.data.favorites = [];
+				server.failing = ["/entities/101/buttons"];
+				await load();
+				assert.ok(await getObject(favorite));
+				server.failing = [];
+				await load();
+				assert.ok(!(await getObject(favorite)));
+			});
+
 			it("removes a deleted activity from the list of currentActivityId", async function () {
 				this.timeout(60000);
 				const states = async () => (await getObject(`${HUB}.currentActivityId`)).common.states;
@@ -646,6 +667,125 @@ tests.integration(path.join(__dirname, ".."), {
 				assert.strictEqual(await getValue("info.connection"), false);
 				assert.strictEqual(await getValue("001122334455.info.connected"), false);
 				assert.strictEqual(await getValue("001122334455.info.unreachable"), true);
+			});
+		});
+
+		suite("With two activities", getHarness => {
+			let harness;
+			let server;
+			let seq = 0;
+			const TV = { activity_id: 101, name: "TV" };
+			const RADIO = { activity_id: 102, name: "Radio" };
+			const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+			const getState = id => promise(cb => harness.states.getState(`${NS}.${HUB}.${id}`, cb));
+			const setValue = (id, val, ack = false) =>
+				promise(cb => harness.states.setState(`${NS}.${HUB}.${id}`, { val, ack }, cb));
+			const waitForValue = (id, value) =>
+				waitFor(`${id} = ${value}`, async () => {
+					const state = await getState(id);
+					return state?.ack && state.val === value;
+				});
+			const hubEvent = (kind, payload) =>
+				server.push({ type: "hub_event", hub_id: HUB, event: { seq: ++seq, kind, payload } });
+			const runActivity = async activity => {
+				server.running = activity;
+				hubEvent("activity_changed", activity ?? { activity_id: null, name: null });
+				await waitForValue("currentActivity", activity?.name ?? "");
+			};
+			const sent = () => server.sent.map(({ path, body }) => body?.command_id ?? path.split("/activities/")[1]);
+
+			before(async function () {
+				this.timeout(60000);
+				harness = getHarness();
+				server = new MockServer();
+				server.data.activities.push({ activity_id: 102, name: "Radio", active: false });
+				server.view = { catalog_ready: false, running_activity: null };
+				const serverUrl = await server.start();
+				await harness.changeAdapterConfig("sofabaton", { native: { serverUrl, reconnectInterval: 1 } });
+				await harness.startAdapterAndWait(true);
+			});
+
+			beforeEach(() => {
+				server.sent = [];
+			});
+
+			after(() => server.stop());
+
+			it("does not confirm a value for currentActivityId before the running activity is known", async function () {
+				this.timeout(30000);
+				await waitForValue("info.connected", true);
+				for (const value of [102, 0]) {
+					await setValue("currentActivityId", value);
+					await pause(500);
+					const { val, ack } = await getState("currentActivityId");
+					assert.deepStrictEqual({ val, ack }, { val: value, ack: false });
+				}
+				assert.strictEqual(server.sent.length, 0);
+				server.view = {};
+				server.running = TV;
+				hubEvent("catalog_ready", { ready: true });
+				await waitForValue("currentActivityId", 101);
+				await waitForValue("activities.TV.active", true);
+			});
+
+			it("ignores remote buttons while another activity is starting", async function () {
+				this.timeout(30000);
+				await setValue("activities.Radio.active", true);
+				await setValue("remote.ok", true);
+				await pause(500);
+				assert.deepStrictEqual(sent(), ["102/start"]);
+				await runActivity(RADIO);
+				await setValue("remote.ok", true);
+				await waitForValue("remote.ok", true);
+				assert.deepStrictEqual(sent(), ["102/start", 0xb0]);
+			});
+
+			it("does not keep the mute of an activity that was replaced meanwhile", async function () {
+				this.timeout(30000);
+				server.delays = { "/send": 1000 };
+				await setValue("remote.volume", 0);
+				await waitFor("mute", () => server.sent.length);
+				await runActivity(TV);
+				await waitForValue("remote.volume", 50);
+				server.delays = {};
+				await setValue("remote.volume", 60);
+				await waitForValue("remote.volume", 50);
+				assert.deepStrictEqual(sent(), [0xb8, 0xb6, 0xb6, 0xb6]);
+			});
+
+			it("switches everything off when the hub did not carry out the last start", async function () {
+				this.timeout(40000);
+				// The TV is running and stays on.
+				await setValue("activities.Radio.start", true);
+				await waitForValue("activities.Radio.start", true);
+				await setValue("allOff", true);
+				await waitFor("second stop", () => server.sent.length === 3);
+				await pause(5000);
+				assert.deepStrictEqual(sent(), ["102/start", "102/stop", "101/stop"]);
+				await runActivity(null);
+				await waitForValue("activities.TV.active", false);
+				await waitForValue("currentActivityId", 0);
+			});
+
+			it("switches off an activity that finishes starting after allOff", async function () {
+				this.timeout(40000);
+				await setValue("activities.TV.start", true);
+				await waitForValue("activities.TV.start", true);
+				server.timeouts = ["/activities/102/start"];
+				await setValue("activities.Radio.start", true);
+				await waitFor("starts", () => server.sent.length === 2);
+				await setValue("allOff", true);
+				await waitForValue("allOff", true);
+				server.timeouts = [];
+				await runActivity(TV);
+				await waitFor("stop", () => server.sent.length === 4);
+				assert.deepStrictEqual(sent(), ["101/start", "102/start", "102/stop", "101/stop"]);
+				await runActivity(null);
+				await waitForValue("activities.TV.active", false);
+				// A start after that is not stopped any more.
+				await runActivity(TV);
+				await pause(1000);
+				assert.strictEqual(server.sent.length, 4);
 			});
 		});
 

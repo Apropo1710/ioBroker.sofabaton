@@ -170,6 +170,11 @@ export function normalizeBaseUrl(input: string): string {
 	url = url.replace(/\/+$/, "");
 	url = url.replace(/\/api\/v1$/i, "");
 	const parsed = new URL(url);
+	if (parsed.username || parsed.password) {
+		throw new Error("a user name and password in the server URL are not supported");
+	}
+	parsed.search = "";
+	parsed.hash = "";
 	// URL drops the default port, so look for a port in the text.
 	const hasPort = /^https?:\/\/[^/?#]*:\d+(?=[/?#]|$)/i.test(url);
 	if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
@@ -325,6 +330,14 @@ export class SofabatonApi {
 	 */
 	public listMacros(hubId: string, activityId: number): Promise<Macro[]> {
 		return this.request("GET", this.hub(hubId, `/activities/${activityId}/macros`));
+	}
+
+	/**
+	 * @param hubId - hub
+	 * @param activityId - activity
+	 */
+	public listButtons(hubId: string, activityId: number): Promise<unknown[]> {
+		return this.request("GET", this.hub(hubId, `/entities/${activityId}/buttons`));
 	}
 
 	/**

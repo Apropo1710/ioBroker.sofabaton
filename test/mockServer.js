@@ -9,6 +9,7 @@ class MockServer {
 	constructor() {
 		this.data = {
 			hubs: ["aabbccddeeff"],
+			favorites: [],
 			activities: [{ activity_id: 101, name: "TV", active: false }],
 			devices: [
 				{ device_id: 1, name: "Screen", brand: "LG", device_class: "tv", power_state: 1, idle_behavior: 1 },
@@ -118,7 +119,10 @@ class MockServer {
 		if (/^\/devices\/\d+\/commands$/.test(sub)) {
 			return [{ command_id: 1, label: "Power" }];
 		}
-		if (/^\/activities\/\d+\/(macros|favorites)$/.test(sub)) {
+		if (/^\/activities\/\d+\/favorites$/.test(sub)) {
+			return this.data.favorites;
+		}
+		if (/^\/(activities\/\d+\/macros|entities\/\d+\/buttons)$/.test(sub)) {
 			return [];
 		}
 		return undefined;

@@ -71,6 +71,11 @@ function normalizeBaseUrl(input) {
   url = url.replace(/\/+$/, "");
   url = url.replace(/\/api\/v1$/i, "");
   const parsed = new URL(url);
+  if (parsed.username || parsed.password) {
+    throw new Error("a user name and password in the server URL are not supported");
+  }
+  parsed.search = "";
+  parsed.hash = "";
   const hasPort = /^https?:\/\/[^/?#]*:\d+(?=[/?#]|$)/i.test(url);
   if (!hasPort && parsed.protocol === "http:" && !parsed.pathname.replace(/\/+$/, "")) {
     parsed.port = "8480";
@@ -197,6 +202,13 @@ class SofabatonApi {
    */
   listMacros(hubId, activityId) {
     return this.request("GET", this.hub(hubId, `/activities/${activityId}/macros`));
+  }
+  /**
+   * @param hubId - hub
+   * @param activityId - activity
+   */
+  listButtons(hubId, activityId) {
+    return this.request("GET", this.hub(hubId, `/entities/${activityId}/buttons`));
   }
   /**
    * @param hubId - hub

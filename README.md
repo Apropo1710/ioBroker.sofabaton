@@ -119,7 +119,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 
 | Setting | Meaning |
 |---|---|
-| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used for `http://`; `https://` uses 443 unless you enter a port. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
+| Server URL | Base URL of the server, for example `http://192.168.1.10:8480`. Without a port and path, 8480 is used for `http://`; `https://` uses 443 unless you enter a port. A user name and password in the URL are not supported. Servers found via mDNS (`_sofabaton-x._tcp`) are offered in the drop-down. |
 | API token | Only needed if you set up access in the server (Server settings → Access → Create token, `sbx_...`). Control commands work without it, `<hub>.refresh` needs it. |
 | Test connection | Shows the server version and the registered hubs. |
 | Reconnect delay | First wait after a lost connection; doubles up to 5 minutes (1 to 300 s). |
@@ -140,7 +140,7 @@ Install the adapter from the adapter list in ioBroker Admin (Adapters → search
 | `<hub>.info.model`, `firmware`, `name` | string | Hub information |
 | `<hub>.currentActivity` | string | Name of the running activity, empty when everything is off. While the hub cannot be reached or is still being read, the activity states keep their last value |
 | `<hub>.currentActivityId` | number | ID of the running activity (0 = off). Write an ID to start it, 0 to stop |
-| `<hub>.allOff` | button | Stop the running activity |
+| `<hub>.allOff` | button | Stop the running activity, also one that is still starting |
 | `<hub>.findRemote` | button | Let the remote beep |
 | `<hub>.refresh` | button | Let the server read all data from the hub again, then update the objects. Use it after changes in the Sofabaton app (close the app first); it can take some minutes. If access is set up in the server, this needs the API token |
 | `<hub>.activities.<activity>.active` | switch | Activity running; write `true` to start, `false` to stop |
@@ -162,7 +162,7 @@ The server keeps the lists it has read from the hub and is not told about every 
 
 Activity, device and command IDs are made from their names. If you rename something in the Sofabaton app (more than upper and lower case), it gets a new object, and the old one is removed. Settings you made on the old object (for example an Alexa smart name) have to be made again, and scripts have to use the new ID. If two activities, devices or commands have the same name, the numeric ID is appended to both; if only one of them is left later, it loses the number again.
 
-The hub reports an activity as running only when it has finished starting. Remote buttons (`<hub>.remote.*`) that are pressed before that are ignored, so scripts should wait until `<hub>.currentActivity` shows its name.
+The hub reports an activity as running only when it has finished starting. Remote buttons (`<hub>.remote.*`) that are pressed before that are ignored (for at most 60 s if the hub never reports it), so scripts should wait until `<hub>.currentActivity` shows its name.
 
 Commands are sent one after another. A command that has to wait longer than 30 s, or that was waiting for a command the server did not answer, is dropped with a warning in the log.
 
@@ -214,6 +214,12 @@ Smart names are written by the iot adapter into the state itself and are never c
 - Fixed: the device power states are read from the hub after every load and when the Sofabaton app is closed, and no longer overwritten with an older state.
 - Fixed: the device power states are also read again after a power command that timed out.
 - Fixed: after a restart of the server the running activity is kept until the server has read the hub, instead of being shown as off.
+- Fixed: favorites are no longer deleted when the server cannot read them from the hub.
+- Fixed: `<hub>.currentActivityId` is not confirmed before the running activity is known.
+- Fixed: `<hub>.allOff` also stops an activity that was starting or running before a start that the hub did not carry out.
+- Fixed: remote buttons are ignored while the hub is starting another activity, as documented.
+- Fixed: a server URL with a password is rejected and not written to the log.
+- Fixed: the message about the connected Sofabaton app appears once for each hub.
 - Fixed: new activity states are no longer shown as off before the running activity is known.
 - Fixed: an activity whose start was not answered in time can be switched off.
 - Fixed: the cyclic power refresh no longer resets a device that was just switched.
